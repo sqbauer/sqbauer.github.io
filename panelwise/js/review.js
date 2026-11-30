@@ -25,12 +25,14 @@ function interleave(items) {
 }
 // the library's review card: what's due, about how long it takes, and one button; Browse cards as a quiet link
 function reviewBanner({ primary = false } = {}) {
-  const n = processedRecs().length; if (!n) return "";
+  const tdue = typeof tbDue === "function" ? tbDue().length : 0;
+  const tline = tdue ? `<button class="btn quiet" type="button" data-act="teachdue">Explain again: ${tdue}</button>` : "";
+  const n = processedRecs().length; if (!n) return tdue ? `<article class="card lrev" aria-label="Review"><div class="lrev-t"><b>${tdue} explanation${tdue === 1 ? "" : "s"} to give again</b><span class="note">From memory, in your own words</span></div><div class="lrev-a">${tline}</div></article>` : "";
   const due = dueItems(), d = due.length, papers = new Set(due.map(i => i.r.id)).size, ncards = new Set(due.map(i => i.r.id + "|" + (i.r.card.at || ""))).size;
   const mins = Math.max(1, Math.round(d * 30 / 60));   // about 30 seconds a card
   return `<article class="card lrev" aria-label="Review">
     <div class="lrev-t"><b>${d ? `${d} question${d === 1 ? "" : "s"} due` : "Review: all caught up"}</b><span class="note">${d ? `From ${ncards} card${ncards === 1 ? "" : "s"} in ${papers} paper${papers === 1 ? "" : "s"} · about ${mins} min` : `${n} processed paper${n === 1 ? "" : "s"} · practice any time`}</span></div>
-    <div class="lrev-a"><button class="btn ${primary && d ? "primary" : ""}" type="button" data-act="review">${d ? "Review" : "Open review"}</button><button class="btn quiet" type="button" data-act="cards">Browse cards</button></div>
+    <div class="lrev-a"><button class="btn ${primary && d ? "primary" : ""}" type="button" data-act="review">${d ? "Review" : "Open review"}</button><button class="btn quiet" type="button" data-act="cards">Browse cards</button>${tline}</div>
   </article>`;
 }
 function schedule(s, g) {

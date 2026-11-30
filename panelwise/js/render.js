@@ -2,17 +2,18 @@
 /* ---------- rendering ---------- */
 const PAPER_VIEWS = ["background", "question", "figures", "card"];
 const chev = (d = "r") => `<svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d === "r" ? "M9 5l7 7-7 7" : "M15 5l-7 7 7 7"}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const askShown = () => !PW.single || !!S.sample;        // the web version has chat only with the visitor's own key
+const askShown = () => !(typeof teachLocked === "function" && teachLocked()) && (!PW.single || !!S.sample);        // the web version has chat only with the visitor's own key
 // the header: on a paper, a back link, the title block and the steps; elsewhere the library header as before
 function renderHeader(onPaper) {
   document.documentElement.classList.toggle("pw-paper", onPaper);
   $("#top").classList.toggle("paper", onPaper);
   $("#paperHead").hidden = !onPaper; $("#steps").hidden = !onPaper;
   $("#brandBtn").hidden = onPaper; $("#backBtn").hidden = !onPaper; $("#moreBtn").hidden = !onPaper;
-  $("#backBtn").textContent = S.backTo === "cards" ? "Cards" : S.backTo === "ask" ? "Ask" : PW.single ? "Start" : "Library";
-  $("#backBtn").title = S.backTo === "cards" ? "Back to your cards" : S.backTo === "ask" ? "Back to your question" : PW.single ? "Back to the start page" : "Back to your library";
+  $("#backBtn").textContent = S.backTo === "cards" ? "Cards" : S.backTo === "ask" ? "Ask" : S.backTo === "teach" ? "Teach it back" : PW.single ? "Start" : "Library";
+  $("#backBtn").title = S.backTo === "cards" ? "Back to your cards" : S.backTo === "ask" ? "Back to your question" : S.backTo === "teach" ? "Back to your explanation" : PW.single ? "Back to the start page" : "Back to your library";
   $("#chatBtn").hidden = !onPaper || !askShown(); if (RM.btn) RM.btn.hidden = !onPaper;
-  $("#libBtn").hidden = onPaper || PW.single || ["library", "record", "topic", "wiki", "review", "cards", "ask"].includes(S.view); $("#setBtn").hidden = onPaper || S.view === "settings" || (S.view === "library" && !PW.single);
+  $("#teachBtn").hidden = !onPaper || !S.paper || !!S.paper.demo;
+  $("#libBtn").hidden = onPaper || PW.single || ["library", "record", "topic", "wiki", "review", "cards", "ask", "teach"].includes(S.view); $("#setBtn").hidden = onPaper || S.view === "settings" || (S.view === "library" && !PW.single);
   // on the library, Open one PDF and Settings are in its More menu (one place for rare actions)
   $("#openBtn").hidden = onPaper || S.view === "upload" || (S.view === "library" && !PW.single);
   renderBar(onPaper);
@@ -60,12 +61,12 @@ function renderBar(onPaper) {
 }
 function render() {
   document.documentElement.classList.toggle("cb-feed-on", S.view === "cards");   // the phone's card feed snaps per card
-  const lib = ["library", "topic", "record", "review", "palace", "cards", "settings", "upload", "wiki", "ask"].includes(S.view);
+  const lib = ["library", "topic", "record", "review", "palace", "cards", "settings", "upload", "wiki", "ask", "teach"].includes(S.view);
   renderHeader(!lib && !!S.paper);
   if (S.view === "upload") { renderUpload(); return; }
   if (S.view === "wiki") { if (!$("#chat").hidden) setChat(false); renderWikiTerm(); return; }
   renderTags();
-  if (lib) { if (!$("#chat").hidden) setChat(false); if (S.view === "ask") renderAsk(); else if (S.view === "settings") renderSettings(); else if (S.view === "topic") renderTopic(); else if (S.view === "record") renderRecord(); else if (S.view === "review") renderReview(); else if (S.view === "palace") renderPalace(); else if (S.view === "cards") renderCardBrowse(); else renderLibrary(); return; }
+  if (lib) { if (!$("#chat").hidden) setChat(false); if (S.view === "ask") renderAsk(); else if (S.view === "teach") renderTeach(); else if (S.view === "settings") renderSettings(); else if (S.view === "topic") renderTopic(); else if (S.view === "record") renderRecord(); else if (S.view === "review") renderReview(); else if (S.view === "palace") renderPalace(); else if (S.view === "cards") renderCardBrowse(); else renderLibrary(); return; }
   const P = S.paper; if (!P) return;
   renderPaperHead(P);
   const m = $("#main");
@@ -88,7 +89,7 @@ function topScrolled() {
   const t = $("#phTitle"); top.classList.toggle("scrolled", !!t && t.getBoundingClientRect().bottom < top.getBoundingClientRect().bottom);
 }
 addEventListener("scroll", () => { if (topScrolled.raf) return; topScrolled.raf = requestAnimationFrame(() => { topScrolled.raf = 0; topScrolled(); }); }, { passive: true });
-$("#backBtn").onclick = () => { if (S.backTo === "cards") { S.backTo = null; cbBack(); } else if (S.backTo === "ask") askBack(); else $("#brandBtn").click(); };     // the same as the brand button: library, or the start page on the web
+$("#backBtn").onclick = () => { if (S.backTo === "cards") { S.backTo = null; cbBack(); } else if (S.backTo === "ask") askBack(); else if (S.backTo === "teach") teachBack(); else $("#brandBtn").click(); };     // the same as the brand button: library, or the start page on the web
 $("#moreBtn").onclick = e => {
   const P = S.paper; if (!P) return;
   const f = S.view === "figures" ? P.figures[S.figIdx] : null, items = [];
@@ -96,6 +97,7 @@ $("#moreBtn").onclick = e => {
   if (!P.demo) items.push({ label: "Add a topic", run: () => { S.tagEdit = true; renderTags(); } });
   if (f && f.panels && f.panels.length) items.push({ label: S.outlines ? "Hide panel outlines" : "Show panel outlines", run: () => { S.outlines = !S.outlines; render(); } });
   if (f && !P.demo && S.sample && S.imagesOK && !f.busy) items.push({ label: "Re-detect panels", run: () => prepareFigure(f, true) });
+  if (!P.demo) items.push({ label: "Teach it back…", run: () => teachOpen(P, null, true) });
   if (!P.demo) items.push({ label: `Reading status${statusOf(P.id) ? ": " + STATUS_NAMES[statusOf(P.id)] : ""}…`, run: () => openMenu($("#moreBtn"), statusItems(P.id)) });
   items.push({ label: "Mouse brain sections", run: () => brainOpen("") });
   if (matchMedia("(hover: hover)").matches) items.push({ label: "Keyboard shortcuts  ?", run: () => showKeys() });
@@ -266,13 +268,13 @@ function viewFigures(P) {
      <div class="stage">
        ${stage}
        ${letters.length ? `<div class="panelrow" role="group" aria-label="Panels"><span class="eyebrow">Panels</span>${letters.map(l => `<button type="button" class="chip pchip mono" data-panel="${esc(l)}" aria-pressed="false" aria-label="Panel ${esc(l)}">${esc(l)}</button>`).join("")}<button type="button" class="btn quiet clearpin" data-act="unpin" hidden>Clear</button></div>` : ""}
-       <div class="stagebar"><span>${esc(status)}</span>${P.figures.length ? `<button type="button" class="btn quiet figcard" data-act="figcard">+ Card from this figure</button>` : ""}</div>
+       <div class="stagebar"><span>${esc(status)}</span>${P.figures.length ? `<button type="button" class="btn quiet figcard" data-act="figcard">+ Card from this figure</button>${P.demo ? "" : `<button type="button" class="btn quiet figcard" data-tbfig="1">Teach it back</button>`}` : ""}</div>
      </div>
      <div class="figtext" id="figtext">
        ${letters.length ? `<section class="box pcard" id="pcard" aria-live="polite" aria-label="Selected panel"></section>` : ""}
        <div class="box"><h3><span>In the text</span><span class="c">${rel.length} paragraph${rel.length === 1 ? "" : "s"}</span></h3><div class="ptext">${textHTML}</div></div>
        <div class="box"><h3><span>Legend</span></h3>${legend}</div>
-       ${briefHTML}
+       ${typeof teachLocked === "function" && teachLocked() ? `<div class="box"><p class="note">Claude's brief is hidden while you teach this back.</p></div>` : briefHTML}
        ${P.demo ? "" : judgeHTML(P, f) + statsHTML(P, f)}
        ${notesBox(P, f.n)}
        <div class="figfoot">

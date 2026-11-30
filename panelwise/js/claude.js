@@ -65,7 +65,7 @@ INTRODUCTION (excerpt):
 ${P.sections.intro.join("\n\n").slice(0, 12000)}
 
 READER'S VERSION: ${txt}`;
-  try { P.verdict = await S.sample.json(prompt, { cache: false }); P.revealed = true; }
+  try { P.verdict = await S.sample.json(prompt, { cache: false }); P.revealed = true; if (typeof teachRecordCore === "function") teachRecordCore(P, txt, P.verdict); }
   catch (e) { toast(errCopy(e)); claudeOff(e); }
   P.checkBusy = false; persistPaper(P); render();
 }
