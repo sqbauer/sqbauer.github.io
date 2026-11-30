@@ -62,5 +62,6 @@
       "text": "Open a paper as a PDF and read it figure by figure, with each panel linked to the text that describes it, plus a reading mode with a line guide, a word-by-word guide and read aloud. The PDF stays in your browser."
     }
   ],
-  "cv": "assets/Staf_Bauer_CV.pdf"
+  "cv": "assets/Staf_Bauer_CV.pdf",
+  "goatcounter": "https://sqbauer.goatcounter.com/count"
 }

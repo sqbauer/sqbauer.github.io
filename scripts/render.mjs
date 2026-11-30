@@ -301,7 +301,7 @@ const html = `<!DOCTYPE html>
       <ul class="links">
         ${site.email ? `<li>${ext("mailto:" + site.email, "Email")}</li>` : site.email === false ? "" : `<li>${todo("email")}</li>`}
         ${site.links.map((l) => `<li>${ext(l.url, l.label)}</li>`).join("\n        ")}
-        <li>${hasCv ? ext(site.cv, "CV (PDF)") : todo("CV PDF")}</li>
+        <li>${hasCv ? `<a href="${esc(site.cv)}" data-goatcounter-click="cv-pdf" data-goatcounter-title="CV (PDF) download">CV (PDF)</a>` : todo("CV PDF")}</li>
       </ul>
     </div>
     ${photoCol}
@@ -366,10 +366,11 @@ ${tools.map((t) => `      <li><h3>${ext(t.url, t.title)}</h3><p class="muted">${
 </main>
 
 <footer class="site-foot">
-  <div class="wrap"><p>© ${esc(site.name)} · <a href="https://github.com/sqbauer/sqbauer.github.io">Source</a></p></div>
+  <div class="wrap"><p>© ${esc(site.name)} · <a href="https://github.com/sqbauer/sqbauer.github.io">Source</a>${site.goatcounter ? ` · Visits are counted anonymously with <a href="https://www.goatcounter.com/">GoatCounter</a> (no cookies)` : ""}</p></div>
 </footer>
 <script src="assets/app.js" defer></script>
-</body>
+${site.goatcounter ? `<script data-goatcounter="${esc(site.goatcounter)}" async src="https://gc.zgo.at/count.js"></script>
+` : ""}</body>
 </html>
 `;
 
