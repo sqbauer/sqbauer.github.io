@@ -14,6 +14,10 @@ async function nbLoad() {
       for (const n of ns) out.push({ ...n, sub: "notes", kind: n.kind === "saved" ? "saved" : "note", paper: r });
       for (const m of ms) out.push({ ...m, sub: "marks", kind: "mark", paper: r });
     }));
+    for (const d of (D.teach ? D.teach.values() : [])) {
+      const a = d.attempts && d.attempts[d.attempts.length - 1]; if (!a || a.core) continue;
+      out.push({ _id: d.id, kind: "teach", text: a.text, at: a.at, fig: d.scope.fig || null, q: d.scope.name, paper: recOf(d.paper) || { id: d.paper, title: d.ptitle }, teach: d });
+    }
     NB.items = out.sort((a, b) => (b.at || 0) - (a.at || 0));
     NB.loading = null;
     return NB.items;
@@ -46,7 +50,7 @@ async function renderNotebook() {
   }
   const count = k => all.filter(x => k === "all" || x.kind === k).length;
   const list = all.filter(x => (NB.kind === "all" || x.kind === NB.kind) && (!q || nbHay(x).includes(q)));
-  const kinds = [["all", "All"], ["note", "Notes"], ["mark", "Highlights"], ["saved", "From chat"]].filter(([k]) => k === "all" || count(k));
+  const kinds = [["all", "All"], ["note", "Notes"], ["mark", "Highlights"], ["saved", "From chat"], ["teach", "Explanations"]].filter(([k]) => k === "all" || count(k));
   let body;
   if (!list.length) body = `<p class="note">Nothing matches.</p>`;
   else if (NB.by === "paper") {
@@ -63,6 +67,8 @@ async function renderNotebook() {
     </div><div class="nb-list">${body}</div>`;
 }
 function nbItemHTML(it, withPaper) {
+  if (it.kind === "teach") { const d = it.teach;
+    return `<article class="nb-item"><div class="nm"><span>${withPaper ? esc(it.paper.title || "") + " · " : ""}${esc(d.scope.name)} · in your own words · ${esc(fmtDate(it.at))}${d.status === "explained" ? " · explained ✓" : ""}</span></div><div class="nb-text">${esc(it.text)}</div><div class="nb-acts"><button type="button" class="linkbtn" data-nbteach="${esc(d.id)}">Open</button></div></article>`; }
   const where = [it.fig ? `Fig. ${it.fig}${it.panel || ""}` : "", it.kind === "saved" ? "from chat" : it.kind === "mark" ? "highlight" : "", fmtDate(it.at)].filter(Boolean).join(" · ");
   const editing = NB.edit === it._id;
   const main = it.kind === "mark"
@@ -113,6 +119,7 @@ function nbDelete(it) {
 }
 
 document.addEventListener("click", e => {
+  const tt = e.target.closest && e.target.closest("[data-nbteach]"); if (tt) { TB.from = null; teachOpenDoc(tt.dataset.nbteach); return; }
   const t = e.target.closest && e.target.closest("[data-nbkind], [data-nbgo], [data-nbedit], [data-nbsave], [data-nbcancel], [data-nbdel], [data-nbexport]"); if (!t) return;
   if (t.dataset.nbkind) { NB.kind = t.dataset.nbkind; renderNotebook(); return; }
   if (t.dataset.nbexport) { mdExportAll(); return; }

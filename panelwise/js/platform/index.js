@@ -17,7 +17,7 @@ window.claude = {
 
 // re-read saved work after an import or a key change
 PW.reloadSaved = async function () {
-  D.recs.clear(); D.topics.clear(); D.status.clear(); D.asks && D.asks.clear(); D.palace = null;
+  D.recs.clear(); D.topics.clear(); D.status.clear(); D.asks && D.asks.clear(); D.teach && D.teach.clear(); D.palace = null;
   await initDb();
 };
 PW.reloadClaude = async function () { S.claudeChecked = false; await initClaude(); };

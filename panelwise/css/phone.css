@@ -55,6 +55,7 @@ body{margin:0;padding-top:env(safe-area-inset-top,0px)}
      (replaces the floating Read and Ask buttons: #readBtn is made by readmode.js, so it is hidden here) */
   html body #readBtn,html.pw-paper #chatBtn{display:none}
   .top.paper .top-row{height:52px;min-height:52px}
+  #teachBtn{padding:0 12px;min-height:36px;flex:none}#teachBtn .tfull{display:none}#teachBtn .tshort{display:inline}
   .top.paper .paper-id .t{font-size:var(--t-sm)}
   .paperhead{padding-top:14px}
   .ph-title{font-size:var(--t-xl);line-height:1.25}

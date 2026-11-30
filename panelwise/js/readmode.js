@@ -386,7 +386,7 @@ function rmShowToc(tab, find) {
   let cur = -1; (RM.toc || []).forEach((t, i) => { if (t.page <= RM.page) cur = i; });
   const P = S.paper, sums = rmSums();
   const secs = (RM.toc || []).map((t, i) => `<button type="button" class="rdm-toc-i${t.sub ? " sub" : ""}${i === cur ? " on" : ""}"${i === cur ? ' aria-current="location"' : ""} data-sheet="go" data-p="${t.page}"><span>${esc(t.name)}${!t.sub && sums && sums[t.name] ? `<span class="rdm-sum">${esc(sums[t.name])}</span>` : ""}</span><span class="pg">${t.page + 1}</span></button>`).join("");
-  const sumBtn = !sums && P && !P.demo ? `<button type="button" class="rdm-btn rdm-sumbtn" data-sheet="sum">Summarise each section with Claude</button><div class="rdm-explain" id="rmSumOut"></div>` : "";
+  const sumBtn = !sums && P && !P.demo && !(typeof teachLocked === "function" && teachLocked()) ? `<button type="button" class="rdm-btn rdm-sumbtn" data-sheet="sum">Summarise each section with Claude</button><div class="rdm-explain" id="rmSumOut"></div>` : "";
   // highlights, in reading order
   const marks = [...RM.flow.querySelectorAll("mark.rdm-hl[data-m]")].filter((el, i, a) => a.findIndex(x => x.dataset.m === el.dataset.m) === i);
   const hl = marks.length ? marks.map(el => {
@@ -407,7 +407,7 @@ function rmShowToc(tab, find) {
   const pane = (k, html) => `<div class="rdm-toc" role="tabpanel" id="rmPane-${k}" aria-labelledby="rmTab-${k}"${k === T ? "" : " hidden"}>${html}</div>`;
   rmSheet("This paper", `<div class="rdm-tochead"><input type="search" class="rdm-find" id="rmFind" aria-label="Search this paper" placeholder="Search this paper" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
     <div id="rmFindOut" aria-live="polite"></div><div id="rmTocBody">${tabs}
-    ${pane("contents", secs + sumBtn + rmAbbrListHTML())}${pane("highlights", hl)}
+    ${pane("contents", secs + (P && !P.demo && typeof rmTeach === "function" ? `<button type="button" class="rdm-btn rdm-sumbtn" data-sheet="teach-sec">Teach this section back</button>` : "") + sumBtn + rmAbbrListHTML())}${pane("highlights", hl)}
     ${pane("related", `<div id="rmRel">${relWait ? `<p class="rdm-empty">Looking for related papers in your library…</p>` : P && P.demo ? `<p class="rdm-empty">Related papers are found for papers in your library, not for the example.</p>` : ""}</div>${rg}`)}</div>`);
   if (relWait) ixRelated(P).then(rel => {
     const box = $("#rmRel"); if (!box) return;
@@ -627,6 +627,8 @@ function rmSheetAction(b) {
   else if (k === "hl") rmHighlight(v);
   else if (k === "hl-x") rmUnhighlight();
   else if (k === "hl-note") rmHlComment();
+  else if (k === "teach-para") rmTeach("para");
+  else if (k === "teach-sec") rmTeach("sec");
   else if (k === "find-go") rmFindGo(+v);
   else if (k === "mark-go") rmMarkGo(v);
   else if (k === "reg-open") rmShowTerm(+v);
@@ -799,7 +801,7 @@ function rmLongPress(x, y) {
   navigator.vibrate?.(10);
   RM.sheetKind = "sentence";
   rmSheet("Sentence", `<blockquote class="rdm-quote">${esc(RM.sel.quote)}</blockquote>
-    <div class="rdm-seg"><button type="button" class="rdm-btn primary" data-sheet="explain">Explain</button><button type="button" class="rdm-btn" data-sheet="note">Save to notes</button></div>
+    <div class="rdm-seg">${typeof teachLocked === "function" && teachLocked() ? "" : `<button type="button" class="rdm-btn primary" data-sheet="explain">Explain</button>`}<button type="button" class="rdm-btn" data-sheet="note">Save to notes</button>${S.paper && !S.paper.demo && typeof rmTeach === "function" ? `<button type="button" class="rdm-btn" data-sheet="teach-para">Teach this back</button>` : ""}</div>
     <div class="rdm-seg rdm-hlrow"><span class="lbl">Highlight</span>${RM_HL.map(([c, l]) => `<button type="button" class="rdm-sw c-${c}${mk && mk.color === c ? " on" : ""}" aria-pressed="${!!(mk && mk.color === c)}" data-sheet="hl" data-v="${c}" aria-label="Highlight ${l}"></button>`).join("")}${mk ? `<button type="button" class="rdm-btn" data-sheet="hl-x">Remove</button>` : ""}</div>
     ${mk && !S.paper?.demo ? `<div class="rdm-hlnote"><label for="rmHlNote" class="lbl">Your comment on this highlight</label><textarea id="rmHlNote" rows="2" placeholder="Why it matters, what to check…">${esc(mk.comment || "")}</textarea><button type="button" class="rdm-btn" data-sheet="hl-note">Save comment</button></div>` : ""}
     <div class="rdm-explain" id="rmExplain"></div>`);

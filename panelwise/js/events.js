@@ -59,6 +59,7 @@ document.addEventListener("click", e => {
   else if (act === "addtag") { S.tagEdit = true; renderTags(); }
   else if (act === "savecard") saveCard();
   else if (act === "figcard") cardFromFigure();
+  else if (act === "teachdue") teachOverview();
   else if (act === "checkcard") checkCard();
   else if (act === "review") startReview(false);
   else if (act === "cards") { S.view = "cards"; CB.open = -1; render(); window.scrollTo(0, 0); }

@@ -36,6 +36,15 @@ async function mdPaper(r) {
     for (const c of cards) out.push(`- **${mdLine(c.lab)}${c.year ? " " + c.year : ""}**: ${mdLine(c.finding)}${c.prep ? ` (${mdLine(c.prep)})` : ""}${c.caveat ? `. Caveat: ${mdLine(c.caveat)}` : ""}${c.fig ? ` [Fig. ${c.fig}${c.panel || ""}]` : ""}`);
     out.push("");
   }
+  const tbs = typeof tbList === "function" ? tbList().filter(d => d.paper === r.id && d.attempts.length && !tbLast(d).core) : [];
+  if (tbs.length) {
+    out.push("## In my own words", "");
+    for (const d of tbs) {
+      const a = tbLast(d);
+      out.push(`### ${mdLine(d.scope.name)}${d.status === "explained" ? " ✓" : ""}`, "", mdLine(a.text), "");
+      if (d.status !== "explained" && (a.gaps || []).length) out.push(...a.gaps.map(g => `- [ ] ${mdLine(g.q)}`), "");
+    }
+  }
   if (marks.length) {
     out.push("## Highlights", "");
     for (const m of marks) out.push(`> ${mdLine(m.text)}`, ...(m.comment ? ["", mdLine(m.comment)] : []), "");

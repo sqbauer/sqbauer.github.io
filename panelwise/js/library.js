@@ -266,6 +266,7 @@ function libMoreMenu(btn) {
     { label: "Open one PDF…", key: libKey("⌘O"), run: () => $("#fileIn").click() },
     { label: "Example paper", run: () => openPaper(DEMO) },
     { label: "Ask your library…", run: () => askOpen("") },
+    { label: `Your understanding${typeof tbDue === "function" && tbDue().length ? ` · ${tbDue().length} to explain again` : ""}`, run: () => teachOverview() },
     { label: "Mouse brain sections", key: libKey("⌘B"), run: () => brainOpen("", btn) },
     ...(matchMedia("(hover: hover)").matches ? [{ label: "Keyboard shortcuts", key: libKey("?"), run: () => showKeys() }] : []),
     "-",
