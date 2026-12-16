@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mouse brain development viewer</title>
-<meta name="description" content="Follow any mouse brain region from E11.5 to adult: growth and when it reaches adult size, adult wiring in 3D, cell-type emergence and gene expression, from open developmental atlases.">
-<link rel="canonical" href="https://sqbauer.github.io/brain-development/">
 <meta name="claude:search" content="Interactive viewer of mouse brain development from embryonic day 11.5 to postnatal day 56, built from four open developmental atlases (DevCCF, Dev-LSFM, epDevAtlas, DeMBA). Pick one or more labelled brain regions, browse three linked planes with zoom, see region volume, growth timing, allometry and atlas agreement, overlay your own figure, and copy data as CSV. Like an atlas viewer or developmental time-lapse.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
@@ -296,7 +294,7 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
   <p class="lead">Which regions finish growing early and which late: the age at which each reaches 50% and 90% of its adult volume.</p>
   <details class="about"><summary>How to read this</summary><p>Age at which a region reaches 50% and 90% of its P56 volume, read from the pooled estimate (one growth curve fitted to every brain of every atlas). Range: the 90% age refitted with each atlas left out in turn, except DeMBA, the only atlas between P14 and P56. "Depends on": dropping that atlas moves the curve outside its 95% band. An earlier version of this table used the median of per-atlas straight-line interpolations; that ran from P14 straight to P56 for epDevAtlas and DevCCF and made regions still growing after P14 look late (still shown per region under “Single-atlas interpolation” in the Growth timing card). Regions with low reliability (under 0.1 mm³ at P56, or a curve residual over 20%: 190 of 821) are not ranked.</p></details>
   <div class="tools"><button id="csvM">Copy growth timing as CSV</button> <button id="rankAll" aria-pressed="false">Show all regions</button> <label title="Keep only regions whose 90% age moves by 7 days or less over model choices"><input type="checkbox" id="rankRob"> Robust only (grade A)</label> <label>Find <input type="search" id="rankQ" placeholder="e.g. lobule, nucleus" aria-label="Filter the ranking"></label> <span class="note" id="rankN"></span></div>
-  <div class="tbl"><table id="rank"></table></div>
+  <div class="tbl"><table id="rank" class="sortable"></table></div>
 </section>
 
 <section class="sec wrap" id="s-rob">
@@ -305,7 +303,7 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
   <details class="about"><summary>How to read this</summary><p>Each column refits the same growth model (a smooth curve of log volume over log(1 + age), with one scale factor per atlas) with one change. <b>Plain refit</b>: no special treatment of brains whose edge was cut off. <b>Adult = P28</b>: 90% of the fitted P28 volume instead of P56. <b>Adult = peak</b>: 90% of the curve's maximum, which matters for regions that shrink before P56. <b>Sigmoid</b>: a Gompertz curve instead of the spline. <b>Atlas scale varies with age</b>: the MRI (DevCCF) and light-sheet (Dev-LSFM) scale factors may change with log age instead of staying constant; a large shift means the atlases disagree on the curve's shape, not only its size. <b>Smoothing</b>: three other knot sets. <b>One atlas left out</b>: each atlas dropped in turn. <b>Cut-off brains</b>: brains whose edge cut through the region, left out or used as ordinary data (the stored estimate treats them as lower bounds). <b>Main driver</b>: the choice that moves the age furthest from the plain refit. The refit reproduces the stored age within one day for 97% of reliable regions; the rest are regions with cut-off brains. Built by pipeline/t90_sensitivity.py.</p></details>
   <p class="note keep" id="robSum"></p>
   <div class="tools"><button id="robAll" aria-pressed="false">Show the 25 least robust regions</button> <button id="robCsv">Copy all as CSV</button></div>
-  <div class="tbl"><table id="robT"></table></div>
+  <div class="tbl"><table id="robT" class="sortable"></table></div>
 </section>
 <section class="sec wrap" id="s-norm">
   <h2>Compare your own volumes</h2>
@@ -332,10 +330,11 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
   <p class="lead">Growth of each cerebellar zone and lobule, as a share of its own adult size.</p>
   <details class="about"><summary>How to read this</summary><p>Pooled estimates for the cerebellar zones and lobules that the Allen labels define, each scaled to its own P56 volume. Grey in each panel: the whole cerebellum, for reference. These are model estimates from adult labels warped onto younger brains. Before about P8 the folia are still forming, so lobule boundaries there are largely set by registration. Allen CCFv3 has no paravermis label: the paravermis lies in the medial part of the hemispheric lobules (simple lobule, paramedian lobule, copula), so these panels cannot separate it from the lateral hemisphere. Posterior lobules touch the cut-off edge of several brains (DeMBA P56, epDevAtlas P8–P12), where those brains only give lower bounds.</p></details>
   <div id="cbG" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px"></div>
-  <div class="tbl"><table id="cbT"></table></div>
+  <div class="tbl"><table id="cbT" class="sortable"></table></div>
 </section>
 </div>
 <div class="tabpanel" role="tabpanel" id="tp-3d" aria-labelledby="tb-3d" hidden>
+  <p class="solo-note">Standalone 3D view of the <a href="./" data-full>Developing mouse brain</a> tool; it uses the same code and data, so the two always match. Growth curves, tables and checks are in the full tool.</p>
 <section class="sec wrap" id="s-3d">
   <h2>Where in the brain, in 3D</h2>
   <p class="lead">See where a gene is expressed, where a cell type is dense, or where neurons have been active, inside the whole brain at each age. Drag to rotate, scroll to zoom.</p>
@@ -352,14 +351,16 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
     <label id="v3g2L">Compare with <select id="v3g2" aria-label="Second gene"><option value="">no second gene</option></select></label>
     <label id="v3cL" hidden>Cell type <select id="v3c" aria-label="Cell type"><option value="Gad2">Gad2 (GABAergic neurons)</option><option value="Sst">Sst interneurons</option><option value="Vip">Vip interneurons</option><option value="Cx3cr1">Cx3cr1 (microglia)</option></select></label> <label id="v3cSL" hidden>Scale <select id="v3cS" aria-label="Colour scale"><option value="rank" selected>rank among regions</option><option value="log">log density</option></select></label>
     <label title="Removes the far hemisphere of the anatomy so inner structures show; flows and gene points are not cut"><input type="checkbox" id="v3clip"> Cut at the midline</label>
+    <label id="v3xL" hidden title="Pulls the brain apart into its divisions (each side separately), like an exploded assembly drawing. Connections follow the parts they start and end in."><span>Exploded view</span> <input type="range" id="v3x" min="0" max="100" step="5" value="0" aria-label="How far to pull the parts apart"> <output id="v3xv">off</output></label>
     <label title="Hide the weakest points so the strongest stand out">Show strongest <input type="range" id="v3t" min="5" max="100" value="40" aria-label="Share of points shown"><b id="v3tv">40%</b></label>
   </div>
   <div class="v3wrap">
     <canvas id="v3" aria-label="3D brain view; drag to rotate" tabindex="0"></canvas>
+    <div id="v3pick" class="v3pick" hidden aria-live="polite"></div>
     <div class="v3side">
       <div class="v3views"><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="front">Front</button><button id="v3spin" aria-pressed="false">Rotate</button><button id="v3play" aria-pressed="false">Play ages</button></div>
       <label class="v3chk" id="v3selL" hidden><input type="checkbox" id="v3sel" checked> Highlight the selected region</label>
-      <div id="v3leg"></div>
+      <div id="v3parts" class="v3parts" hidden></div><div id="v3leg"></div>
       <p class="note" id="v3info"></p>
     </div>
   </div>
@@ -440,8 +441,8 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
     <button id="setGo">Show</button></div>
   <p class="note keep" id="setSum"></p>
   <div class="cg"><div class="ch" style="grid-column:1/-1"><h3>Growth across the window (% of P56 volume)</h3><svg id="setG" role="img" aria-label="Growth of each region across the window"></svg></div></div>
-  <div class="tbl"><table id="setTb"></table></div>
-  <h3>Wiring between members (adult)</h3><div class="tbl"><table id="setW"></table></div>
+  <div class="tbl"><table id="setTb" class="sortable"></table></div>
+  <h3>Wiring between members (adult)</h3><div class="tbl"><table id="setW" class="sortable"></table></div>
   <h3>Milestones inside the window</h3><ul id="setMs" class="note keep"></ul>
 </section>
 <section class="sec wrap" id="s-loco">
@@ -641,6 +642,7 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
 <section class="sec wrap" id="s-chlog">
 <h2>What changed recently</h2>
 <ul class="chl">
+<li><b>3D: exploded view, parts and partner cards</b> — in the Wiring and Cell types views, an <i>Exploded view</i> slider pulls the brain apart into its twelve divisions (each side separately) plus the annotated fibre tracts (white matter), and connections follow the parts they join; a Parts list removes or restores any part (double-click keeps one; “Only parts with connections”). Clicking a partner's dot or name now opens a card under the 3D view: its full name, what it does, its connection with the chosen region in this dataset (both directions, strength, rank, transmitter proxy, growth timing) and, for well-described pathways, a short textbook summary with a PubMed search for the pair. Also: the 3D view runs on its own at <code>?only=3d</code> (same code, so both always match); robustness column renamed “Over modelling choices”; lobule table drops the duplicate 90% range column; ranking, robustness, lobule and circuit tables sort by clicking a header; the Wiring chart's dots select a partner; the compare-your-volumes panel draws mutant/control against the normal spread; the circuit wiring table shows the 10 strongest with a “show all”.</li>
 <li><b>Newcomer pass</b> — the start banner is now four numbered steps that name what each tab is for; every tab and the gene in the header explain themselves on hover; the “Viewer” button is now “Brain viewer”; the image badges (“Adult labels, warped”, “Posterior edge cut off”) explain themselves; the small age curve explains its triangle markers; the timing card uses the plausible range and drops the superseded single-atlas numbers; the 3D view opens on the gene chosen in the header and says when it shows the nearest available age; the cell-type emergence charts say up front that they are visual cortex only; the grade is explained wherever it appears.</li>
 <li><b>Clarity</b> — every 90% age now comes with one <i>plausible range</i> (the fit's 95% range widened by modelling choices) and a grade (A robust, B moderate, C fragile), in the summary card, growth summary, ranking, lobule table and circuit window; the ranking shows it as a small bar on the age axis and replaces “Depends on” with plain cautions. Methods &amp; checks opens with “Checks at a glance”: each check's question, finding and meaning in one row. The slopes line left the volume legend (it stays in the chart's tooltip).</li>
 <li><b>Five more steps</b> — (1) The “atlas scale varies with age” choice is now computed only where it can be pinned down (two-photon atlases measured P56 and share at least three ages with the varying atlas); for the cerebellum it no longer applies, so its range is P14–P22 again. (2) Every 90% age gets a robustness grade (A: moves 7 days or less over model choices; B: 8–14; C: more), shown on the summary card, ranking and robustness table, with a “Robust only” filter in the ranking. (3) The brain-wide test of whether projections run from earlier- to later-maturing structures was redone under every model choice and on robust regions only: D stays positive but significant under only two of six choices, and among robust regions it is near zero. (4) “Compare your own volumes” takes a whole volume table at one age and returns z, p and false-discovery-rate q per region. (5) Wide tables keep the region column fixed while scrolling on phones.</li>
@@ -778,6 +780,8 @@ input[type=checkbox]{width:24px;height:24px;margin:1px;vertical-align:middle}inp
 
 
 <script>
+if(/[?&]only=3d\b/.test(location.search)){document.documentElement.classList.add('solo3d');if(!/(^|[#&])tab=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search+'#tab=3d'+(location.hash.length>1?'&'+location.hash.slice(1):''));}
+
 {
 const $=id=>document.getElementById(id);
 const AC={'DevCCF':'#2bb3a3','Dev-LSFM':'#e8c547','epDevAtlas':'#f07c2a','DeMBA':'#8f6cf0'};
@@ -1191,7 +1195,7 @@ function stageSync(k){const st=$('stage'),b=$('vwB');if(!st)return;const on=stag
   const nv=document.querySelector('.tabs');if(nv)nv.classList.toggle('vclosed',!on);
   if(typeof setNavH==='function')requestAnimationFrame(setNavH);
   if(b)b.setAttribute('aria-pressed',String(on));}
-function showTab(k,focus){const AL={shape:'growth',checks:'about'};if(AL[k]){const sec=k==='shape'?'s-shape':'s-disc';k=AL[k];setTimeout(()=>{const e=$(sec);if(e)e.scrollIntoView({block:'start'});},120);}document.querySelectorAll('.tabs [role=tab]').forEach(b=>{const on=b.dataset.tab===k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus();});
+function showTab(k,focus){if(/[?&]only=3d\b/.test(location.search))k='3d';const AL={shape:'growth',checks:'about'};if(AL[k]){const sec=k==='shape'?'s-shape':'s-disc';k=AL[k];setTimeout(()=>{const e=$(sec);if(e)e.scrollIntoView({block:'start'});},120);}document.querySelectorAll('.tabs [role=tab]').forEach(b=>{const on=b.dataset.tab===k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus();});
   stageSync(k);
   if(k==='focus')fcOpen();
   if(k==='about'){scvalTable();dcOpen();wchk();txchk();setTimeout(ordRobDraw,300);glance();}
@@ -1226,6 +1230,7 @@ function initUX(){
 }
 
 // ---------- region sets in an age window (audit F14) ----------
+let SETWALL=false;document.addEventListener('click',e=>{if(e.target&&e.target.id==='setWAll'){SETWALL=!SETWALL;setDraw();}});
 const SETS={sm:['SSp','MOp','VPL','VPM','VAL','CBX','CBN','IO','PG','RN'],ctc:['DN','IP','FN','VAL','VM','MOp','MOs'],cbin:['CBX','PG','IO','LRN','VNC','NTB','RN','CBN']};
 function setIds(){const A=DATA.onto.A,ac={};for(const [k,v] of Object.entries(A))ac[v.a]=k;return $('setA').value.split(/[,;\s]+/).filter(Boolean).map(a=>({a,id:ac[a]}));}
 function setPreset(){const p=$('setP').value;if(p==='sel'){$('setA').value=sel.map(id=>(node('A',id)||{}).a).filter(Boolean).join(', ');}else $('setA').value=SETS[p].join(', ');}
@@ -1247,7 +1252,7 @@ function setDraw(){if(!DATA||!EST)return;if(!$('setA').value)setPreset();const F
     ag.forEach(x=>ag.forEach(y=>{if(x===y)return;const tg=new Set(y.A.SR);x.A.out.forEach(p=>{if(tg.has(p.id))ed.push({s:x.r,t:y.r,v:p.i+p.c,c:p.c>p.i});});}));
     const best={};ed.forEach(d=>{const k=d.s.id+'>'+d.t.id;if(!best[k]||best[k].v<d.v)best[k]=d;});const L=Object.values(best).sort((a,b)=>b.v-a.v);
     const ord=(a,b)=>{const qa=a.q?a.q.rng:[a.e.t90,a.e.t90],qb=b.q?b.q.rng:[b.e.t90,b.e.t90];return qa[1]<qb[0]?'source first':qb[1]<qa[0]?'target first':'indistinguishable';};
-    $('setW').innerHTML=L.length?'<tr><th>From</th><th>To</th><th>Strength (NPV)</th><th>Mostly</th><th>Which finishes growing first</th></tr>'+L.slice(0,20).map(d=>`<tr><td>${esc(d.s.a)}</td><td>${esc(d.t.a)}</td><td>${d.v.toPrecision(2)}</td><td>${d.c?'opposite side':'same side'}</td><td>${ord(d.s,d.t)}</td></tr>`).join(''):'<tr><td>No adult connections between these members in the Allen data (or none of them was injected).</td></tr>';});}
+    $('setW').innerHTML=L.length?'<tr><th>From</th><th>To</th><th>Strength (NPV)</th><th>Mostly</th><th>Which finishes growing first</th></tr>'+L.slice(0,SETWALL?60:10).map(d=>`<tr><td title="${esc(d.s.n)}">${esc(d.s.a)}</td><td title="${esc(d.t.n)}">${esc(d.t.a)}</td><td>${d.v.toPrecision(2)}</td><td>${d.c?'opposite side':'same side'}</td><td>${ord(d.s,d.t)}</td></tr>`).join('')+(L.length>10?`<tr><td colspan="5"><button id="setWAll">${SETWALL?'Show the 10 strongest':'Show all '+Math.min(L.length,60)+' connections'}</button> <small>${L.filter(d=>ord(d.s,d.t)==='indistinguishable').length} of ${L.length} cannot be ordered by growth timing.</small></td></tr>`:''):'<tr><td>No adult connections between these members in the Allen data (or none of them was injected).</td></tr>';});}
 $('setP').addEventListener('change',()=>{setPreset();setDraw();});$('setGo').addEventListener('click',setDraw);['setF','setT'].forEach(k=>$(k).addEventListener('change',setDraw));
 let TXC_=null;function txchk(){if(TXC_)return txRender();fetch('focus/txcheck.json').then(r=>r.ok?r.json():null).then(d=>{TXC_=d;txRender();}).catch(()=>{});}
 function txRender(){const d=TXC_;if(!d||!$('txS'))return;const M=d.meta;
@@ -1263,6 +1268,14 @@ function provBox(id){const e=EST&&EST.R[id];if(!e||!e.p)return '';const AN=(EST.
   <li><b>Read-out:</b> first day the curve reaches 90% of its own P56 value: ${pD(e.t90)}; 95% range ${e.r90?pD(e.r90[0])+'–'+pD(e.r90[1]):'–'} (atlas left out in turn).</li>
   ${q?`<li><b>Robustness:</b> ${pD(q.rng[0])}–${pD(q.rng[1])} over model choices; largest effect from ${DRV[q.drv]} (${q.dd} days).</li>`:''}
   <li><b>Code:</b> pipeline v4–v10 (estimates), pipeline/t90_sensitivity.py (robustness). Data build ${esc((EST.meta.build&&EST.meta.build.version)||'')}.</li></ol></details>`;}
+// click a column header to sort tables marked .sortable (numbers, P/E ages and percentages understood)
+function sortKey(t){t=(t||'').trim();let m=t.match(/^[<≤]?\s*E(\d+(?:\.\d+)?)/);if(m)return +m[1]-19;m=t.match(/^[<≤]?\s*P(\d+(?:\.\d+)?)/);if(m)return +m[1];m=t.replace(/[A-C]\s+/,'').match(/^[<≤]?\s*P(\d+(?:\.\d+)?)/);if(m)return +m[1];m=t.match(/^[−-]?\d+(?:\.\d+)?(?:e[−-]?\d+)?/i);if(m)return parseFloat(m[0].replace('−','-'));return t.toLowerCase();}
+document.addEventListener('click',e=>{const th=e.target.closest('table.sortable th');if(!th||e.target.closest('button,a,input,select'))return;const tr=th.parentElement,tb=th.closest('table'),i=[...tr.children].indexOf(th);
+  const rows=[...tb.querySelectorAll('tr')].filter(r=>r!==tr&&r.children.length===tr.children.length&&!r.querySelector('th'));if(rows.length<2)return;
+  const dir=th.dataset.sd==='asc'?'desc':'asc';tr.querySelectorAll('th').forEach(x=>{delete x.dataset.sd;x.removeAttribute('aria-sort');});th.dataset.sd=dir;th.setAttribute('aria-sort',dir==='asc'?'ascending':'descending');
+  const val=r=>{const c=r.children[i];const g=c&&c.querySelector('.grd');return g&&!c.textContent.trim().match(/P\d/)?g.textContent:sortKey(c?c.textContent:'');};
+  rows.sort((a,b)=>{const x=val(a),y=val(b);const r=(typeof x==='number'&&typeof y==='number')?x-y:String(x).localeCompare(String(y));return dir==='asc'?r:-r;});
+  const parent=rows[0].parentElement;rows.forEach(r=>parent.appendChild(r));});
 // ---------- evidence: t90 sensitivity, badge, robustness table, own-data comparison ----------
 let SENS=null;function sens(id){return SENS&&SENS.R&&SENS.R[id]||null;}
 // robustness grade: A = the 90% age moves by 7 days or less over model choices, B = up to 14, C = more
@@ -1294,7 +1307,7 @@ function robTable(){const T=$('robT');if(!T||!EST)return;if(!SENS){T.innerHTML='
   $('robSum').innerHTML=`Across ${rel.length} regions with a reliable estimate, the 90% age spreads by a median of <b>${med.toFixed(0)} days</b> over these choices; <b>${W.filter(w=>w>14).length}</b> spread by more than two weeks, and <b>${rel.filter(k=>SENS.R[k].ex>5).length}</b> have a curve that peaks more than 5% above P56. Grades: <b>${rel.filter(k=>grade(k)==='A').length}</b> A (7 days or less), ${rel.filter(k=>grade(k)==='B').length} B (8–14), ${rel.filter(k=>grade(k)==='C').length} C (more than 14). The most common main driver is ${DRV[top[0][0]]} (${top[0][1]} regions), then ${DRV[top[1][0]]} (${top[1][1]}).`;
   const ids=ROBALL?rel.slice().sort((a,b)=>(SENS.R[b].rng[1]-SENS.R[b].rng[0])-(SENS.R[a].rng[1]-SENS.R[a].rng[0])).slice(0,25):sel.map(String).filter(k=>SENS.R[k]);
   const r2=x=>x?pD(x[0])+(pD(x[0])===pD(x[1])?'':'–'+pD(x[1])):'–';
-  T.innerHTML='<tr><th>Region</th><th>Stored</th><th>Plain refit</th><th>Adult = P28</th><th>Adult = peak</th><th>Sigmoid</th><th title="DevCCF and Dev-LSFM scale factors allowed to change with age">Atlas scale varies with age</th><th>Smoothing</th><th>One atlas left out</th><th>Cut-off brains out / as data</th><th>Range</th><th>Main driver</th></tr>'+
+  T.innerHTML='<tr><th>Region</th><th>Stored</th><th>Plain refit</th><th>Adult = P28</th><th>Adult = peak</th><th>Sigmoid</th><th title="DevCCF and Dev-LSFM scale factors allowed to change with age">Atlas scale varies with age</th><th>Smoothing</th><th>One atlas left out</th><th>Cut-off brains out / as data</th><th title="Range of the 90% age over these modelling choices only; the plausible range elsewhere also includes the fit’s 95% range">Over modelling choices</th><th>Main driver</th></tr>'+
     (ids.length?ids.map(k=>{const q=SENS.R[k],e=EST.R[k],n=A[k];return `<tr><td><button class="nm" style="min-height:32px;background:none;border:0;color:inherit;padding:0;text-decoration:underline;font-size:14px" data-goto="${k}">${esc(n?n.n:k)}</button>${e.lr?' <small class="warn">low rel.</small>':''}</td><td><b>${pD(e.t90)}</b></td><td>${pD(q.rf)}</td><td>${pD(q.p28)}</td><td>${pD(q.pk)}${q.ex>5?` <small>(peak +${Math.round(q.ex)}%)</small>`:''}</td><td>${q.gz!=null?pD(q.gz):'–'}</td><td>${q.tv!=null?pD(q.tv):'–'}</td><td>${r2(q.kn)}</td><td>${r2(q.lo)}</td><td>${q.lb?pD(q.lb[0])+' / '+pD(q.lb[1]):'–'}</td><td>${gradeChip(k)} <b>${r2(q.rng)}</b></td><td>${DRV[q.drv]} <small>(${q.dd} d)</small></td></tr>`;}).join(''):'<tr><td colspan="12">No growth estimate for the selected region.</td></tr>');}
 function robCsv(){if(!SENS)return;const A=DATA.onto.A,f=x=>x==null?'':x;const L=['id,acronym,name,stored_t90,refit,adult_P28,adult_peak,gompertz,scale_varies_with_age,knots_min,knots_max,leave1_min,leave1_max,cutoff_excluded,cutoff_as_data,peak_above_P56_pct,range_min,range_max,main_driver,driver_days,low_reliability'];
   Object.entries(SENS.R).forEach(([k,q])=>{const e=EST.R[k],n=A[k]||{};L.push([k,n.a||'','"'+(n.n||'').replace(/"/g,'""')+'"',e.t90,q.rf,q.p28,q.pk,f(q.gz),f(q.tv),q.kn?q.kn[0]:'',q.kn?q.kn[1]:'',q.lo?q.lo[0]:'',q.lo?q.lo[1]:'',q.lb?q.lb[0]:'',q.lb?q.lb[1]:'',q.ex,q.rng[0],q.rng[1],q.drv,q.dd,e.lr?1:0].join(','));});
@@ -1329,6 +1342,12 @@ function normRun(){const out=$('normOut');{const L0=$('normIn').value.trim().spl
   res.sort((a,b)=>a.age-b.age);
   let h=`${window.__normEx?'<p class="note keep"><span class="warn">Made-up example values</span>, not from any study.</p>':''}<p class="note keep">${esc(n.n)}: normal spread (coefficient of variation) <b>${Math.round(cv*100)}%</b>, from ${cvTxt}.${res.some(x=>x.nDef)?' Some rows have no group size; n = 1 was used, which makes z small.':''}${bad.length?` Skipped: ${esc(bad.join(' | '))}.`:''}</p>`;
   h+='<div class="tbl"><table><tr><th>Age</th><th>Control</th><th>Mutant</th><th>Mutant ÷ control</th><th>z</th><th>Read-out</th><th>Normal mice reach this size at</th></tr>'+res.map(x=>`<tr><td>P${x.age}</td><td>${x.ct}</td><td>${x.mu}</td><td><b>${Math.round(100*x.r)}%</b></td><td>${x.z.toFixed(1)}</td><td>${Math.abs(x.z)>=2?'<span class="warn">outside normal spread</span>':'within normal spread'}</td><td>${x.eq==null?(x.r>1?'after P56':'–'):'P'+x.eq.toFixed(1)+(x.sh>0.5?` <small>(${x.sh.toFixed(1)} days behind)</small>`:x.sh<-0.5?` <small>(${(-x.sh).toFixed(1)} days ahead)</small>`:'')}</td></tr>`).join('')+'</table></div>';
+  {const W=520,H=170,m={l:46,r:16,t:14,b:30},lx=d=>m.l+Math.log(1+d)/Math.log(57)*(W-m.l-m.r),lo=Math.min(0.6,...res.map(x=>x.r))*0.95,hi=Math.max(1.4,...res.map(x=>x.r))*1.05,sy=v=>m.t+(1-(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)))*(H-m.t-m.b);
+    let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:560px;height:auto" role="img" aria-label="Mutant over control by age, against normal spread"><rect x="${m.l}" y="${sy(Math.exp(2*cv))}" width="${W-m.l-m.r}" height="${sy(Math.exp(-2*cv))-sy(Math.exp(2*cv))}" fill="var(--acc-soft,#e8e3ff)"/><line x1="${m.l}" x2="${W-m.r}" y1="${sy(1)}" y2="${sy(1)}" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+    [0.6,0.8,1,1.2,1.4].filter(v=>v>=lo&&v<=hi).forEach(v=>{g+=`<text x="${m.l-6}" y="${sy(v)+4}" text-anchor="end" class="tk">${Math.round(v*100)}%</text>`;});
+    [0,7,14,28,56].forEach(d=>{g+=`<text x="${lx(d)}" y="${H-10}" text-anchor="middle" class="tk">P${d}</text>`;});
+    g+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${res.map(x=>lx(x.age).toFixed(1)+','+sy(x.r).toFixed(1)).join(' ')}"/>`+res.map(x=>`<circle cx="${lx(x.age)}" cy="${sy(x.r)}" r="4.5" fill="${Math.abs(x.z)>=2?'#b42318':'var(--acc)'}"><title>P${x.age}: ${Math.round(100*x.r)}% of control, z = ${x.z.toFixed(1)}</title></circle>`).join('')+`<text x="${W-m.r}" y="${sy(Math.exp(2*cv))-4}" text-anchor="end" class="tk">normal spread (±2 SD, one mouse)</text></svg>`;
+    h+=`<div class="normchart">${g}<p class="note keep" style="margin:2px 0 8px">Mutant as % of control by age; shaded band = where two normal mice would usually fall relative to each other. Red dots are outside it.</p></div>`;}
   if(res.length>=2){const a=res[0],b=res[res.length-1];const ra=Math.abs(1-a.r),rb=Math.abs(1-b.r);
     let say;if(a.sh!=null&&b.sh!=null&&a.sh>1&&b.sh<a.sh/2&&rb<ra)say='The shortfall shrinks with age, which fits a delay that catches up.';
     else if(Math.abs(ra-rb)<0.05&&ra>0.03)say='The percentage difference stays similar across ages, which fits a lasting reduction rather than a delay.';
@@ -1395,7 +1414,8 @@ async function v3open(){if(V3.init)return v3build();V3.init=true;
   cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:V3.yaw,pitch:V3.pitch};cv.setPointerCapture(e.pointerId);V3.spin=false;$('v3spin').setAttribute('aria-pressed','false');if(V3.mode==='wire'&&!V3.wl)v3wloop();});
   cv.addEventListener('pointermove',e=>{if(!drag)return;V3.yaw=drag.yaw+(e.clientX-drag.x)*0.01;V3.pitch=Math.max(-1.5,Math.min(1.5,drag.pitch+(e.clientY-drag.y)*0.01));v3draw();});
   cv.addEventListener('pointerup',e=>{const d0=drag;drag=null;if(!d0||V3.mode!=='wire'||!V3.wsc)return;if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>4)return;
-    const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=14;V3.wsc.forEach(([px,py,id])=>{const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=id;}});if(best!=null)setSel([best]);});
+    const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=14;V3.wsc.forEach(([px,py,id])=>{const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=id;}});(V3.wlab||[]).forEach(([lx,ly,lw,lh,id])=>{if(best==null&&x>=lx-2&&x<=lx+lw+2&&y>=ly-2&&y<=ly+lh+2)best=id;});if(best!=null)v3pickShow(best);else if(V3.pick)v3pickClose();});
+  cv.addEventListener('mousemove',e=>{if(V3.mode!=='wire'||drag)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const hit=(V3.wsc||[]).some(([px,py])=>Math.hypot(px-x,py-y)<14)||(V3.wlab||[]).some(([lx,ly,lw,lh])=>x>=lx-2&&x<=lx+lw+2&&y>=ly-2&&y<=ly+lh+2);cv.style.cursor=hit?'pointer':'';});
   $('v3wD').onchange=()=>v3build();$('v3wDiv').onchange=()=>v3draw();$('v3wC').onchange=()=>v3build();$('v3wN').onchange=()=>v3build();$('v3wF').onclick=()=>{V3.flow=!V3.flow;$('v3wF').setAttribute('aria-pressed',V3.flow);$('v3wF').textContent=V3.flow?'Flow moving':'Flow paused';if(V3.flow)v3wloop();else v3draw();};
   cv.addEventListener('wheel',e=>{e.preventDefault();V3.zoom=Math.max(0.5,Math.min(4,V3.zoom*(e.deltaY<0?1.1:0.9)));v3draw();},{passive:false});
   cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];if(k){V3.yaw+=k[0];V3.pitch+=k[1];v3draw();e.preventDefault();}});
@@ -1431,16 +1451,16 @@ function v3drawW(){const cv=$('v3'),q=V3.pts,w=q.wire;const W=cv.clientWidth,H=M
   const g=cv.getContext('2d'),an=q.anat,ext=an?an.ext:1,cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),cp=Math.cos(V3.pitch),spp=Math.sin(V3.pitch);
   const sc=Math.min(W,H)*0.42/ext*V3.zoom,ox=W/2,oy=H/2;
   const proj=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*spp,z2=y*spp+z1*cp;return [ox+x1*sc,oy-y1*sc,z2];};
-  const showDiv=$('v3wDiv')?$('v3wDiv').checked:true,key=[W,H,dpr,V3.yaw,V3.pitch,V3.zoom,q.wkey,showDiv].join('|');
+  const showDiv=$('v3wDiv')?$('v3wDiv').checked:true,key=[W,H,dpr,V3.yaw,V3.pitch,V3.zoom,q.wkey,showDiv,V3.ex,[...(V3.pHide||[])].join()].join('|');
   const av=V3.gl&&AN.vol[V3.age];if(V3.gl)V3.gl.c.style.display=av?'block':'none';
-  if(av){const G=V3.gl,bk=[q.wkey,V3.age,showDiv,!!V3.clip].join('|');if(G.key!==bk){glBuild(av,w,showDiv);G.key=bk;G.vk=null;}
-    const vk=key+'|'+bk;if(G.vk!==vk){glDraw(W,H,dpr,Math.min(W,H)*0.42/(G.ext||ext)*V3.zoom,[cy,sy,cp,spp]);G.vk=vk;}
-    if(V3.bgKey!==key){V3.divLab=[];if(an&&showDiv){g.font='600 11.5px Instrument Sans,sans-serif';const box=[];const sc2=Math.min(W,H)*0.42/(G.ext||ext)*V3.zoom,pj=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*spp;return [ox+x1*sc2,oy-y1*sc2];};
-      an.cenS.forEach((cs,i)=>{const c0=cs[0]||an.cen[i];if(!c0||i===3)return;const p=pj(...c0),t=DIVS[i][1],tw=g.measureText(t).width+6;let y=p[1],ok=false;
+  if(av){const G=V3.gl,bk=[q.wkey,V3.age,showDiv,!!V3.clip,v3xparts()].join('|');if(G.key!==bk){glBuild(av,w,showDiv);G.key=bk;G.vk=null;}
+    const vk=key+'|'+bk;if(G.vk!==vk){glDraw(W,H,dpr,Math.min(W,H)*0.42/(G.ext||ext)*V3.zoom/(1+1.1*exK()),[cy,sy,cp,spp]);G.vk=vk;}
+    if(V3.bgKey!==key){V3.divLab=[];if(an&&showDiv){g.font='600 11.5px Instrument Sans,sans-serif';const box=[];const sc2=Math.min(W,H)*0.42/(G.ext||ext)*V3.zoom/(1+1.1*exK()),pj=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*spp;return [ox+x1*sc2,oy-y1*sc2];};
+      an.cenS.forEach((cs,i)=>{const c0=cs[0]||an.cen[i];if(!c0||i===3||!partKeyOn(i*2+1))return;const p=pj(...exPt(c0)),t=DIVS[i][1],tw=g.measureText(t).width+6;let y=p[1],ok=false;
         for(const dy of [0,14,-14,28,-28]){const r0=[p[0]-tw/2,y+dy-11,tw,14];if(!box.some(r1=>r0[0]<r1[0]+r1[2]&&r1[0]<r0[0]+r0[2]&&r0[1]<r1[1]+r1[3]&&r1[1]<r0[1]+r0[3])){box.push(r0);y+=dy;ok=true;break;}}
         if(ok)V3.divLab.push({r:box[box.length-1],t,x:p[0],y,c:DIVS[i][2]});});}V3.bgKey=key;}
     g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(dpr,0,0,dpr,0,0);
-    const sc2=Math.min(W,H)*0.42/(G.ext||ext)*V3.zoom,proj2=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*spp,z2=y*spp+z1*cp;return [ox+x1*sc2,oy-y1*sc2,z2];};
+    const sc2=Math.min(W,H)*0.42/(G.ext||ext)*V3.zoom/(1+1.1*exK()),proj2=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*spp,z2=y*spp+z1*cp;return [ox+x1*sc2,oy-y1*sc2,z2];};
     if(w)v3wireDraw(g,proj2,W,H);
     g.font='12px Instrument Sans,sans-serif';g.fillStyle='#c9cfdb';g.strokeStyle='#c9cfdb';g.lineWidth=1;const o0=proj2(0,0,0),ax=proj2(-1,0,0),up=proj2(0,1,0);
     const ar=(a2,t)=>{g.beginPath();g.moveTo(W-60,H-40);const dx=a2[0]-o0[0],dy=a2[1]-o0[1],Ln=Math.hypot(dx,dy)||1;g.lineTo(W-60+dx/Ln*28,H-40+dy/Ln*28);g.stroke();g.fillText(t,W-60+dx/Ln*34-4,H-40+dy/Ln*34+4);};ar(ax,'A');ar(up,'D');
@@ -1470,55 +1490,71 @@ function v3drawW(){const cv=$('v3'),q=V3.pts,w=q.wire;const W=cv.clientWidth,H=M
   const ar=(a2,t)=>{g.beginPath();g.moveTo(W-60,H-40);const dx=a2[0]-o0[0],dy=a2[1]-o0[1],Ln=Math.hypot(dx,dy)||1;g.lineTo(W-60+dx/Ln*28,H-40+dy/Ln*28);g.stroke();g.fillText(t,W-60+dx/Ln*34-4,H-40+dy/Ln*34+4);};ar(ax,'A');ar(up,'D');}
 // ---- 50 um anatomy rendered with WebGL behind the 2D flow overlay ----
 const AN={idx:null,vol:{},busy:{}};
+// exploded view: 12 divisions x 2 sides, fibre tracts x 2 sides, everything else
+const NPART=27,FTC='#e9dfc2';const ftC={};function isFT(lab){if(lab in ftC)return ftC[lab];let k=+lab;while(k){if(k===1009)return ftC[lab]=true;const n=node('A',k);k=n?n.p:0;}return ftC[lab]=false;}
+const partOf=(av,i)=>{const [L,D,A]=av.dims;return av.prt[av.v[i]*2+(Math.floor(i/(D*A))>=L/2?1:0)];};
+function partKeyOn(k){return !(V3.pHide&&V3.pHide.has(k<24?'d'+(k>>1):k<26?'ft':'o'));}
+function exK(){return (V3.ex||0)/100;}const EXA=2.2;
+function exPart(p){const av=AN.vol[V3.age];if(!av)return 26;const [L,D,A]=av.dims,sp=0.05;let x=Math.round(p[0]/sp+A/2),d=Math.round(D/2-p[1]/sp),l=Math.round(p[2]/sp+L/2);
+  for(let r=0;r<=3;r++){for(const [dx,dd,dl] of [[0,0,0],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0],[0,0,r],[0,0,-r]]){const X=x+dx,Dd=d+dd,Ll=l+dl;if(X<0||X>=A||Dd<0||Dd>=D||Ll<0||Ll>=L)continue;const li=av.v[Ll*D*A+Dd*A+X];if(li){const k=av.prt[li*2+(Ll>=L/2?1:0)];if(k!==26)return k;}}}return 26;}
+// shift a point by the offset of the part it sits in (wiring overlay)
+function exPt(p){const av=AN.vol[V3.age],K=exK();if(!av||!K)return p;const o=av.off[exPart(p)];return [p[0]+o[0]*K*EXA,p[1]+o[1]*K*EXA,p[2]+o[2]*K*EXA];}
+function exOn(p){if(!V3.pHide||!V3.pHide.size)return true;return partKeyOn(exPart(p));}
 async function anLoad(age){if(!('DecompressionStream' in window))return null;if(AN.vol[age])return AN.vol[age];if(AN.busy[age])return AN.busy[age];
   return AN.busy[age]=(async()=>{try{AN.idx=AN.idx||await v3json('g3/anat/index.json');const a=AN.idx.ages[age];if(!a)return null;
     const j=await v3json(a.file),bin=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0));const buf=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();const v=new Uint16Array(buf);
-    const [L,D,A]=a.dims,nl=a.labs.length,sumL=new Int32Array(nl),divL=new Uint8Array(nl).fill(255);for(let i=1;i<nl;i++){sumL[i]=wSum(a.labs[i])||0;divL[i]=divOf(a.labs[i]);}
+    const [L,D,A]=a.dims,nl=a.labs.length,sumL=new Int32Array(nl),divL=new Uint8Array(nl).fill(255),ftL=new Uint8Array(nl);for(let i=1;i<nl;i++){sumL[i]=wSum(a.labs[i])||0;divL[i]=divOf(a.labs[i]);ftL[i]=isFT(a.labs[i])?1:0;}
+    const prt=new Uint8Array(nl*2);for(let i=1;i<nl;i++)for(let s=0;s<2;s++)prt[i*2+s]=divL[i]<12?divL[i]*2+s:ftL[i]?24+s:26;const csum=new Float64Array(NPART*4),pbd=[];
     const DA=D*A,outer=[],bnd=[],sb=[];
     for(let l=0;l<L;l++)for(let d=0;d<D;d++)for(let x=0;x<A;x++){const i=l*DA+d*A+x,li=v[i];if(!li)continue;
-      let o=false,bd=false,sbd=false;const dv=divL[li],sm=sumL[li];
+      let o=false,bd=false,sbd=false,pq=false;const dv=divL[li],sm=sumL[li],sd=l>=L/2?1:0,me=prt[li*2+sd];{const c4=me*4;csum[c4]+=x;csum[c4+1]+=d;csum[c4+2]+=l;csum[c4+3]++;}
       for(let q=0;q<6;q++){const n=q===0?(x>0?v[i-1]:0):q===1?(x<A-1?v[i+1]:0):q===2?(d>0?v[i-A]:0):q===3?(d<D-1?v[i+A]:0):q===4?(l>0?v[i-DA]:0):(l<L-1?v[i+DA]:0);
-        if(!n){o=true;break;}if(n===li)continue;const dn=divL[n];if(dv<12&&dn<12&&dn!==dv)bd=true;if(sumL[n]!==sm)sbd=true;}
-      if(o)outer.push(i);else if(bd)bnd.push(i);if(o||sbd)sb.push(i);}
-    return AN.vol[age]={v,labs:a.labs,dims:a.dims,sumL,divL,outer:Uint32Array.from(outer),bnd:Uint32Array.from(bnd),sb:Uint32Array.from(sb)};}catch(e){console.warn('anatomy',e);return null;}})();}
-const GLV=`attribute vec3 p;attribute vec4 c;uniform vec4 R;uniform vec2 S;uniform float ps;uniform vec2 Z;varying vec4 vc;
-void main(){float x1=p.x*R.x+p.z*R.y,z1=-p.x*R.y+p.z*R.x,y1=p.y*R.z-z1*R.w,z2=p.y*R.w+z1*R.z;float t=clamp((z2-Z.x)/(Z.y-Z.x),0.,1.);
-gl_Position=vec4(x1*S.x,y1*S.y,0.,1.);gl_PointSize=ps;vc=vec4(c.rgb,c.a*(0.35+0.95*t));}`;
+        if(!n){o=true;break;}if(n===li)continue;const dn=divL[n];if(dv<12&&dn<12&&dn!==dv)bd=true;if(sumL[n]!==sm)sbd=true;if(!pq){const nl_=q===4?l-1:q===5?l+1:l;if(prt[n*2+(nl_>=L/2?1:0)]!==me)pq=true;}}
+      if(o)outer.push(i);else if(bd)bnd.push(i);if(o||sbd)sb.push(i);if(!o&&pq&&!bd)pbd.push(i);}
+    const sp=0.05,pc=[];let n0=0,c0=[0,0,0];for(let k=0;k<NPART;k++){const c4=k*4,n=csum[c4+3];pc.push(n?[(csum[c4]/n-A/2)*sp,-(csum[c4+1]/n-D/2)*sp,(csum[c4+2]/n-L/2)*sp]:[0,0,0]);if(n&&k<26){c0[0]+=csum[c4];c0[1]+=csum[c4+1];c0[2]+=csum[c4+2];n0+=n;}}
+    c0=[(c0[0]/n0-A/2)*sp,-(c0[1]/n0-D/2)*sp,(c0[2]/n0-L/2)*sp];const off=pc.map((c,k)=>k===26?[0,0,0]:[c[0]-c0[0],c[1]-c0[1],c[2]-c0[2]]);
+    return AN.vol[age]={v,labs:a.labs,dims:a.dims,sumL,divL,prt,off,pvox:csum.filter((_,k)=>k%4===3),pbd:Uint32Array.from(pbd),outer:Uint32Array.from(outer),bnd:Uint32Array.from(bnd),sb:Uint32Array.from(sb)};}catch(e){console.warn('anatomy',e);return null;}})();}
+const GLV=`attribute vec3 p0;attribute vec4 c;attribute float q;uniform vec3 O[27];uniform float Hd[27];uniform float K;uniform vec4 R;uniform vec2 S;uniform float ps;uniform vec2 Z;varying vec4 vc;
+void main(){int qi=int(q+0.5);vec3 p=p0+O[qi]*K;float hv=Hd[qi];float x1=p.x*R.x+p.z*R.y,z1=-p.x*R.y+p.z*R.x,y1=p.y*R.z-z1*R.w,z2=p.y*R.w+z1*R.z;float t=clamp((z2-Z.x)/(Z.y-Z.x),0.,1.);
+gl_Position=vec4(x1*S.x,y1*S.y,0.,1.);gl_PointSize=ps;vc=vec4(c.rgb,hv*c.a*(0.35+0.95*t));if(hv<0.01)gl_Position=vec4(2.,2.,2.,1.);}`;
 const GLF=`precision mediump float;varying vec4 vc;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float a=vc.a*(1.-smoothstep(0.35,1.,r));gl_FragColor=vec4(vc.rgb*a,a);}`;
 function glInit(){if(V3.glTried)return V3.gl;V3.glTried=true;const cv=$('v3'),c=document.createElement('canvas');c.id='v3gl';c.setAttribute('aria-hidden','true');
   cv.parentNode.insertBefore(c,cv);const wrap=document.createElement('div');wrap.className='v3stack';cv.parentNode.insertBefore(wrap,c);wrap.appendChild(c);wrap.appendChild(cv);
   const g=c.getContext('webgl',{premultipliedAlpha:true,antialias:true,alpha:false});if(!g){c.remove();return V3.gl=null;}
   const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o;},pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,GLV));g.attachShader(pr,sh(g.FRAGMENT_SHADER,GLF));g.linkProgram(pr);
   if(!g.getProgramParameter(pr,g.LINK_STATUS)){c.remove();return V3.gl=null;}g.useProgram(pr);
-  return V3.gl={g,c,pr,pb:g.createBuffer(),cb:g.createBuffer(),n:0,key:null,loc:{p:g.getAttribLocation(pr,'p'),c:g.getAttribLocation(pr,'c'),R:g.getUniformLocation(pr,'R'),S:g.getUniformLocation(pr,'S'),ps:g.getUniformLocation(pr,'ps'),Z:g.getUniformLocation(pr,'Z')}};}
+  return V3.gl={g,c,pr,pb:g.createBuffer(),cb:g.createBuffer(),n:0,key:null,qb:g.createBuffer(),loc:{q:g.getAttribLocation(pr,'q'),O:g.getUniformLocation(pr,'O'),Hd:g.getUniformLocation(pr,'Hd'),K:g.getUniformLocation(pr,'K'),p:g.getAttribLocation(pr,'p0'),c:g.getAttribLocation(pr,'c'),R:g.getUniformLocation(pr,'R'),S:g.getUniformLocation(pr,'S'),ps:g.getUniformLocation(pr,'ps'),Z:g.getUniformLocation(pr,'Z')}};}
 const hexA=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function glBuild(av,w,showDiv){const G=V3.gl,[L,D,A]=av.dims,DA=D*A,sp=0.05,v=av.v;
   const inR=w&&w.inR?w.inR:new Set(),tagK=w&&w.tagK?w.tagK:{},tagCol=w&&w.tagCol?w.tagCol:[];
-  const pos=[],col=[];const put=(i,rgb,a)=>{const l=Math.floor(i/DA),d=Math.floor(i/A)%D,x=i%A;if(V3.clip&&l<L/2)return;pos.push((x-A/2)*sp,-(d-D/2)*sp,(l-L/2)*sp);col.push(rgb[0],rgb[1],rgb[2],Math.round(255*a));};
-  const grey=[154,163,181],dc=DIVS.map(d=>hexA(d[2]));
-  for(const i of av.outer){const dv=av.divL[v[i]];put(i,showDiv&&dv<12?dc[dv]:grey,showDiv?0.07:0.06);}
+  const pos=[],col=[],qq=[];const put=(i,rgb,a)=>{const l=Math.floor(i/DA),d=Math.floor(i/A)%D,x=i%A;if(V3.clip&&l<L/2)return;pos.push((x-A/2)*sp,-(d-D/2)*sp,(l-L/2)*sp);col.push(rgb[0],rgb[1],rgb[2],Math.round(255*a));qq.push(av.prt[v[i]*2+(l>=L/2?1:0)]);};
+  const grey=[154,163,181],dc=DIVS.map(d=>hexA(d[2])),ftc=hexA(FTC),xp=v3xparts();
+  for(const i of av.outer){const dv=av.divL[v[i]],k=partOf(av,i);put(i,showDiv&&dv<12?dc[dv]:xp&&k>=24&&k<26?ftc:grey,showDiv?0.07:0.06);}
+  if(xp)for(const i of av.pbd){const k=partOf(av,i),dv=av.divL[v[i]];put(i,k<24?(showDiv?dc[dv]:grey):k<26?ftc:grey,k>=24&&k<26?0.06:0.05);}
   if(showDiv)for(const i of av.bnd){const dv=av.divL[v[i]];put(i,dc[dv],0.04);}
   const wh=[255,255,255],tc=tagCol.map(c=>c?hexA(c):null);
   for(const i of av.sb){const s=av.sumL[v[i]];if(!s)continue;const sd=Math.floor(i/DA)>=L/2?1:0;
     if(inR.has(s)&&sd===1)put(i,wh,0.10);else{const t=tagK[s*2+sd];if(t&&tc[t])put(i,tc[t],0.085);}}
   const g=G.g;g.bindBuffer(g.ARRAY_BUFFER,G.pb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(pos),g.STATIC_DRAW);
-  g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(col),g.STATIC_DRAW);G.n=pos.length/3;
+  g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(col),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(qq),g.STATIC_DRAW);G.n=pos.length/3;
   let e=0;for(let k=0;k<pos.length;k++)e=Math.max(e,Math.abs(pos[k]));G.ext=e;}
 function glDraw(W,H,dpr,sc,R){const G=V3.gl,g=G.g,c=G.c;if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=W*dpr;c.height=H*dpr;}c.style.width=W+'px';c.style.height=H+'px';
   g.viewport(0,0,c.width,c.height);g.clearColor(11/255,13/255,18/255,1);g.clear(g.COLOR_BUFFER_BIT);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
   g.useProgram(G.pr);g.bindBuffer(g.ARRAY_BUFFER,G.pb);g.enableVertexAttribArray(G.loc.p);g.vertexAttribPointer(G.loc.p,3,g.FLOAT,false,0,0);
   g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.enableVertexAttribArray(G.loc.c);g.vertexAttribPointer(G.loc.c,4,g.UNSIGNED_BYTE,true,0,0);
+  g.bindBuffer(g.ARRAY_BUFFER,G.qb);g.enableVertexAttribArray(G.loc.q);g.vertexAttribPointer(G.loc.q,1,g.FLOAT,false,0,0);
+  {const av=AN.vol[V3.age],O=new Float32Array(NPART*3),Hd=new Float32Array(NPART);for(let k=0;k<NPART;k++){Hd[k]=partKeyOn(k)?1:0;if(av&&av.off){O[k*3]=av.off[k][0];O[k*3+1]=av.off[k][1];O[k*3+2]=av.off[k][2];}}g.uniform3fv(G.loc.O,O);g.uniform1fv(G.loc.Hd,Hd);g.uniform1f(G.loc.K,exK()*EXA);}
   g.uniform4f(G.loc.R,...R);g.uniform2f(G.loc.S,2*sc/W,2*sc/H);g.uniform1f(G.loc.ps,Math.max(1.5,0.05*sc*dpr*2.0));const e=G.ext||7;g.uniform2f(G.loc.Z,-e,e);
   g.drawArrays(g.POINTS,0,G.n);}
 function v3drawCellsGL(){const cv=$('v3'),q=V3.pts,C=q.cellsGL,av=AN.vol[V3.age],G=V3.gl;const W=cv.clientWidth,H=Math.round(Math.min(560,W*(W<600?0.95:0.62))),dpr=devicePixelRatio||1;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';}
-  G.c.style.display='block';const bk='cells|'+C.key+'|'+V3.age+'|'+V3.top+'|'+!!V3.clip;
-  if(G.key!==bk){const [L,D,A]=av.dims,DA=D*A,sp=0.05,v=av.v,pos=[],col=[];const cache={};
+  G.c.style.display='block';const bk='cells|'+C.key+'|'+V3.age+'|'+V3.top+'|'+!!V3.clip+'|'+v3xparts();
+  if(G.key!==bk){const [L,D,A]=av.dims,DA=D*A,sp=0.05,v=av.v,pos=[],col=[],qq=[];const cache={};
     const colOf=li=>{if(li in cache)return cache[li];const lab=av.labs[li];let r=null;if(C.Dd&&C.Dd.has(lab))r=[[255,255,255],0.07];else{const d=C.dens(lab);const t=d>0?Math.max(0,Math.min(1,(C.lg(d)-C.lmn)/((C.lmx-C.lmn)||1))):-1;if(t>=1-V3.top/100)r=[v3ramp(t),0.022+0.04*t];else r=[[154,163,181],0.018];}return cache[li]=r;};
-    for(const i of av.sb){const c=colOf(v[i]);if(!c)continue;if(V3.clip&&Math.floor(i/DA)<L/2)continue;const l=Math.floor(i/DA),d=Math.floor(i/A)%D,x=i%A;pos.push((x-A/2)*sp,-(d-D/2)*sp,(l-L/2)*sp);col.push(c[0][0],c[0][1],c[0][2],Math.round(255*c[1]));}
-    const g=G.g;g.bindBuffer(g.ARRAY_BUFFER,G.pb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(pos),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(col),g.STATIC_DRAW);G.n=pos.length/3;
+    const xp=v3xparts(),src=xp?[...av.sb,...av.pbd]:av.sb;for(const i of src){const c=colOf(v[i]);if(!c)continue;if(V3.clip&&Math.floor(i/DA)<L/2)continue;const l=Math.floor(i/DA),d=Math.floor(i/A)%D,x=i%A;pos.push((x-A/2)*sp,-(d-D/2)*sp,(l-L/2)*sp);col.push(c[0][0],c[0][1],c[0][2],Math.round(255*c[1]));qq.push(av.prt[v[i]*2+(l>=L/2?1:0)]);}
+    const g=G.g;g.bindBuffer(g.ARRAY_BUFFER,G.pb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(pos),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(col),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(qq),g.STATIC_DRAW);G.n=pos.length/3;
     let e=0;for(let k=0;k<pos.length;k++)e=Math.max(e,Math.abs(pos[k]));G.ext=e;G.key=bk;G.vk=null;}
-  const cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),cp=Math.cos(V3.pitch),spp=Math.sin(V3.pitch),sc=Math.min(W,H)*0.42/(G.ext||7)*V3.zoom,vk=[W,H,dpr,V3.yaw,V3.pitch,V3.zoom,bk].join('|');
+  const cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),cp=Math.cos(V3.pitch),spp=Math.sin(V3.pitch),sc=Math.min(W,H)*0.42/(G.ext||7)*V3.zoom/(1+1.1*exK()),vk=[W,H,dpr,V3.yaw,V3.pitch,V3.zoom,bk,V3.ex,[...(V3.pHide||[])].join()].join('|');
   if(G.vk!==vk){glDraw(W,H,dpr,sc,[cy,sy,cp,spp]);G.vk=vk;}
   const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(dpr,0,0,dpr,0,0);
   const ox=W/2,oy=H/2,proj=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*spp;return [ox+x1*sc,oy-y1*sc];};
@@ -1539,40 +1575,131 @@ async function v3wire(){await wireLoad();V3.cells=V3.cells||await v3json('g3/cel
   const kf=(p,kind)=>CRE?p.tx:TXM?txKey(txOf(kind==='in'?p.id:(p.src||A.via||sel[0]))):null,HID=V3.wHide,cnt={};
   const add=(arr,kind,k)=>{arr.filter(p=>{const x=kf(p,kind);if(x){cnt[x]=(cnt[x]||0)+1;}return !x||!HID.has(x);}).map(p=>({...p,v:p.i+p.c})).sort((a,b)=>b.v-a.v).slice(0,k).forEach(p=>{const t=wT90(p.id);let any=false;
     [[p.i,1],[p.c,0]].forEach(([v,sd])=>{if(v<=0)return;const pc=inR.has(p.id)&&sd===1?null:cAt([p.id],sd);if(!pc){return;}any=true;
-      const src=kind==='in'?p.id:(p.src||A.via||sel[0]),col=p.tx?TXC[p.tx][1]:TXM?txCol(txOf(src)):null;links.push({kind,w:v,a:kind==='out'?me:pc,b:kind==='out'?pc:me,col,src,tx:p.tx||null});nodes.push({id:p.id,p:pc,kind,w:v,sd,col,done:t?t.t<=day:null});});
+      const src=kind==='in'?p.id:(p.src||A.via||sel[0]),col=p.tx?TXC[p.tx][1]:TXM?txCol(txOf(src)):null;links.push({kind,w:v,a:kind==='out'?me:pc,b:kind==='out'?pc:me,col,src,tx:p.tx||null,id:p.id});nodes.push({id:p.id,p:pc,kind,w:v,sd,col,done:t?t.t<=day:null});});
     if(!any)miss.push(wName(p.id));});};
   const SO=CRE?AT.out:A.out,SI=CRE?AT.inp:A.inp;
   if(me){if(D!=='in')add(SO,'out',D==='both'?Math.ceil(N/2):N);if(D!=='out')add(SI,'in',D==='both'?Math.ceil(N/2):N);}
   const wmax=Math.max(1e-9,...links.map(l=>l.w));links.forEach(l=>l.r=l.w/wmax);
   const tagK={},tagCol=['', '#F05D8C','#6C8CFF'];nodes.forEach(nd=>{let t=nd.kind==='out'?1:2;if(nd.col){t=tagCol.indexOf(nd.col);if(t<0){tagCol.push(nd.col);t=tagCol.length-1;}}tagK[nd.id*2+nd.sd]=t;});const ptag=new Uint8Array(n);for(let k=0;k<n;k++){const t=sidA[k]&&tagK[sidA[k]*2+sideOf(k)];if(t&&!hl[k])ptag[k]=t;}
   links.forEach(l=>{let len=0,pr=l.a;for(let s=1;s<=16;s++){const q=v3bez(l.a,l.b,s/16);len+=Math.hypot(q[0]-pr[0],q[1]-pr[1],q[2]-pr[2]);pr=q;}l.len=len;});
-  V3.wKeys=Object.keys(cnt);V3.wCnt=cnt;V3.pts={shell:null,P,val:new Float32Array(n).fill(-1),hl,lab:'',shellFrom:true,anat,wkey:(V3.wk=(V3.wk||0)+1),wire:{me,links,nodes,ptag,tagCol,tagK,inR,txm:TXM,cre:CRE?AT:null,name:wName(A.via||sel[0])}};
+  V3.wKeys=Object.keys(cnt);V3.wCnt=cnt;V3.pts={shell:null,P,val:new Float32Array(n).fill(-1),hl,lab:'',shellFrom:true,anat,wkey:(V3.wk=(V3.wk||0)+1),wire:{me,links,nodes,ptag,tagCol,tagK,inR,txm:TXM,cre:CRE?AT:null,name:wName(A.via||sel[0]),A}};if(V3.pick&&!nodes.some(n=>n.id===V3.pick))v3pickClose();else if(V3.pick)v3pickShow(V3.pick);
   const nm=node('A',sel[0]);
   if(CRE&&me)return `${nm?nm.n:''}: projections of genetically defined cell classes (Allen Cre-line injections), coloured by the transmitter the driver line marks. Outputs use Cre injections into this region (${AT.n} experiment${AT.n===1?'':'s'}${AT.txs.length?': '+AT.txs.map(t=>TXC[t][0]).join(', '):''}); inputs come from Cre injections anywhere. Unlike the marker-gene colouring, these are the labelled neurons' own axons. Classes without a Cre injection are missing, so absence means not measured, not absent.${AT.out.length||D==='in'?'':' No Cre injections into this region, so no outputs.'} Strength sets line width, dot size and spacing; speed is the same everywhere and carries no information.`+(N>24?' Beyond roughly the 24 strongest partners, values approach the tracing\'s detection floor: treat weak ones as candidates.':'');
   return (me?`${nm?nm.n:''}${A.via?` (shown as ${wName(A.via)})`:''}: ${D==='in'?'inputs':D==='out'?'outputs':TXM?'inputs (◆, flowing in) and outputs (●, flowing out), coloured by the source structure\'s transmitters':'inputs (blue, flowing in) and outputs (rose, flowing out)'}, adult wiring drawn on the ${V3.age} brain (epDevAtlas, 200 µm). Strength (normalized projection volume) sets line width, dot size and how closely dots follow each other. All dots travel at the same speed, so speed carries no information: conduction is not modelled, and a long path simply takes longer. Each partner is shaded as a volume in its flow colour; the selected region is white. The injected side is the near side at the start view; crossed projections run to the far side. Filled dots: the partner has reached 90% of its adult volume by ${V3.age}; open dots: not yet (volume, not wiring).`:`${nm?nm.n:'This region'} is not labelled in the ${V3.age} brain.`)+
-    (A.inj.length||D==='in'?'':' Never injected, so no outputs.')+(miss.length?` Not labelled at this age: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}.`:'')+(N>24?` Showing up to ${N>999?'all':N} partners: beyond roughly the strongest 24, many values sit near the detection floor of the Allen tracing and include fibres of passage and background, so treat weak partners as candidates, not connections. Only the 32 strongest are labelled.`:'')+' Click a dot to make that partner the selected region.';}
+    (A.inj.length||D==='in'?'':' Never injected, so no outputs.')+(miss.length?` Not labelled at this age: ${miss.slice(0,6).join(', ')}${miss.length>6?'…':''}.`:'')+(N>24?` Showing up to ${N>999?'all':N} partners: beyond roughly the strongest 24, many values sit near the detection floor of the Allen tracing and include fibres of passage and background, so treat weak partners as candidates, not connections. Only the 32 strongest are labelled.`:'')+' Click a partner (dot or name) to see what it is, how it connects to this region and what is known about the pathway. Use “Exploded view” and the Parts list to pull the brain apart or remove parts.';}
 function v3bez(a,b,t){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,mz=(a[2]+b[2])/2,L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),c=[mx,my+0.35*L+0.3,mz],u=1-t;return [u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1],u*u*a[2]+2*u*t*c[2]+t*t*b[2]];}
 function v3wireDraw(g,proj,W,H){const w=V3.pts.wire;if(!w||!w.me)return;const now=performance.now(),flow=V3.flow&&!RMQ.matches;V3.wsc=[];
   const bez=v3bez,SPEED=1.6; // mm per second, the same on every path: speed carries no meaning
   const COL={out:[240,93,140],in:[108,140,255]},hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-  w.links.forEach(l=>{const cc=l.col?hex(l.col):COL[l.kind];g.strokeStyle='rgba(11,13,18,.55)';g.lineWidth=3+3.2*Math.sqrt(l.r);g.beginPath();for(let s=0;s<=20;s++){const q=proj(...bez(l.a,l.b,s/20));s?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);}g.stroke();g.strokeStyle=`rgba(${cc},${0.35+0.4*l.r})`;g.lineWidth=0.8+3.2*Math.sqrt(l.r);g.beginPath();for(let s=0;s<=20;s++){const q=proj(...bez(l.a,l.b,s/20));s?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);}g.stroke();
+  const E=exPt,LK=w.links.map(l=>({...l,a:E(l.a),b:E(l.b),dim:!(exOn(l.a)&&exOn(l.b))}));
+  LK.forEach(l=>{if(l.dim&&V3.pDim)return;const cc=l.col?hex(l.col):COL[l.kind];const fd=V3.pick&&l.id!==V3.pick;g.globalAlpha=fd?0.18:l.dim?0.4:1;g.strokeStyle='rgba(11,13,18,.55)';g.lineWidth=3+3.2*Math.sqrt(l.r);g.beginPath();for(let s=0;s<=20;s++){const q=proj(...bez(l.a,l.b,s/20));s?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);}g.stroke();g.strokeStyle=`rgba(${cc},${0.35+0.4*l.r})`;g.lineWidth=0.8+3.2*Math.sqrt(l.r);g.beginPath();for(let s=0;s<=20;s++){const q=proj(...bez(l.a,l.b,s/20));s?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);}g.stroke();
     if(!flow){const q1=proj(...bez(l.a,l.b,0.9)),q2=proj(...bez(l.a,l.b,1)),ang=Math.atan2(q2[1]-q1[1],q2[0]-q1[0]),hs=5+4*Math.sqrt(l.r);g.fillStyle=`rgb(${cc})`;g.beginPath();g.moveTo(q2[0],q2[1]);g.lineTo(q2[0]-hs*Math.cos(ang-0.45),q2[1]-hs*Math.sin(ang-0.45));g.lineTo(q2[0]-hs*Math.cos(ang+0.45),q2[1]-hs*Math.sin(ang+0.45));g.fill();}
     else{const len=l.len||1,k=Math.max(1,Math.round(len*(0.6+2.4*Math.sqrt(l.r))));g.fillStyle=`rgb(${cc})`;for(let j=0;j<k;j++){const t=((now/1000)*SPEED/len+j/k+(l.r*0.37))%1,q=proj(...bez(l.a,l.b,t)),rr=1.4+2.4*Math.sqrt(l.r);g.beginPath();g.arc(q[0],q[1],rr,0,6.283);g.fill();}}});
-  const lab=[];w.nodes.forEach(nd=>{const q=proj(...nd.p),cc=nd.col?hex(nd.col):COL[nd.kind];g.lineWidth=1.6;g.strokeStyle=`rgb(${cc})`;g.fillStyle=nd.done===false?'#0b0d12':`rgb(${cc})`;g.beginPath();if(nd.kind==='in'){g.moveTo(q[0],q[1]-5.5);g.lineTo(q[0]+5.5,q[1]);g.lineTo(q[0],q[1]+5.5);g.lineTo(q[0]-5.5,q[1]);g.closePath();}else g.arc(q[0],q[1],4.5,0,6.283);g.fill();g.stroke();V3.wsc.push([q[0],q[1],nd.id]);lab.push([q,nd]);});
-  const m=proj(...w.me);g.fillStyle='#fff';g.strokeStyle='#0b0d12';g.lineWidth=2;g.beginPath();g.arc(m[0],m[1],6,0,6.283);g.fill();g.stroke();
-  g.font='12px Instrument Sans,sans-serif';const used=[];const put=(x,y,t,c)=>{if(used.some(u=>Math.abs(u[0]-x)<38&&Math.abs(u[1]-y)<12))return;used.push([x,y,g.measureText(t).width]);g.lineWidth=3;g.strokeStyle='#0b0d12';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y);};
-  put(m[0]+9,m[1]-8,w.name,'#fff');lab.sort((a,b)=>b[1].w-a[1].w).slice(0,32).forEach(([q,nd])=>put(q[0]+7,q[1]-6,wName(nd.id)+(nd.sd===0?'′':''),nd.col||(nd.kind==='out'?'#ff9cbc':'#b9c8ff')));
+  g.globalAlpha=1;const lab=[];w.nodes.forEach(nd=>{if(V3.pDim&&!exOn(nd.p))return;const q=proj(...E(nd.p)),cc=nd.col?hex(nd.col):COL[nd.kind];g.lineWidth=1.6;g.strokeStyle=`rgb(${cc})`;g.fillStyle=nd.done===false?'#0b0d12':`rgb(${cc})`;g.beginPath();if(nd.kind==='in'){g.moveTo(q[0],q[1]-5.5);g.lineTo(q[0]+5.5,q[1]);g.lineTo(q[0],q[1]+5.5);g.lineTo(q[0]-5.5,q[1]);g.closePath();}else g.arc(q[0],q[1],4.5,0,6.283);g.fill();g.stroke();V3.wsc.push([q[0],q[1],nd.id]);lab.push([q,nd]);});
+  const m=proj(...E(w.me));g.fillStyle='#fff';g.strokeStyle='#0b0d12';g.lineWidth=2;g.beginPath();g.arc(m[0],m[1],6,0,6.283);g.fill();g.stroke();
+  g.font='12px Instrument Sans,sans-serif';const used=[];V3.wlab=[];const put=(x,y,t,c,id)=>{if(used.some(u=>Math.abs(u[0]-x)<38&&Math.abs(u[1]-y)<12))return;used.push([x,y,g.measureText(t).width]);if(id!=null)V3.wlab.push([x,y-11,g.measureText(t).width,14,id]);g.lineWidth=3;g.strokeStyle='#0b0d12';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y);};
+  put(m[0]+9,m[1]-8,w.name,'#fff');lab.sort((a,b)=>b[1].w-a[1].w).slice(0,32).forEach(([q,nd])=>put(q[0]+7,q[1]-6,wName(nd.id)+(nd.sd===0?'′':''),nd.col||(nd.kind==='out'?'#ff9cbc':'#b9c8ff'),nd.id));
+  if(V3.pick)lab.filter(([q,nd])=>nd.id===V3.pick).forEach(([q])=>{g.lineWidth=2;g.strokeStyle='#ffd25a';g.beginPath();g.arc(q[0],q[1],10,0,6.283);g.stroke();});
   // division names last, dropped where a partner label already sits
   g.font='600 11.5px Instrument Sans,sans-serif';g.textAlign='center';(V3.divLab||[]).forEach(d=>{const [rx,ry,rw,rh]=d.r;if(used.some(u=>u[0]<rx+rw&&rx<u[0]+u[2]&&u[1]-11<ry+rh&&ry<u[1]+3))return;if(Math.hypot(m[0]-d.x,m[1]-d.y)<24)return;g.lineWidth=3;g.strokeStyle='rgba(11,13,18,.9)';g.strokeText(d.t,d.x,d.y);g.fillStyle=d.c;g.fillText(d.t,d.x,d.y);});g.textAlign='start';
   g.font='12px Instrument Sans,sans-serif';g.fillStyle='#c9cfdb';g.fillText('′ = opposite side',12,18);}
-const RMQ=matchMedia('(prefers-reduced-motion: reduce)');window.DBG={get V3(){return V3;},get sel(){return sel;},setSel:ids=>setSel(ids),v3build:()=>v3build()};
+
+
+// ---- clicked partner: what it is and how it works with the chosen region ----
+// Textbook summaries of well-described pathways (not computed from this dataset); keys are Allen acronyms, source>target.
+const RFN={CB:'Cerebellum: coordinates and times movement and learns from errors (motor adaptation, conditioning); also takes part in non-motor functions.',CBX:'Cerebellar cortex: Purkinje cells integrate mossy-fibre (context) and climbing-fibre (error) input; their only output is inhibition of the cerebellar and vestibular nuclei.',CBN:'Cerebellar nuclei: the main output of the cerebellum to thalamus, brainstem and midbrain.',FN:'Fastigial nucleus: posture, locomotion, eye movements and autonomic control; output of the vermis.',IP:'Interposed nucleus: limb movement and conditioned eyeblink responses; projects to red nucleus and thalamus.',DN:'Dentate nucleus: skilled and planned movements; main cerebellar route to the motor thalamus.',IO:'Inferior olive: sole source of climbing fibres; signals errors and unexpected events that drive cerebellar learning.',PG:'Pontine grey (pontine nuclei): relays cerebral cortex output to the cerebellum as mossy fibres.',TRN:'Tegmental reticular nucleus: mossy-fibre source carrying cortical and eye-movement-related signals.',LRN:'Lateral reticular nucleus: mossy-fibre source carrying spinal limb signals and copies of descending motor commands.',ECU:'External cuneate nucleus: forelimb and neck proprioception to the cerebellum.',VNC:'Vestibular nuclei: balance, head and eye stabilisation; directly inhibited by Purkinje cells.',PSV:'Principal sensory trigeminal nucleus: touch from face and whiskers.',SPV:'Spinal trigeminal nucleus: face touch, temperature and pain; also relays to the cerebellum.',DCO:'Dorsal cochlear nucleus: auditory; has a cerebellum-like circuit.',VAL:'Ventral anterior-lateral thalamus: motor thalamus relaying cerebellar and basal-ganglia output to motor cortex.',VM:'Ventral medial thalamus: motor-related thalamus with widespread projections to frontal cortex.',CL:'Central lateral nucleus (intralaminar thalamus): arousal and attention; projects to striatum and cortex.',PF:'Parafascicular nucleus: intralaminar thalamus projecting strongly to striatum.',RN:'Red nucleus: rubrospinal motor output for limb and digit movements.',SCm:'Superior colliculus, motor layers: orienting of head and eyes, approach and avoidance.',SC:'Superior colliculus: orienting, visual and multisensory maps.',MRN:'Midbrain reticular nucleus: motor and arousal-related reticular formation.',PPN:'Pedunculopontine nucleus: locomotion, posture and arousal.',GRN:'Gigantocellular reticular nucleus: reticulospinal control of posture and locomotion.',PARN:'Parvicellular reticular nucleus: premotor control of orofacial movements (licking, chewing).',PRN:'Pontine reticular nucleus: reticulospinal motor control, startle, REM-sleep related activity.',MOp:'Primary motor cortex: execution of skilled movements via corticospinal and corticobulbar output.',MOs:'Secondary motor cortex: movement planning and choice.',MO:'Motor cortex: planning and execution of voluntary movement.',SSp:'Primary somatosensory cortex: body and whisker touch.',VTA:'Ventral tegmental area: dopamine neurons for reward and motivation.',SNr:'Substantia nigra pars reticulata: GABAergic output of the basal ganglia.',SNc:'Substantia nigra pars compacta: dopamine supply to dorsal striatum.',CP:'Caudoputamen (dorsal striatum): action selection and habit learning.',STR:'Striatum: input stage of the basal ganglia.',ZI:'Zona incerta: GABAergic hub gating sensory and motor signals.',PAG:'Periaqueductal grey: defensive behaviour, pain modulation, vocalisation.',LC:'Locus coeruleus: noradrenaline; arousal.',HY:'Hypothalamus: homeostasis, feeding, defence and other innate behaviours.',LHA:'Lateral hypothalamic area: arousal, feeding, motivation.',VPM:'Ventral posteromedial thalamus: face and whisker touch to cortex.',VPL:'Ventral posterolateral thalamus: body touch and proprioception to cortex.',PO:'Posterior thalamic complex: higher-order somatosensory thalamus.',LGd:'Dorsal lateral geniculate: visual thalamus.',MG:'Medial geniculate: auditory thalamus.',IC:'Inferior colliculus: auditory midbrain.',NTS:'Nucleus of the solitary tract: visceral and taste input.',CU:'Cuneate nucleus: forelimb touch and proprioception (dorsal column).',GR:'Gracile nucleus: hindlimb touch and proprioception (dorsal column).',HPF:'Hippocampal formation: memory and spatial navigation.',BLA:'Basolateral amygdala: emotional learning.',CEA:'Central amygdala: fear and defensive output.',ACB:'Nucleus accumbens: reward and motivated behaviour.',GPe:'Globus pallidus external: basal-ganglia indirect pathway.',STN:'Subthalamic nucleus: basal-ganglia hyperdirect/indirect pathway.',RSP:'Retrosplenial cortex: spatial navigation and memory.',ACA:'Anterior cingulate cortex: attention, conflict and pain affect.',PL:'Prelimbic cortex: goal-directed behaviour.',ORB:'Orbital cortex: value and outcome expectation.'};
+const PK={'IO>CB':'Climbing fibres: each Purkinje cell receives one; olive spikes cause complex spikes that signal errors and teach the cerebellum (plasticity at parallel-fibre synapses). Projections are crossed and organised in parasagittal zones; collaterals also reach the cerebellar nuclei.',
+'PG>CB':'Pontocerebellar mossy fibres: the main route by which cerebral cortex (motor, sensory, visual) reaches the cerebellum; largely crossed. Together with the cortico-pontine input this forms the cortico-ponto-cerebellar arm of the cerebro-cerebellar loop.',
+'TRN>CB':'Mossy fibres carrying cortical and eye-movement-related signals; part of the cortico-cerebellar route alongside the pontine grey.',
+'LRN>CB':'Mossy fibres carrying spinal limb signals and an internal copy of descending motor commands; important for reaching and limb coordination.',
+'ECU>CB':'Cuneocerebellar mossy fibres: forelimb and neck proprioception, uncrossed.',
+'VNC>CB':'Vestibular mossy fibres, mainly to nodulus, uvula and flocculus: head-motion signals used for balance and gaze stabilisation.',
+'PSV>CB':'Trigemino-cerebellar mossy fibres: whisker and face touch, notably to crus I/II and paramedian lobule.',
+'SPV>CB':'Trigemino-cerebellar mossy fibres: face and whisker input to the cerebellar hemispheres.',
+'CB>VAL':'Cerebello-thalamo-cortical pathway: cerebellar nuclei (mostly crossed) drive motor thalamus, which projects to motor cortex. Carries timing and prediction signals used in movement planning and execution.',
+'CB>VM':'Cerebellar nuclei to ventromedial thalamus, which projects widely to frontal cortex; implicated in movement preparation.',
+'CB>CL':'Cerebellar nuclei to intralaminar thalamus, which projects to striatum: a route from cerebellum into the basal ganglia.',
+'CB>PF':'Cerebellar nuclei to parafascicular thalamus, a disynaptic route into the striatum.',
+'CB>RN':'Interposed nucleus to (mainly magnocellular) red nucleus, crossed; rubrospinal output for limb movements. The red nucleus also feeds back to the inferior olive.',
+'CB>IO':'Nucleo-olivary pathway: GABAergic cerebellar-nucleus neurons inhibit the olive, closing the olivo-cerebellar loop and regulating climbing-fibre activity and synchrony.',
+'CB>SC':'Cerebellar nuclei to superior colliculus (crossed): orienting and saccadic eye movements.',
+'CB>SCm':'Cerebellar nuclei to the motor layers of the superior colliculus: orienting of head and eyes.',
+'CB>VNC':'Purkinje cells (flocculus, nodulus, vermis) inhibit vestibular nuclei directly, and fastigial nucleus excites them: balance and vestibulo-ocular reflex adaptation.',
+'CB>MRN':'Cerebellar nuclei to midbrain reticular formation: posture and locomotor control.',
+'CB>GRN':'Fastigial nucleus to gigantocellular reticular formation: reticulospinal control of posture and locomotion.',
+'CB>PARN':'Cerebellar nuclei to parvicellular reticular formation: orofacial premotor control (licking, chewing).',
+'CB>PRN':'Cerebellar nuclei to pontine reticular formation: reticulospinal motor control.',
+'CB>PG':'Nucleo-pontine projection: cerebellar nuclei send excitatory feedback to the pontine grey, a nucleocortical-like loop on the mossy-fibre input.',
+'CB>TRN':'Cerebellar nuclei to tegmental reticular nucleus: feedback onto a mossy-fibre source.',
+'CB>ZI':'Cerebellar nuclei to zona incerta: a route into a GABAergic hub that gates sensorimotor processing.',
+'CB>VTA':'Cerebellar nuclei to ventral tegmental area: in mice this pathway has been linked to reward and social behaviour.',
+'CB>PPN':'Cerebellar nuclei to pedunculopontine nucleus: locomotor and arousal control.',
+'MO>PG':'Cortico-pontine projection from layer 5 neurons: first leg of the cortico-ponto-cerebellar loop.',
+'SS>PG':'Somatosensory cortex to pontine grey: sensory cortical signals sent on to the cerebellum.',
+'VIS>PG':'Visual cortex to pontine grey: visual signals for the cerebellum.',
+'MO>TRN':'Motor cortex to tegmental reticular nucleus: a second cortico-cerebellar relay.',
+'RN>IO':'Rubro-olivary pathway (parvocellular red nucleus): main descending input to the olive, part of a cerebello-rubro-olivary loop.',
+'VAL>MO':'Motor thalamus to motor cortex: the final relay of cerebellar (and basal-ganglia) output to cortex.',
+'MO>VAL':'Layer 6 and layer 5 corticothalamic feedback to the motor thalamus.',
+'CU>VPL':'Medial lemniscus: forelimb touch to the somatosensory thalamus.',
+'GR>VPL':'Medial lemniscus: hindlimb touch to the somatosensory thalamus.',
+'PSV>VPM':'Lemniscal whisker pathway to the face thalamus.',
+'VPM>SSp':'Thalamocortical whisker pathway to barrel cortex.',
+'VPL>SSp':'Thalamocortical body-touch pathway.',
+'MO>STR':'Corticostriatal input: motor cortex drives dorsal striatum for action selection.',
+'STR>SNr':'Direct pathway of the basal ganglia (GABAergic).',
+'SNc>STR':'Nigrostriatal dopamine: reinforcement and movement vigour.',
+'VTA>ACB':'Mesolimbic dopamine: reward prediction and motivation.',
+'SNr>SC':'Nigrotectal GABAergic pathway: gating of orienting movements.'};
+function ancA(id){const out=[];let k=+id,g=0;while(k&&g++<20){const n=node('A',k);if(!n)break;out.push(n.a);k=n.p;}return out;}
+function pkLook(src,tgt){const A=ancA(src),B=ancA(tgt);for(const a of A)for(const b of B){const t=PK[a+'>'+b];if(t)return {t,a,b};}return null;}
+function rfnLook(id){for(const a of ancA(id))if(RFN[a])return {t:RFN[a],a};return null;}
+function v3pickClose(){V3.pick=null;const b=$('v3pick');if(b){b.hidden=true;b.innerHTML='';}V3.bgKey=null;v3draw();}
+function v3pickShow(id){const w=V3.pts&&V3.pts.wire;if(!w)return;V3.pick=id;const A=w.A,me=A.via||sel[0],box=$('v3pick');const f=(x)=>x<0.01?x.toPrecision(1):x<1?x.toPrecision(2):x.toFixed(1);
+  const io=A.inp.find(p=>p.id===id),oo=A.out.find(p=>p.id===id),rk=(arr,p)=>p?[...arr].sort((a,b)=>(b.i+b.c)-(a.i+a.c)).findIndex(q=>q.id===id)+1:0;
+  const dl=(p,arr,dir)=>p?`<li><b>${dir}</b>: strength ${f(p.i+p.c)} <small>(same side ${f(p.i)} · opposite ${f(p.c)}, normalized projection volume)</small>, ${(n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'))(rk(arr,p))} strongest of ${arr.length}</li>`:'';
+  const src=io?id:me,tx=txOf(io?id:(oo&&oo.src)||me),tA=wT90(id),tB=wT90(me),cmp=wCmp(tA,tB);
+  const kOut=pkLook(me,id),kIn=pkLook(id,me),fn=rfnLook(id),fnMe=rfnLook(me);
+  const q=encodeURIComponent(`("${wFull(me)}"[tiab] OR "${wName(me)}"[tiab]) AND ("${wFull(id)}"[tiab]) AND (mouse OR rat) AND (projection OR pathway OR connection)`);
+  box.innerHTML=`<button type="button" class="x" aria-label="Close" data-pclose>×</button><h4>${esc(wFull(id))} <small>(${esc(wName(id))})</small></h4>`+
+   (fn?`<p class="fn">${esc(fn.t)}${fn.a!==wName(id)?` <small>(about ${esc(fn.a)}, the larger structure it belongs to)</small>`:''}</p>`:'<p class="fn"><small>No short description stored for this structure.</small></p>')+
+   '<div class="cols"><div>'+`<h5>Connection with ${esc(wName(me))} in this dataset <small>(Allen adult tracing)</small></h5><ul>${dl(oo,A.out,`${wName(me)} → ${wName(id)}`)}${dl(io,A.inp,`${wName(id)} → ${wName(me)}`)}`+
+   `<li>Transmitter (proxy from marker genes): ${esc(wName(id))} ${esc(TXC[txKey(txOf(id))][0])}${oo?`; ${esc(wName(me))} ${esc(TXC[txKey(txOf((oo&&oo.src)||me))][0])}`:''}</li>`+
+   `<li>Growth timing: ${tA?`${esc(wName(id))} reaches 90% of adult volume at ${pD(tA.t)}`:'no estimate for this partner'}${tB?`; ${esc(wName(me))} at ${pD(tB.t)}`:''}${cmp==null?'':cmp<0?' — the partner finishes clearly earlier.':cmp>0?' — the partner finishes clearly later.':' — their ranges overlap, so the order cannot be told.'}</li></ul>`+
+   '</div><div>'+`<h5>How they work together <small>(textbook summary, not from this dataset)</small></h5>`+
+   ((kOut||kIn)?[kOut&&`<p><b>${esc(kOut.a)} → ${esc(kOut.b)}.</b> ${esc(kOut.t)}</p>`,kIn&&`<p><b>${esc(kIn.a)} → ${esc(kIn.b)}.</b> ${esc(kIn.t)}</p>`].filter(Boolean).join(''):`<p><small>No curated summary for this pair. ${fnMe?esc(fnMe.t)+' ':''}Treat the tracing result above as the evidence; weak entries can be fibres of passage.</small></p>`)+
+   '</div></div>'+`<p class="acts"><button type="button" data-psel="${id}">Make ${esc(wName(id))} the chosen region</button> <a href="https://pubmed.ncbi.nlm.nih.gov/?term=${q}" target="_blank" rel="noopener">Find papers on this pair (PubMed)</a> <a href="https://connectivity.brain-map.org/" target="_blank" rel="noopener">Allen connectivity</a></p>`;
+  box.hidden=false;V3.bgKey=null;v3draw();}
+document.addEventListener('click',e=>{if(e.target.closest('[data-pclose]'))v3pickClose();const b=e.target.closest('[data-psel]');if(b){const id=+b.dataset.psel;v3pickClose();setSel([id]);}});
+// ---- exploded view: parts panel ----
+function v3xparts(){return exK()>0||!!(V3.pHide&&V3.pHide.size);}
+const PALL=()=>[...DIVS.map((_,i)=>'d'+i),'ft','o'];
+function v3partsUI(){const box=$('v3parts');if(!box)return;const m=V3.mode,ok=m==='wire'||m==='cells';$('v3xL').hidden=!ok;box.hidden=!ok;if(!ok)return;V3.pHide=V3.pHide||new Set();
+  const chip=(k,t,c)=>`<button type="button" class="pchip" data-pk="${k}" aria-pressed="${!V3.pHide.has(k)}" title="Click to remove or restore. Alt-click (or double-click) keeps only this part."><i style="background:${c}"></i>${t}</button>`;
+  box.innerHTML=`<span class="plab">Parts</span>`+DIVS.map((d,i)=>chip('d'+i,d[1],d[2])).join('')+chip('ft','Fibre tracts (white matter)',FTC)+chip('o','Ventricles and other','#9aa3b5')+
+    `<span class="pact"><button type="button" data-pa="all">Show all</button>${m==='wire'?'<button type="button" data-pa="mine" title="Keep only the parts that hold the selected region or one of its partners shown here">Only parts with connections</button><label title="Also hide connections that start or end in a hidden part"><input type="checkbox" id="v3pDim"'+(V3.pDim?' checked':'')+'> Hide their connections</label>':''}</span><small class="phint">Click a part to remove or restore it; double-click keeps only that part. Use <b>Exploded view</b> to pull the parts apart. Fibre tracts show where the annotated white-matter bundles sit, not which axons run in them.</small>`;}
+function pSet(k,only){V3.pHide=V3.pHide||new Set();if(only)V3.pHide=new Set(PALL().filter(x=>x!==k));else if(V3.pHide.has(k))V3.pHide.delete(k);else V3.pHide.add(k);}
+function pRedraw(){document.querySelectorAll('#v3parts [data-pk]').forEach(b=>b.setAttribute('aria-pressed',String(!V3.pHide.has(b.dataset.pk))));if(V3.gl)V3.gl.key=null;V3.bgKey=null;v3draw();if(typeof writeHashSoon==='function')writeHashSoon();}
+document.addEventListener('click',e=>{const b=e.target.closest('#v3parts [data-pk],#v3parts [data-pa]');if(!b)return;V3.pHide=V3.pHide||new Set();
+  if(b.dataset.pk)pSet(b.dataset.pk,e.altKey);
+  else if(b.dataset.pa==='all')V3.pHide.clear();
+  else if(b.dataset.pa==='mine'){const w=V3.pts&&V3.pts.wire;if(w&&AN.vol[V3.age]){const keep=new Set(),kk=p=>{const k=exPart(p);keep.add(k<24?'d'+(k>>1):k<26?'ft':'o');};kk(w.me);w.nodes.forEach(n=>kk(n.p));V3.pHide=new Set(PALL().filter(x=>!keep.has(x)));}}
+  pRedraw();});
+document.addEventListener('dblclick',e=>{const b=e.target.closest('#v3parts [data-pk]');if(!b)return;pSet(b.dataset.pk,true);pRedraw();});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='v3pDim'){V3.pDim=e.target.checked;V3.bgKey=null;v3draw();}});
+document.addEventListener('input',e=>{if(!e.target||e.target.id!=='v3x')return;const was=v3xparts();V3.ex=+e.target.value;$('v3xv').textContent=V3.ex?V3.ex+'%':'off';if(was!==v3xparts()&&V3.gl)V3.gl.key=null;V3.bgKey=null;v3draw();if(typeof writeHashSoon==='function')writeHashSoon();});
+
+// ---- standalone 3D: ?only=3d shows just the 3D module (same code as the full tool) ----
+const SOLO3D=new URLSearchParams(location.search).get('only')==='3d';
+if(SOLO3D){document.documentElement.classList.add('solo3d');document.title='Mouse brain in 3D — development, wiring and cell types';}
+const RMQ=matchMedia('(prefers-reduced-motion: reduce)');window.DBG={get V3(){return V3;},get AN(){return AN;},exPart:p=>exPart(p),exPt:p=>exPt(p),draw:()=>{V3.bgKey=null;if(V3.gl)V3.gl.vk=null;v3draw();},get sel(){return sel;},setSel:ids=>setSel(ids),v3build:()=>v3build()};
 function v3wloop(){if(V3.mode!=='wire'||!V3.flow||RMQ.matches||$('tp-3d').hidden||V3.spin){V3.wl=false;return;}V3.wl=true;v3draw();requestAnimationFrame(v3wloop);}
 function v3loop(){if(!V3.spin||$('tp-3d').hidden)return;V3.yaw+=0.012;v3draw();requestAnimationFrame(v3loop);}
 function v3ages(list){const sel=$('v3a');const want=V3.age||(()=>{const d=ages.length&&rec()?rec().day:10;let b=list[0],bd=1e9;list.forEach(a=>{const q=Math.abs(X(a[0]==='E'?+a.slice(1)-19:+a.slice(1))-X(d));if(q<bd){bd=q;b=a;}});return b;})();
   V3.age=list.includes(want)?want:list[0];sel.innerHTML=list.map(a=>`<option${a===V3.age?' selected':''}>${a}</option>`).join('');const r_=rec(),hd=r_?(r_.day<0?'E'+(r_.day+19):'P'+r_.day):null;sel.title=hd&&hd!==V3.age?`Nearest age with 3D data to ${hd} (the age chosen above)`:'Age shown in 3D';}
 function v3pts(dims,idx,sp,flip){const [L,D,A]=dims,n=idx.length,P=new Float32Array(n*3);for(let k=0;k<n;k++){const i=idx[k],l=Math.floor(i/(D*A)),d=Math.floor(i/A)%D,a=i%A;
   P[k*3]=((flip.a?A-1-a:a)-A/2)*sp;P[k*3+1]=-((flip.d?D-1-d:d)-D/2)*sp;P[k*3+2]=(l-L/2)*sp;}return P;}
-async function v3build(){if(!V3.shell)return;if(typeof writeHashSoon==='function')writeHashSoon();const m=V3.mode;$('v3gL').hidden=m!=='gene';$('v3g2L').hidden=m!=='gene';$('v3selL').hidden=m!=='cells';$('v3cL').hidden=m!=='cells';$('v3clip').parentElement.hidden=!(m==='wire'||m==='cells');$('v3cSL').hidden=m!=='cells';$('v3wL').hidden=m!=='wire';$('v3t').parentElement.hidden=m==='wire';let info='';
+async function v3build(){if(!V3.shell)return;if(typeof writeHashSoon==='function')writeHashSoon();const m=V3.mode;try{v3partsUI();}catch(e){}$('v3gL').hidden=m!=='gene';$('v3g2L').hidden=m!=='gene';$('v3selL').hidden=m!=='cells';$('v3cL').hidden=m!=='cells';$('v3clip').parentElement.hidden=!(m==='wire'||m==='cells');$('v3cSL').hidden=m!=='cells';$('v3wL').hidden=m!=='wire';$('v3t').parentElement.hidden=m==='wire';let info='';
   if(V3.gl)V3.gl.c.style.display='none';
   if(m==='wire'){info=await v3wire();$('v3info').textContent=info;const ww=V3.pts&&V3.pts.wire;$('v3leg').innerHTML=!ww?'':ww.cre?txChips(' neurons')+'<div class="v3two"><span>◆ input · ● output</span></div><p class="note keep" style="margin-top:6px">Colour = transmitter class of the Cre-labelled neurons (driver line). These are the labelled cells\' own projections. Classes never injected in a structure are missing.</p>':ww.txm?txChips('')+'<div class="v3two"><span>◆ input · ● output</span></div><p class="note keep" style="margin-top:6px">Colour = transmitters made by the <b>source</b> structure\'s neurons (adult ISH markers). A proxy: it does not show which of the source\'s neurons project, so a mixed structure stays mixed.</p>':'<div class="v3two"><span><i style="background:#6C8CFF"></i>◆ input</span><span><i style="background:#F05D8C"></i>● output</span><span><i style="background:#fff;border:1px solid var(--line)"></i>selected region</span></div>';v3draw();if(!V3.wl)v3wloop();return;}
   if(m==='gene'){const G=V3.genes[V3.gene]||(V3.genes[V3.gene]=await v3json(`g3/${V3.gene}.json`));const G2=V3.gene2&&V3.gene2!==V3.gene?(V3.genes[V3.gene2]||(V3.genes[V3.gene2]=await v3json(`g3/${V3.gene2}.json`))):null;
@@ -1850,14 +1977,14 @@ function wireDraw(){if(!WIRE||$('tp-wire').hidden)return;
   o+=`<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle" class="tk">age at 90% of adult volume</text>`;
   const col=WI.d==='out'?'#c23a6b':'#3f5fd6';
   rows.forEach((p,j)=>{const y=m.t+j*rh+rh/2,r=2+6*Math.sqrt(p.v/vmax);o+=`<text x="${m.l-8}" y="${y+4}" text-anchor="end" class="tk" style="cursor:pointer" data-wsel="${p.id}"><title>${esc(wFull(p.id))}</title>${esc(wName(p.id))}</text>`;
-    if(p.t){if(p.t.r)o+=`<line x1="${sx(p.t.r[0])}" x2="${sx(p.t.r[1])}" y1="${y}" y2="${y}" stroke="${col}" stroke-opacity=".55"/>`;o+=`<circle cx="${sx(p.t.t)}" cy="${y}" r="${r.toFixed(1)}" fill="${p.t.own?col:'none'}" stroke="${col}" stroke-width="1.4"><title>${esc(wFull(p.id))}: 90% at ${pD(p.t.t)}${p.t.own?'':' (from a larger region)'}</title></circle>`;}
+    if(p.t){if(p.t.r)o+=`<line x1="${sx(p.t.r[0])}" x2="${sx(p.t.r[1])}" y1="${y}" y2="${y}" stroke="${col}" stroke-opacity=".55"/>`;o+=`<circle cx="${sx(p.t.t)}" cy="${y}" r="${r.toFixed(1)}" fill="${p.t.own?col:'none'}" stroke="${col}" stroke-width="1.4" data-wsel="${p.id}" style="cursor:pointer"><title>${esc(wFull(p.id))}: 90% at ${pD(p.t.t)}${p.t.own?'':' (from a larger region)'}. Click to select it.</title></circle>`;}
     else o+=`<text x="${m.l+4}" y="${y+4}" class="tk" fill="var(--mute)">no growth estimate</text>`;});
   if(!rows.length)o+=`<text x="${m.l}" y="${m.t+12}" class="tk">No ${WI.d==='out'?'outputs':'inputs'} on this side.</text>`;
   $('wiG').outerHTML=`<svg id="wiG" role="img" aria-label="Partners placed by growth timing" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:none">${o.replace(/^<svg[^>]*>/,'')}</svg>`;
   // table
   const sideH=WI.s==='i'?'Same side':WI.s==='c'?'Opposite side':'Both sides';
   $('wiTb').innerHTML=`<thead><tr><th>${WI.d==='out'?'Target':'Source'}</th><th class="n">Same side</th><th class="n">Opposite</th><th class="n">90% of adult volume</th><th>vs ${esc(wName(A.via||sel[0]))}</th><th title="Transmitters made by the source structure's neurons, from adult ISH markers: a proxy, not the axons' own transmitter">Source transmitter</th></tr></thead><tbody>`+
-    rows.map(p=>{const c=wCmp(p.t,me);return `<tr><td><button data-wsel="${p.id}" title="${esc(wFull(p.id))}">${esc(wName(p.id))}</button>${WI.d==='in'&&WIRE.S[p.id]&&WIRE.S[p.id][2]===2?' <small title="Only Cre-line injections exist for this source">Cre</small>':''}</td><td class="n">${p.i.toPrecision(2)}</td><td class="n">${p.c.toPrecision(2)}</td><td class="n">${p.t?pD(p.t.t)+(p.t.r?` <small>(${pD(p.t.r[0])}–${pD(p.t.r[1])})</small>`:'')+(p.t.own?'':' <small>larger region</small>'):'–'}</td><td>${c==null?'–':c<0?'earlier':c>0?'later':'<small>ranges overlap</small>'}</td><td>${(()=>{const sid=WI.d==='in'?p.id:(p.src||(A.via||sel[0]));const l=txOf(sid);return `<span title="${esc(wName(sid))}: ${esc(l.replace(/\+/g,' + '))}" style="white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${txCol(l)};margin-right:5px"></span>${esc(TXC[txKey(l)][0])}${l.includes('+')&&txKey(l)!==l?'<small> +</small>':''}</span>${WI.d==='out'&&A.SR.length>1?` <small>(${esc(wName(sid))})</small>`:''}`;})()}</td></tr>`;}).join('')+'</tbody>';
+    rows.map(p=>{const c=wCmp(p.t,me);return `<tr><td><button data-wsel="${p.id}" title="Select ${esc(wFull(p.id))}">${esc(wName(p.id))}</button> <small class="fname">${esc(wFull(p.id))}</small>${WI.d==='in'&&WIRE.S[p.id]&&WIRE.S[p.id][2]===2?' <small title="Only Cre-line injections exist for this source">Cre</small>':''}</td><td class="n">${p.i.toPrecision(2)}</td><td class="n">${p.c.toPrecision(2)}</td><td class="n">${p.t?pD(p.t.t)+(p.t.r?` <small>(${pD(p.t.r[0])}–${pD(p.t.r[1])})</small>`:'')+(p.t.own?'':' <small>larger region</small>'):'–'}</td><td>${c==null?'–':c<0?'earlier':c>0?'later':'<small>ranges overlap</small>'}</td><td>${(()=>{const sid=WI.d==='in'?p.id:(p.src||(A.via||sel[0]));const l=txOf(sid);return `<span title="${esc(wName(sid))}: ${esc(l.replace(/\+/g,' + '))}" style="white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${txCol(l)};margin-right:5px"></span>${esc(TXC[txKey(l)][0])}${l.includes('+')&&txKey(l)!==l?'<small> +</small>':''}</span>${WI.d==='out'&&A.SR.length>1?` <small title="The part of the selection that sends most of this projection">via ${esc(wName(sid))}</small>`:''}`;})()}</td></tr>`;}).join('')+'</tbody>';
   WI.rows=rows;WI.A=A;}
 const WCHK=[['MOp','CP','i','motor cortex → striatum'],['VAL','MOp','i','motor thalamus → motor cortex'],['LGd','VISp','i','visual thalamus → V1'],['VISp','LGd','i','V1 → visual thalamus (feedback)'],['VPM','SSp-bfd','i','VPM → barrel cortex'],['SSp-bfd','VPM','i','barrel cortex → VPM (feedback)'],['CA3','CA1','i','Schaffer collaterals'],['ENTl','DG','i','perforant path'],['CP','SNr','i','striatonigral'],['GPe','STN','i','pallidosubthalamic'],['ACAd','MOs','i','anterior cingulate → secondary motor'],['MOs','PG','i','corticopontine'],['PG','SIM','c','pontocerebellar mossy fibres (crossed)'],['IP','RN','c','interposed → red nucleus (crossed)'],['DN','VAL','c','dentate → motor thalamus (crossed)']];
 function wchk(){wireLoad().then(W=>{if(!W){$('wchk').innerHTML='<tr><td>The wiring table could not be loaded.</td></tr>';return;}
@@ -2092,14 +2219,14 @@ function cbSection(){const G=$('cbG');if(!G||!EST)return;const A=DATA.onto.A,kid
     for(const t of [0,0.5,1])o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(t)}" y2="${sy(t)}" stroke="var(--line)"/><text x="${m.l-3}" y="${sy(t)+4}" text-anchor="end">${t*100}%</text>`;
     for(const d of [0,7,14,28,56])o+=`<text x="${sx(d)}" y="${H-6}" text-anchor="${d===56?'end':d===0?'start':'middle'}">P${d}</text>`;
     o+=`<polyline fill="none" stroke="#9aa0a8" stroke-width="3" opacity=".6" points="${D.map(d=>sx(d)+','+sy(rel(cb,d))).join(' ')}"><title>Whole cerebellum</title></polyline>`;
-    let lx=m.l,lyy=28;o+=`<text x="${W-m.r}" y="13" text-anchor="end" font-size="10.5" fill="var(--mute)"><tspan fill="#9aa0a8">━</tspan> whole cerebellum</text>`;cs.forEach((c,i)=>{const k=kid(c),e=k&&EST.R[k];if(!e)return;const n56=ev(e,56);
+    let lx=m.l,lyy=28;o+=`<text x="${W-m.r-2}" y="${H-m.b-6}" text-anchor="end" font-size="10.5" fill="var(--mute)"><tspan fill="#9aa0a8">━</tspan> whole cerebellum</text>`;cs.forEach((c,i)=>{const k=kid(c),e=k&&EST.R[k];if(!e)return;const n56=ev(e,56);
       o+=`<polygon points="${D.map(d=>sx(d)+','+sy(eb(e,d)[1]/n56)).concat(D.slice().reverse().map(d=>sx(d)+','+sy(eb(e,d)[0]/n56))).join(' ')}" fill="${col[i]}" opacity=".13"/>`;
       o+=`<polyline fill="none" stroke="${col[i]}" stroke-width="2" stroke-dasharray="${dsh[i]}" opacity="${e.lr?.5:1}" points="${D.map(d=>sx(d)+','+sy(rel(e,d))).join(' ')}"><title>${esc(A[k].n)}</title></polyline>`;
       const lab=c+(e.lr?' (low rel.)':''),lw=30+lab.length*8;if(lx+lw>W-m.r){lx=m.l;lyy+=15;}o+=`<line x1="${lx}" x2="${lx+16}" y1="${lyy}" y2="${lyy}" stroke="${col[i]}" stroke-width="2.5" stroke-dasharray="${dsh[i]}"/><text x="${lx+19}" y="${lyy+4}" fill="var(--ink)">${esc(lab)}</text>`;lx+=lw;
       const r90=e.r90[0]<=0.5?'unreliable':`P${e.r90[0]}–P${e.r90[1]}`;
-      rows+=`<tr><td>${esc(A[k].n)} <small>(${esc(c)})</small></td><td>${fmtV(n56)}</td><td>${pD(e.t50)}</td><td><b>${pD(e.t90)}</b></td><td>${r90}</td><td>${e.g?'P'+e.g.pk+' <small>(P'+e.g.lo+'–P'+e.g.hi+')</small>':'–'}</td><td>${gradeChip(k)} ${prTxt(k)||'–'}</td><td>${[e.lb?'cut-off brains as lower bound':'',sens(k)&&sens(k).ex>5?'peaks '+Math.round(sens(k).ex)+'% above P56':'',e.lr?'low reliability':''].filter(Boolean).join(' · ')||'–'}</td></tr>`;});
+      rows+=`<tr><td>${esc(A[k].n)} <small>(${esc(c)})</small></td><td>${fmtV(n56)}</td><td>${pD(e.t50)}</td><td><b>${pD(e.t90)}</b></td><td>${e.g?'P'+e.g.pk+' <small>(P'+e.g.lo+'–P'+e.g.hi+')</small>':'–'}</td><td>${gradeChip(k)} ${prTxt(k)||'–'}</td><td>${[e.lb?'cut-off brains as lower bound':'',sens(k)&&sens(k).ex>5?'peaks '+Math.round(sens(k).ex)+'% above P56':'',e.lr?'low reliability':''].filter(Boolean).join(' · ')||'–'}</td></tr>`;});
     o+='</svg>';h+=`<div class="ch">${o}</div>`;});
-  G.innerHTML=h;$('cbT').innerHTML='<tr><th>Region</th><th>P56 mm³</th><th>50% of P56</th><th>90% of P56</th><th>90% range</th><th>Fastest growth</th><th title="95% range widened by modelling choices; see How robust is the 90% age?">Plausible range</th><th>Notes</th></tr>'+rows;}
+  G.innerHTML=h;$('cbT').innerHTML='<tr><th>Region</th><th>P56 mm³</th><th>50% of P56</th><th>90% of P56</th><th>Fastest growth</th><th title="95% range widened by modelling choices; see How robust is the 90% age?">Plausible range</th><th>Notes</th></tr>'+rows;}
 function msTable(){const el=$('msg');if(!el||!EST)return;const A=DATA.onto.A;const codes=['MY','P','MB','TH','HY','STR','HPF','Isocortex','CB'];const ids=codes.map(c=>Object.keys(A).find(k=>A[k].a===c));
   const s0=sel[0]!=null&&EST.R[sel[0]]&&!ids.includes(String(sel[0]))?String(sel[0]):null;const cols=s0?[...ids,s0]:ids;
   const f=(k,d)=>{const e=EST.R[k];if(!e)return '–';const v=Math.round(20*ev(e,d)/ev(e,56))*5;return `<span style="display:inline-block;min-width:38px;padding:1px 4px;border-radius:3px;background:rgba(86,180,233,${Math.min(1,v/100)*0.45})">${v}%</span>`;};
@@ -2302,7 +2429,7 @@ const FXS=[['fx-cmp','Side by side'],['fx-emb','Before birth'],['fx-ish','After 
 function noteFold(root){(root||document).querySelectorAll('.tabpanel p,.tabpanel div.note').forEach(el=>{
   if(el.dataset.nf)return;
   if(el.classList.contains('lead'))return;
-  if(el.closest('[hidden],details,#tp-about,#fcRefs,.fctl,#dcW,.tsum')||el.classList.contains('keep'))return;
+  if(el.closest('[hidden],details,#tp-about,#fcRefs,.fctl,#dcW,.tsum,#v3pick,#v3parts')||el.classList.contains('keep'))return;
   if(el.querySelector('select,input,button,textarea'))return;
   const txt=(el.textContent||'').trim();if(txt.length<70)return;
   const lh=parseFloat(getComputedStyle(el).lineHeight)||18;
@@ -2724,7 +2851,7 @@ function viewState(){const a=ages[ai];
   const t=[...document.querySelectorAll('.tabs [role=tab]')].find(b=>b.getAttribute('aria-selected')==='true');
   const o={tab:t?t.dataset.tab:'growth',ont,sel:sel.join('.'),age:a?a.k:'',atlas:a?pick[a.k]:'',focus:FCG};if(FCB)o.cmp=FCB;
   if(gSel&&gSel.length)o.genes=gSel.slice(0,12).join('.');
-  if(o.tab==='3d'&&typeof V3!=='undefined'){o.v3=V3.mode;if(V3.mode==='wire'){o.v3c=$('v3wC').value;o.v3n=$('v3wN').value;if(V3.wHide&&V3.wHide.size)o.v3h=[...V3.wHide].join('.');}}
+  if(o.tab==='3d'&&typeof V3!=='undefined'){o.v3=V3.mode;if(V3.mode==='wire'){o.v3c=$('v3wC').value;o.v3n=$('v3wN').value;if(V3.wHide&&V3.wHide.size)o.v3h=[...V3.wHide].join('.');}if(V3.ex)o.v3x=V3.ex;if(V3.pHide&&V3.pHide.size)o.v3p=[...V3.pHide].join('.');}
   return o;}
 function writeHash(){if(HASHLOCK)return;try{
   const o=viewState();const q=Object.entries(o).filter(([k,v])=>v!=null&&v!=='').map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
@@ -2744,7 +2871,7 @@ function applyHash(){const o=readHash();if(!o)return false;HASHLOCK=true;
     HASHQ=o;if(GENES)applyGeneHash(o);
     render();charts();tables();
     if(o.go){setTimeout(()=>{const t=$(o.go);if(t)t.scrollIntoView({block:'start'});},900);}
-    if(o.tab==='3d'&&o.v3&&typeof V3!=='undefined'){V3.mode=o.v3;if(o.v3c)$('v3wC').value=o.v3c;if(o.v3n)$('v3wN').value=o.v3n;if(o.v3h)V3.wHide=new Set(o.v3h.split('.'));$('v3mode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===o.v3));}
+    if(o.tab==='3d'&&o.v3&&typeof V3!=='undefined'){V3.mode=o.v3;if(o.v3x){V3.ex=+o.v3x;$('v3x').value=V3.ex;$('v3xv').textContent=V3.ex+'%';}if(o.v3p)V3.pHide=new Set(o.v3p.split('.'));if(o.v3c)$('v3wC').value=o.v3c;if(o.v3n)$('v3wN').value=o.v3n;if(o.v3h)V3.wHide=new Set(o.v3h.split('.'));$('v3mode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===o.v3));}
     if(o.tab&&$('tb-'+o.tab))showTab(o.tab);
     if(o.tab==='3d'&&o.v3){let tries=0;const go=()=>{if(!(V3.init&&V3.shell)&&tries++<40){setTimeout(go,250);return;}try{if(o.v3c)$('v3wC').value=o.v3c;if(o.v3n)$('v3wN').value=o.v3n;if(o.v3h)V3.wHide=new Set(o.v3h.split('.'));const b=document.querySelector('#v3mode [data-m="'+o.v3+'"]');if(b&&V3.mode!==o.v3)b.click();else if(typeof v3build==='function')v3build();}catch(err){}};setTimeout(go,300);}
   }catch(e){}
@@ -2854,7 +2981,7 @@ async function dl(name,blob){if(/\.csv$/i.test(name)&&blob&&blob.text){try{const
   if(!DLC){dlMsg('Downloads are not available in this view; use Copy instead.');return;}
   try{await DLC.save({filename:name,data:blob});dlMsg('Saved '+name+'.');}catch(e){dlMsg(e&&e.code==='declined'?'Download cancelled.':e&&e.code==='rate_limited'?'A download is already waiting for your confirmation.':'Download not possible here ('+(e&&e.code||'error')+').');}}
 function wrapT(t,n){const w=t.split(' '),L=[''];for(const x of w){if((L[L.length-1]+' '+x).length>n)L.push(x);else L[L.length-1]=(L[L.length-1]+' '+x).trim();}return L;}
-const VIEWER_V='v48';function provLine(){try{writeHash();}catch(e){}const b=EST&&EST.meta&&EST.meta.build;return `Mouse brain development viewer ${VIEWER_V}, data build ${b?b.version+' ('+b.date+')':'?'}, exported ${new Date().toISOString().slice(0,10)}. View: ${location.href}`;}
+const VIEWER_V='v49';function provLine(){try{writeHash();}catch(e){}const b=EST&&EST.meta&&EST.meta.build;return `Mouse brain development viewer ${VIEWER_V}, data build ${b?b.version+' ('+b.date+')':'?'}, exported ${new Date().toISOString().slice(0,10)}. View: ${location.href}`;}
 function svgOut(svg,title,foot){foot=(foot?foot+' ':'')+provLine();const cs=getComputedStyle(document.documentElement),W=svg.clientWidth,bb=svg.getBBox(),H=Math.ceil(Math.max(svg.getBoundingClientRect().height,bb.y+bb.height))+4;let x=svg.outerHTML;for(const v of ['--ink','--line','--mute','--smute','--bg'])x=x.split(`var(${v})`).join(cs.getPropertyValue(v).trim()||'#000');
   const esx=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');const TL=wrapT(title,Math.floor(W/7.5)),FL=wrapT(foot,Math.floor(W/5.6)),top=14+16*TL.length,FH=8+13*FL.length;
   x=x.replace(/<svg[^>]*>/,`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+top+FH}" viewBox="0 ${-top} ${W} ${H+top+FH}" font-family="Inter,Arial,sans-serif" font-size="12"><rect x="0" y="${-top}" width="${W}" height="${H+top+FH}" fill="#fff"/><metadata>${esx(provLine())}</metadata>${TL.map((l,i)=>`<text x="4" y="${-top+16+16*i}" font-size="13" font-weight="600" fill="#14161a">${esx(l)}</text>`).join('')}${FL.map((l,i)=>`<text x="4" y="${H+14+13*i}" font-size="10" fill="#5b616c">${esx(l)}</text>`).join('')}`);return x;}
@@ -3254,6 +3381,26 @@ html body #glT td,html body #glT th{text-align:left!important;white-space:normal
 @media(max-width:760px){html body .guide{display:block}html body .guide .ex{margin-top:8px}html body .guide #guideX{margin-top:8px}}
 html body .guide{border-radius:var(--r-l,14px)!important;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px 28px;align-items:start;padding:16px 20px}html body .guide .ex{margin:0}
 @media(max-width:760px){html body .guide{display:block}}
+table.sortable th{cursor:pointer;user-select:none}table.sortable th:hover{color:var(--acc)}table.sortable th[data-sd=asc]::after{content:' ▲';font-size:.75em}table.sortable th[data-sd=desc]::after{content:' ▼';font-size:.75em}
+.fname{color:var(--mute);font-size:11.5px;display:inline-block;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+html body #setW td,html body #setW th{text-align:left}
+.v3parts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px}.v3parts .plab{font-weight:600;margin-right:4px}
+.pchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:999px;padding:3px 9px;font-size:12.5px;cursor:pointer}
+.pchip i{width:9px;height:9px;border-radius:2px;display:inline-block}.pchip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.v3parts .pact{display:inline-flex;gap:6px;align-items:center;margin-left:6px;flex-wrap:wrap}.v3parts .phint{color:var(--mute);flex-basis:100%}
+#v3xL input{vertical-align:middle;width:120px}
+.v3pick{position:relative;margin:10px 0 0;padding:12px 16px 10px;border:1px solid var(--line);border-left:3px solid #ffd25a;border-radius:var(--r-m,10px);background:var(--card,var(--bg));max-width:820px}
+.v3pick h4{margin:0 0 4px;font-size:16px}.v3pick h5{margin:10px 0 4px;font-size:13px}.v3pick ul{margin:0;padding-left:18px}.v3pick li{margin:2px 0}.v3pick .fn{margin:0}.v3pick .acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0 0}
+.v3pick .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--mute)}
+html body .v3mod .v3pick{grid-column:1/-1;grid-row:2;max-width:none;margin:0;border:0;border-top:1px solid #20252f;border-left:3px solid #ffd25a;border-radius:0;background:#0f1218;color:#dfe3ec;padding:14px 18px 12px}
+html body .v3mod .v3pick h5{color:#c9cfdb}html body .v3mod .v3pick small{color:#9aa3b5}html body .v3mod .v3pick a{color:#b9a8ff}
+html body .v3mod .v3pick .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 28px}@media(max-width:760px){html body .v3mod .v3pick .cols{grid-template-columns:1fr}}
+@media(min-width:761px){html body .v3mod .v3side{max-height:560px;overflow:auto}}
+html body .v3mod .v3parts{gap:4px}html body .v3mod .pchip{padding:2px 8px;font-size:12px;min-height:0}html body .v3mod .v3parts .pact button{min-height:30px;font-size:12.5px}
+html.solo3d .tabs [role=tab]:not(#tb-3d),html.solo3d #guide,html.solo3d #helpB,html.solo3d #stage,html.solo3d .tabpanel:not(#tp-3d),html.solo3d footer{display:none!important}
+html.solo3d .brand h1::after{content:' · 3D';}html.solo3d .solo-note{display:block}
+.solo-note{display:none;font-size:13px;color:var(--mute);margin:6px 0 0}
+html.solo3d #vwB{display:none!important}html.solo3d .solo-note{max-width:1360px;margin:10px auto 0;padding:0 40px}@media(max-width:760px){html.solo3d .solo-note{padding:0 14px}}
 </style>
 </body>
 </html>

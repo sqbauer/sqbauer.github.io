@@ -129,6 +129,10 @@ contents with a new build and commit; don't edit the files here.
 - Listed under Tools on the home page (`tools` in `_data/site.json`) and in `sitemap.xml`. Like
   Panelwise, the page itself isn't checked by CI.
 
+## Web app: `brain-3d/`
+
+A redirect to `brain-development/?only=3d`, which shows only the 3D view of the mouse brain development viewer. There is one copy of the code: updating `brain-development/index.html` updates both. Links keep their `#…` state (region, age, view).
+
 ## How deploy works
 
 GitHub Pages serves the `main` branch root (Settings → Pages → Deploy from a branch). Every push to
