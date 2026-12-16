@@ -60,6 +60,11 @@
       "title": "Panelwise",
       "url": "panelwise/",
       "text": "Open a paper as a PDF and read it figure by figure, with each panel linked to the text that describes it, plus a reading mode with a line guide, a word-by-word guide and read aloud. The PDF stays in your browser."
+    },
+    {
+      "title": "Mouse brain development viewer",
+      "url": "brain-development/",
+      "text": "Follow any mouse brain region from E11.5 to adult: how big it is at each age and when it reaches adult size (with how sure that is), its adult wiring in 3D, when its cell types appear, and one gene in depth. Built from open atlases (DevCCF, epDevAtlas, DeMBA, Dev-LSFM, DevATLAS, Allen ISH and connectivity)."
     }
   ],
   "cv": "assets/Staf_Bauer_CV.pdf",
