@@ -414,6 +414,17 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
     <div class="ch"><h3>Npas4⁺ cell density (DevATLAS)</h3><p>Cumulative Npas4-Cre labelling, cells/mm³, mean ± SD of individual brains (log scale). <span id="npN"></span></p><svg id="gN" role="img" aria-label="Npas4 positive cell density chart"></svg></div>
   </div>
 </section>
+<section class="sec wrap" id="s-cbsn">
+  <h2>Cerebellar cell types over development (single-nucleus RNA-seq)</h2>
+  <p class="lead">Mouse cerebellum from E10.5 to adult (12 stages, 115,282 nuclei; Sepp et al. 2024): which cell types make up the sampled nuclei at each stage, and which cell types express a gene when. <b>Cerebellum only</b>: these charts do not change with the region you select.</p>
+  <details class="about"><summary>How to read this</summary><p>Data: <a href="https://doi.org/10.1038/s41586-023-06884-x" target="_blank" rel="noopener">Sepp et al. 2024, Nature</a>, processed counts from their <a href="https://cellxgene.cziscience.com/collections/72d37bc9-76cc-442d-9131-da0e273862db" target="_blank" rel="noopener">CELLxGENE collection</a> (CC BY 4.0), with the authors' cell-type labels. Expression is the mean of log(1 + counts per 10,000) over the nuclei of a type at a stage; the dot's area is the share of those nuclei in which the gene was detected. Cells with fewer than 20 nuclei are left empty.</p><p><b>Composition is of sampled nuclei, not of the tissue.</b> Shares depend on dissection (whole cerebellum early on, half a cerebellum in adults), on how well each cell type's nuclei survive isolation and on capture chemistry (10x v2 and v3 both used). Large Purkinje cells, for example, are few among adult nuclei although they are not lost. Use the composition for timing (when a type appears or fades), not for cell numbers; the epDevAtlas chart above gives counted densities after birth.</p></details>
+  <div class="tools"><label>Gene <input id="csG" size="10" spellcheck="false" autocomplete="off" aria-label="Gene symbol for the cerebellar dot plot"></label> <button id="csGgo">Show</button> <button id="csGhdr" title="Use the gene chosen in the header">Use header gene</button> <span id="csGq"></span> <small id="csGn" class="note"></small></div>
+  <div class="cg">
+    <div class="ch"><h3>Which types express the gene, and when</h3><p id="csDotN">Colour: mean expression; dot area: share of nuclei detecting it.</p><div id="csDot"></div></div>
+    <div class="ch"><h3>Composition of sampled nuclei by stage</h3><p>Share of nuclei per cell type at each stage; hover a block for numbers. The gap to 100% is unassigned nuclei and rare types (erythroid, ependymal, motor neurons, noradrenergic and others).</p><div id="csComp"></div></div>
+  </div>
+  <div id="csSub"></div>
+</section>
 <section class="sec wrap" id="s-gene">
   <h2>Gene expression across development</h2>
   <p class="lead">Expression of 2,107 genes in nine brain regions from E11.5 to P56 (Allen in situ hybridisation). Add genes, or pick a preset set. This view compares several genes; for one gene in depth (single cells, adult atlas, knockouts) use <a href="#tab=focus">Gene in focus</a>.</p>
@@ -648,6 +659,7 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
 <section class="sec wrap" id="s-chlog">
 <h2>What changed recently</h2>
 <ul class="chl">
+<li><b>Cerebellar cell types over development</b> — new section in Cells &amp; genes from Sepp et al. 2024 (single-nucleus RNA-seq, 115,282 mouse cerebellar nuclei, 12 stages from E10.5 to adult; processed counts from CELLxGENE, CC BY 4.0): a dot plot of any gene by cell type and stage (17 types, including GABAergic and glutamatergic nuclear neurons, Purkinje cells, granule cells and unipolar brush cells) and the composition of the sampled nuclei at each stage. Checks: <i>Pcp2</i> rises in Purkinje cells from E14.5 to adult, <i>Gabra6</i> appears in granule cells at P14, <i>Slc17a6</i> marks glutamatergic nuclear neurons from E12.5.</li>
 <li><b>White matter from MRI</b> — new “White matter maturing (MRI)” section in the Wiring tab and a “White matter (MRI)” layer in the 3D Wiring view, from the DevCCF MRI templates already behind the growth curves (fractional anisotropy at all seven ages, magnetization transfer ratio at five). Per structure at P4, P14 and P56: MTR, which rises with myelin (all fibre tracts 0.61 → 0.71 → 0.76), and FA relative to cortex at the same age (tracts 1.1× → 2.0× → 1.7×). Absolute FA falls from P14 to P56 in nearly every structure, tracts included, which points to scanning or template differences between ages, so it is not compared directly. In 3D, the most anisotropic voxels land in atlas fibre tracts 2.2×, 4.8× and 5.6× more often than chance at P4, P14 and P56.</li>
 <li><b>3D wiring along real axon routes</b> — connections in the Wiring view can now follow the path their axons take in the adult brain instead of an arc (“Along axon routes”, on by default), and “Axon field” shows where the chosen region's own axons run, tracts included (the corticospinal tract from motor cortex, for example). Built from Allen projection-density images of 498 injections (adult, 100 µm): per source the injections are averaged with the injected side aligned, and each route is the least-cost path through voxels carrying labelled axons, so it stays where the axons are. 23,484 routes from 153 sources (400 target sides could not be reached). Check: for routes spanning over 2 mm (17,274), a median 11% of the route lies in annotated fibre tracts against 7% for a straight line between the same ends, and 55% run more through tracts than their straight line, so routes favour tracts only modestly: they follow labelled axons, which include terminal fields. Adult routes are drawn on younger brains with an affine fit plus local correction on matched structure centres, so they show where the adult pathway sits, not when it forms.</li>
 <li><b>3D: exploded view, parts and partner cards</b> — in the Wiring and Cell types views, an <i>Exploded view</i> slider pulls the brain apart into its twelve divisions (each side separately) plus the annotated fibre tracts (white matter), and connections follow the parts they join; a Parts list removes or restores any part (double-click keeps one; “Only parts with connections”). Clicking a partner's dot or name now opens a card under the 3D view: its full name, what it does, its connection with the chosen region in this dataset (both directions, strength, rank, transmitter proxy, growth timing) and, for well-described pathways, a short textbook summary with a PubMed search for the pair. Also: the 3D view runs on its own at <code>?only=3d</code> (same code, so both always match); robustness column renamed “Over modelling choices”; lobule table drops the duplicate 90% range column; ranking, robustness, lobule and circuit tables sort by clicking a header; the Wiring chart's dots select a partner; the compare-your-volumes panel draws mutant/control against the normal spread; the circuit wiring table shows the 10 strongest with a “show all”.</li>
@@ -1203,7 +1215,7 @@ function stageSync(k){const st=$('stage'),b=$('vwB');if(!st)return;const on=stag
   const nv=document.querySelector('.tabs');if(nv)nv.classList.toggle('vclosed',!on);
   if(typeof setNavH==='function')requestAnimationFrame(setNavH);
   if(b)b.setAttribute('aria-pressed',String(on));}
-function showTab(k,focus){if(/[?&]only=3d\b/.test(location.search))k='3d';const AL={shape:'growth',checks:'about'};if(AL[k]){const sec=k==='shape'?'s-shape':'s-disc';k=AL[k];setTimeout(()=>{const e=$(sec);if(e)e.scrollIntoView({block:'start'});},120);}document.querySelectorAll('.tabs [role=tab]').forEach(b=>{const on=b.dataset.tab===k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus();});
+function showTab(k,focus){if(k==='cells')setTimeout(()=>{try{cbsDraw();}catch(e){}},50);if(/[?&]only=3d\b/.test(location.search))k='3d';const AL={shape:'growth',checks:'about'};if(AL[k]){const sec=k==='shape'?'s-shape':'s-disc';k=AL[k];setTimeout(()=>{const e=$(sec);if(e)e.scrollIntoView({block:'start'});},120);}document.querySelectorAll('.tabs [role=tab]').forEach(b=>{const on=b.dataset.tab===k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus();});
   stageSync(k);
   if(k==='focus')fcOpen();
   if(k==='about'){scvalTable();dcOpen();wchk();txchk();setTimeout(ordRobDraw,300);glance();}
@@ -1644,6 +1656,39 @@ async function v3routes(w,A){if(!w||!w.links.length)return;const key=V3.pts.wkey
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='v3field'){V3.fOn=e.target.checked;V3.bgKey=null;v3draw();}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='v3route'){V3.rOn=e.target.checked;V3.bgKey=null;v3draw();if(typeof writeHashSoon==='function')writeHashSoon();}});
 
+
+// ---- cerebellar snRNA-seq (Sepp et al. 2024) ----
+let CBS=null;const CBSH={};
+const CBNAME={VZ_neuroblast:'VZ neuroblasts (GABAergic)',NTZ_neuroblast:'NTZ neuroblasts (glutamatergic)',NTZ_mixed:'NTZ mixed',Purkinje:'Purkinje cells',interneuron:'Interneurons (GABA)',GABA_DN:'Nuclear neurons, GABA',glut_DN:'Nuclear neurons, glutamatergic',isth_N:'Isthmic neurons','GC/UBC':'GC/UBC precursors',GC:'Granule cells',UBC:'Unipolar brush cells',parabrachial:'Parabrachial neurons',astroglia:'Astroglia (incl. progenitors)',oligo:'Oligodendrocyte lineage',immune:'Immune cells',meningeal:'Meningeal cells','mural/endoth':'Mural / endothelial'};
+const CBCOL=['#7c5cd6','#c0502f','#d98b4a','#3d7fc2','#2f9e7a','#8a63c9','#cf5c74','#b5a24a','#e0a93a','#4f9a3a','#5fb3a8','#a06b3a','#9aa3b5','#6f8bd6','#c97ab8','#8d8d8d','#b3b3b3'];
+function djb2(t){let h=5381;for(const c of new TextEncoder().encode(t))h=((h*33)+c)>>>0;return h;}
+async function cbsLoad(){if(CBS)return CBS;try{CBS=await (await fetch('focus/cbsn.json')).json();}catch(e){CBS=null;}return CBS;}
+async function cbsGene(g){const k=djb2(g)%64;if(!CBSH[k])CBSH[k]=await (await fetch(`g3/cbsn/s${k}.json`)).json();return CBSH[k][g]||null;}
+function cbsStage(sg){return sg.replace('adult (9 weeks)','Adult');}
+async function cbsDraw(g){const d=await cbsLoad();if(!d||!$('csComp'))return;g=g||($('csG')&&$('csG').value)||FCG;$('csG').value=g;
+  const S=d.stages.map(cbsStage),T=d.types;
+  // composition
+  {const W=520,H=260,m={l:34,r:8,t:8,b:30},bw=(W-m.l-m.r)/S.length;let o=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Composition of sampled cerebellar nuclei by stage">`;
+    [0,0.25,0.5,0.75,1].forEach(v=>{const y=m.t+(1-v)*(H-m.t-m.b);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l-4}" y="${y+4}" text-anchor="end" class="tk">${v*100}%</text>`;});
+    S.forEach((st,j)=>{const tot=d.stage_total[j];let y0=H-m.b;T.forEach((t,i)=>{const n=d.comp.author_cell_type[t]?d.comp.author_cell_type[t][j]:0;if(!n)return;const h=n/tot*(H-m.t-m.b);y0-=h;o+=`<rect x="${m.l+j*bw+1}" y="${y0}" width="${bw-2}" height="${h}" fill="${CBCOL[i]}"><title>${esc(CBNAME[t]||t)}, ${st}: ${n} of ${tot} nuclei (${(100*n/tot).toFixed(1)}%)</title></rect>`;});
+      o+=`<text x="${m.l+j*bw+bw/2}" y="${H-12}" text-anchor="middle" class="tk">${st.replace('E','E').replace('Adult','Ad.')}</text>`;});
+    o+='</svg><div class="cbleg">'+T.map((t,i)=>`<span><i style="background:${CBCOL[i]}"></i>${esc(CBNAME[t]||t)}</span>`).join('')+'</div>';$('csComp').innerHTML=o;}
+  // dot plot
+  const v=await cbsGene(g).catch(()=>null);$('csGn').textContent='';
+  if(!v){$('csDot').innerHTML=`<p class="note keep">${esc(g)} is not in this dataset or is never detected above background (genes are matched by symbol, case-sensitive: <i>Pax5</i>, not PAX5).</p>`;return;}
+  const [M,F]=v,W=560,rowH=19,m={l:200,r:10,t:8,b:30},H=m.t+m.b+rowH*T.length,cw=(W-m.l-m.r)/S.length,mx=Math.max(50,...M);
+  const colr=x=>{const t=Math.min(1,x/mx);const a=[243,240,252],b=[61,26,140];return `rgb(${a.map((q,i)=>Math.round(q+(b[i]-q)*Math.pow(t,0.8))).join(',')})`;};
+  let o=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Expression of ${esc(g)} by cerebellar cell type and stage">`;
+  T.forEach((t,i)=>{const y=m.t+i*rowH+rowH/2;o+=`<text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--ink)">${esc(CBNAME[t]||t)}</text><line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width=".5"/>`;
+    S.forEach((st,j)=>{const k=i*S.length+j,x=m.l+j*cw+cw/2,mm=M[k],ff=F[k];if(mm<0){o+=`<text x="${x}" y="${y+3}" text-anchor="middle" font-size="9" fill="var(--mute)">·</text>`;return;}
+      const r=1.2+7.3*Math.sqrt(ff/100);o+=`<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="${colr(mm)}" stroke="rgba(60,40,120,.35)" stroke-width=".6"><title>${esc(g)} in ${esc(CBNAME[t]||t)}, ${st}: mean ${(mm/100).toFixed(2)} log(CP10k+1), detected in ${ff}% of ${d.ncell[i][j]} nuclei</title></circle>`;});});
+  S.forEach((st,j)=>{o+=`<text x="${m.l+j*cw+cw/2}" y="${H-12}" text-anchor="middle" class="tk">${st.replace('Adult','Ad.')}</text>`;});
+  o+=`</svg><p class="note keep">Darkest colour = ${(mx/100).toFixed(2)} (this gene's maximum); dots run from 0% to 100% of nuclei detecting it. “·”: fewer than 20 nuclei of that type at that stage.</p>`;$('csDot').innerHTML=o;
+  // peak summary
+  let best=-1,bi=0;M.forEach((x,k)=>{if(x>best){best=x;bi=k;}});const pt=T[Math.floor(bi/S.length)],ps=S[bi%S.length];
+  $('csDotN').innerHTML=`<b>${esc(g)}</b> peaks in ${esc(CBNAME[pt]||pt)} at ${ps} (mean ${(best/100).toFixed(2)}, detected in ${F[bi]}% of those nuclei). Colour: mean expression; dot area: share of nuclei detecting it.`;}
+document.addEventListener('click',e=>{if(e.target.id==='csGgo')cbsDraw($('csG').value.trim());if(e.target.id==='csGhdr')cbsDraw(FCG);});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='csG'&&e.key==='Enter')cbsDraw(e.target.value.trim());});
 // ---- white matter from MRI (DevCCF FA templates): highest-anisotropy voxels, placed by structure centres ----
 const WMF={};
 function wmAge(a){const d=+String(a).replace(/[^0-9.]/g,'');return d<=8?'P4':d<=30?'P14':'P56';}
@@ -3051,7 +3096,7 @@ async function dl(name,blob){if(/\.csv$/i.test(name)&&blob&&blob.text){try{const
   if(!DLC){dlMsg('Downloads are not available in this view; use Copy instead.');return;}
   try{await DLC.save({filename:name,data:blob});dlMsg('Saved '+name+'.');}catch(e){dlMsg(e&&e.code==='declined'?'Download cancelled.':e&&e.code==='rate_limited'?'A download is already waiting for your confirmation.':'Download not possible here ('+(e&&e.code||'error')+').');}}
 function wrapT(t,n){const w=t.split(' '),L=[''];for(const x of w){if((L[L.length-1]+' '+x).length>n)L.push(x);else L[L.length-1]=(L[L.length-1]+' '+x).trim();}return L;}
-const VIEWER_V='v51';function provLine(){try{writeHash();}catch(e){}const b=EST&&EST.meta&&EST.meta.build;return `Mouse brain development viewer ${VIEWER_V}, data build ${b?b.version+' ('+b.date+')':'?'}, exported ${new Date().toISOString().slice(0,10)}. View: ${location.href}`;}
+const VIEWER_V='v52';function provLine(){try{writeHash();}catch(e){}const b=EST&&EST.meta&&EST.meta.build;return `Mouse brain development viewer ${VIEWER_V}, data build ${b?b.version+' ('+b.date+')':'?'}, exported ${new Date().toISOString().slice(0,10)}. View: ${location.href}`;}
 function svgOut(svg,title,foot){foot=(foot?foot+' ':'')+provLine();const cs=getComputedStyle(document.documentElement),W=svg.clientWidth,bb=svg.getBBox(),H=Math.ceil(Math.max(svg.getBoundingClientRect().height,bb.y+bb.height))+4;let x=svg.outerHTML;for(const v of ['--ink','--line','--mute','--smute','--bg'])x=x.split(`var(${v})`).join(cs.getPropertyValue(v).trim()||'#000');
   const esx=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');const TL=wrapT(title,Math.floor(W/7.5)),FL=wrapT(foot,Math.floor(W/5.6)),top=14+16*TL.length,FH=8+13*FL.length;
   x=x.replace(/<svg[^>]*>/,`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+top+FH}" viewBox="0 ${-top} ${W} ${H+top+FH}" font-family="Inter,Arial,sans-serif" font-size="12"><rect x="0" y="${-top}" width="${W}" height="${H+top+FH}" fill="#fff"/><metadata>${esx(provLine())}</metadata>${TL.map((l,i)=>`<text x="4" y="${-top+16+16*i}" font-size="13" font-weight="600" fill="#14161a">${esx(l)}</text>`).join('')}${FL.map((l,i)=>`<text x="4" y="${H+14+13*i}" font-size="10" fill="#5b616c">${esx(l)}</text>`).join('')}`);return x;}
@@ -3472,6 +3517,7 @@ html.solo3d .brand h1::after{content:' · 3D';}html.solo3d .solo-note{display:bl
 .solo-note{display:none;font-size:13px;color:var(--mute);margin:6px 0 0}
 html.solo3d #vwB{display:none!important}html.solo3d .solo-note{max-width:1360px;margin:10px auto 0;padding:0 40px}@media(max-width:760px){html.solo3d .solo-note{padding:0 14px}}
 #wmTb tr.me td{font-weight:600;color:var(--acc)}
+.cbleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;margin-top:6px}.cbleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 </style>
 </body>
 </html>
