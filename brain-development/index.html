@@ -224,6 +224,7 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
     <div class="ctrl primary">
       <button id="prev" aria-label="Previous age">← Younger</button><button id="play" aria-pressed="false">Play</button><button id="next" aria-label="Next age">Older →</button>
       <label>Colour <select id="ov"><option value="sel">Selected regions</option><option value="all">All regions</option><option value="out">Outlines</option><option value="mat">Maturation (age at 90%)</option><option value="npas">Npas4 activation (DevATLAS)</option><option value="off">Off</option></select></label>
+      <label id="dmW" hidden title="Diffusion MRI of CD1 embryonic brains (Wu et al. 2022, PNAS), aligned to this DevCCF brain">Image <select id="dm"><option value="t">Template (DevCCF)</option><option value="fa">Diffusion: anisotropy (FA, CD1)</option><option value="dec">Diffusion: fibre direction (CD1)</option></select></label><label id="dmSW" hidden>CD1 brain <select id="dmS"></select></label>
     </div>
     <button id="copyView" title="Copy a link that reopens this exact view">Copy link to this view</button> <button id="citeView" title="Copy a citation that includes the version and this view's link">Cite this view</button>
     <details class="more"><summary>More tools: atlas, compare, export</summary>
@@ -659,6 +660,7 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
 <section class="sec wrap" id="s-chlog">
 <h2>What changed recently</h2>
 <ul class="chl">
+<li><b>Embryonic diffusion MRI</b>: for the DevCCF E11.5, E13.5 and E15.5 brains, the viewer’s new “Image” menu swaps the template for diffusion MRI of CD1 embryos (Wu et al. 2022, PNAS; data CC BY 4.0): fractional anisotropy, or fibre direction as colour (red left–right, green front–back, blue up–down). The E13.5 brain can also show the E12.5 CD1 brain, warped onto it. Each atlas was aligned to DevCCF by brain outline and ventricles, with axes taken from the paper; alignment is approximate (brain-outline overlap 0.83–0.90). E10.5 is left out: its whole-embryo scan could not be aligned reliably to E11.5, and E14.5 is not in the release used here.</li>
 <li><b>Cerebellar cell types over development</b> — new section in Cells &amp; genes from Sepp et al. 2024 (single-nucleus RNA-seq, 115,282 mouse cerebellar nuclei, 12 stages from E10.5 to adult; processed counts from CELLxGENE, CC BY 4.0): a dot plot of any gene by cell type and stage (17 types, including GABAergic and glutamatergic nuclear neurons, Purkinje cells, granule cells and unipolar brush cells) and the composition of the sampled nuclei at each stage. Checks: <i>Pcp2</i> rises in Purkinje cells from E14.5 to adult, <i>Gabra6</i> appears in granule cells at P14, <i>Slc17a6</i> marks glutamatergic nuclear neurons from E12.5.</li>
 <li><b>White matter from MRI</b> — new “White matter maturing (MRI)” section in the Wiring tab and a “White matter (MRI)” layer in the 3D Wiring view, from the DevCCF MRI templates already behind the growth curves (fractional anisotropy at all seven ages, magnetization transfer ratio at five). Per structure at P4, P14 and P56: MTR, which rises with myelin (all fibre tracts 0.61 → 0.71 → 0.76), and FA relative to cortex at the same age (tracts 1.1× → 2.0× → 1.7×). Absolute FA falls from P14 to P56 in nearly every structure, tracts included, which points to scanning or template differences between ages, so it is not compared directly. In 3D, the most anisotropic voxels land in atlas fibre tracts 2.2×, 4.8× and 5.6× more often than chance at P4, P14 and P56.</li>
 <li><b>3D wiring along real axon routes</b> — connections in the Wiring view can now follow the path their axons take in the adult brain instead of an arc (“Along axon routes”, on by default), and “Axon field” shows where the chosen region's own axons run, tracts included (the corticospinal tract from motor cortex, for example). Built from Allen projection-density images of 498 injections (adult, 100 µm): per source the injections are averaged with the injected side aligned, and each route is the least-cost path through voxels carrying labelled axons, so it stays where the axons are. 23,484 routes from 153 sources (400 target sides could not be reached). Check: for routes spanning over 2 mm (17,274), a median 11% of the route lies in annotated fibre tracts against 7% for a straight line between the same ends, and 55% run more through tracts than their straight line, so routes favour tracts only modestly: they follow labelled axons, which include terminal fields. Adult routes are drawn on younger brains with an affine fit plus local correction on matched structure centres, so they show where the adult pathway sits, not when it forms.</li>
@@ -818,7 +820,7 @@ const MS=[{d:-8,t:'E11',h:'Roughly equivalent to human embryonic day 44.',s:'Cha
  {d:14,t:'P14',h:'Active palpation whisking appears.',s:'Arakawa & Erzurumlu 2015',u:'https://doi.org/10.1016/j.bbr.2015.03.040',k:'b'},
  {d:21,t:'P21',h:'Youngest age at which reliable treadmill gait data can be collected from C57BL/6J mice (P18 for FVB).',s:'Akula et al. 2020',u:'https://doi.org/10.1002/brb3.1636',k:'b',loc:1},
  {d:56,t:'P60',h:'Roughly equivalent to a human teenager.',s:'Translating Time (2024)',u:'https://pubmed.ncbi.nlm.nih.gov/39131378/',k:'h'}];
-let G3IDX=new Set(),hideAt={},wantAge=null,estOpen=false,measOpen=false,EMB=null,cmode='density',CELLS=null,GENES=null,EST=null,eDay=14,eLock=false,vmode='pooled',DATA,R=[],ont='A',sel=[512],ages=[],ai=0,pick={},follow=true,ov='sel',stx=false,cmpId=null,flk=false,flkOn=false,timer=null,ftimer=null,fig=false;
+let G3IDX=new Set(),hideAt={},wantAge=null,estOpen=false,measOpen=false,EMB=null,cmode='density',CELLS=null,GENES=null,EST=null,eDay=14,eLock=false,vmode='pooled',DATA,R=[],ont='A',sel=[512],ages=[],ai=0,pick={},follow=true,ov='sel',dmode='t',dstage={},stx=false,cmpId=null,flk=false,flkOn=false,timer=null,ftimer=null,fig=false;
 let rel={mm:0,fy:.45,fz:.5};const P={};const zs={sag:{z:1,x:0,y:0},cor:{z:1,x:0,y:0},hor:{z:1,x:0,y:0}};
 const imgs={},labs={},kids={A:{},D:{}},descC={},open_={A:new Set(),D:new Set()};
 let up={img:null,pl:'sag',o:.6,s:1,r:0,x:0,y:0,m:false};
@@ -871,14 +873,18 @@ function estCard(){const el=$('est');if(!el)return;$('eDv').textContent='P'+eDay
     const lab=()=>dl.classList.contains('open')?'Fewer details':`More: timing, MRI check, fit (${k})`;b.textContent=lab();b.setAttribute('aria-expanded',dl.classList.contains('open'));
     b.onclick=()=>{dl.classList.toggle('open');estOpen=dl.classList.contains('open');b.textContent=lab();b.setAttribute('aria-expanded',estOpen);};dl.after(b);});}
 const G={};
+const CD1={'DevCCF_E11.5':['E11.5'],'DevCCF_E13.5':['E13.5','E12.5'],'DevCCF_E15.5':['E15.5']};
+function cd1St(r){const L=CD1[r.id];return L.includes(dstage[r.id])?dstage[r.id]:L[0];}
+function imgSrc(r,pl){if(dmode==='t'||!CD1[r.id])return `a/${r.id}_${pl}.jpg`;return `a/CD1dMRI_${cd1St(r)}_${pl}${dmode==='fa'?'_fa':''}.jpg`;}
+function dmUI(r){const L=CD1[r.id];$('dmW').hidden=!L;$('dmSW').hidden=!L||dmode==='t'||L.length<2;if(L&&L.length>1){const v=cd1St(r);$('dmS').innerHTML=L.map(a=>`<option value="${a}"${a===v?' selected':''}>${a}${a!==r.age?' (warped onto '+r.age+')':''}</option>`).join('');}}
 const drawTok={};async function drawPlane(pl,r){const tok=drawTok[pl]=(drawTok[pl]||0)+1;
-  await getImg(`a/${r.id}_${pl}.jpg`);if(r.onts.includes(ont))await getLab(`a/${r.id}_${pl}_${ont}.png`);if(tok!==drawTok[pl])return;
+  await getImg(imgSrc(r,pl));if(r.onts.includes(ont))await getLab(`a/${r.id}_${pl}_${ont}.png`);if(tok!==drawTok[pl])return;
   const cv=$('c-'+pl),V=r.views[pl],p=P[r.id],[a1,a2,a3]=axes[pl],i=nearest(V,p[a3]),sx=(i%V.cols)*V.w,sy=Math.floor(i/V.cols)*V.h;
   const W=cv.clientWidth,dpr=window.devicePixelRatio||1,[mw,mh]=maxDims(pl),H=Math.round(Math.min(W*mh/mw,pl==='sag'?440:320));
   cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);
   const Z=zs[pl],s=Math.min(W/mw,H/mh)*Z.z,ox=(W-V.w*s)/2+Z.x,oy=(H-V.h*s)/2+Z.y;
-  const im=await getImg(`a/${r.id}_${pl}.jpg`);if(tok!==drawTok[pl])return;g.imageSmoothingEnabled=true;g.drawImage(im,sx,sy,V.w,V.h,ox,oy,V.w*s,V.h*s);
+  const im=await getImg(imgSrc(r,pl));if(tok!==drawTok[pl])return;g.imageSmoothingEnabled=true;g.drawImage(im,sx,sy,V.w,V.h,ox,oy,V.w*s,V.h*s);
   if(up.img&&up.pl===pl){g.save();g.globalAlpha=up.o;g.translate(ox+V.w*s/2+up.x/100*V.w*s,oy+V.h*s/2+up.y/100*V.h*s);g.rotate(up.r*Math.PI/180);
     const k=Math.min(V.w*s/up.img.width,V.h*s/up.img.height)*up.s;g.scale(up.m?-k:k,k);g.drawImage(up.img,-up.img.width/2,-up.img.height/2);g.restore();}
   let L=null;
@@ -925,7 +931,7 @@ async function render(){if(typeof writeHashSoon==='function')writeHashSoon();try
   if(!P[r.id]||follow)setP(r);
   $('tag').innerHTML=esc(r.age)+` <small style="font-weight:400;font-size:13px;opacity:.85" title="Rat age with the same position on the Translating Time event scale (Workman et al. 2013)">${ratAge(r.age).txt}</small>`;
   document.querySelectorAll('#tl button').forEach((b,j)=>b.setAttribute('aria-current',j===ai));
-  await Promise.all(PL.map(pl=>drawPlane(pl,r)));
+  dmUI(r);await Promise.all(PL.map(pl=>drawPlane(pl,r)));
   const bd=[];
   if(!r.onts.includes(ont))bd.push(ont==='A'?'No Allen labels at this age':'No DevCCF labels here');
   if(ont==='A'&&r.onts.includes('A')&&r.day<56)bd.push('Adult labels, warped');
@@ -933,8 +939,10 @@ async function render(){if(typeof writeHashSoon==='function')writeHashSoon();try
   if(stx&&!r.stx)bd.push('Grid: DevCCF P4, P14, P56 only');
   if(ov==='mat'&&ont!=='A')bd.push('Maturation map: Allen ontology');
   if(ov==='npas'&&!r.npas4)bd.push('Npas4 maps: Dev-LSFM brains P0–P14 only');
-  const BT={'Adult labels, warped':'Region outlines come from the adult atlas, warped onto this younger brain; small or fast-changing regions may be outlined imprecisely','Posterior edge cut off':'This brain was imaged without its back end, so regions there are incomplete and their volumes count only as lower bounds'};$('badges').innerHTML=bd.map(b=>`<span class="badge"${BT[b]?` title="${BT[b]}" tabindex="0"`:''}>${esc(b)}${BT[b]?' <span aria-hidden="true" style="opacity:.7">ⓘ</span>':''}</span>`).join('');
-  $('note').innerHTML=ov==='mat'&&ont==='A'?'Age at 90% of P56 volume: <span style="display:inline-block;width:140px;height:10px;vertical-align:middle;border-radius:3px;background:linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)"></span> ≤P4 → P45 (log scale), from the pooled estimate. Grey = no estimate.':ov==='npas'?'Npas4-Cre labelled cells (DevATLAS), mean of the animals at this age, registered to the Dev-LSFM template: <span style="display:inline-block;width:120px;height:10px;vertical-align:middle;border-radius:3px;background:linear-gradient(90deg,#000004,#57106e,#bc3754,#f98e09,#fcffa4)"></span> low → high (square-root scale, same scale for all ages).':'Scroll to zoom, drag to pan, double-click to reset. Click to move the crosshair and select a region; shift-click adds it.';
+  if(dmode!=='t'&&CD1[r.id])bd.push('Diffusion image: other strain, aligned by shape');
+  const BT={'Adult labels, warped':'Region outlines come from the adult atlas, warped onto this younger brain; small or fast-changing regions may be outlined imprecisely','Diffusion image: other strain, aligned by shape':'CD1 brains (outbred, dissected, ex vivo) differ from the C57BL/6 DevCCF brains; the image was registered to this brain’s outline and ventricles, so fine boundaries can be a few voxels off','Posterior edge cut off':'This brain was imaged without its back end, so regions there are incomplete and their volumes count only as lower bounds'};$('badges').innerHTML=bd.map(b=>`<span class="badge"${BT[b]?` title="${BT[b]}" tabindex="0"`:''}>${esc(b)}${BT[b]?' <span aria-hidden="true" style="opacity:.7">ⓘ</span>':''}</span>`).join('');
+  const DMN=dmode!=='t'&&CD1[r.id]?(dmode==='dec'?'<b>Fibre direction</b>: colour = main direction water diffuses (axons, radial glia): <span style="color:#ff6b6b">red = left–right</span>, <span style="color:#5ae05a">green = front–back</span>, <span style="color:#7d9bff">blue = up–down</span>; brightness = anisotropy. ':'<b>Fractional anisotropy (FA)</b>: bright = water diffuses mainly along one direction (fibre bundles, radial glia, cortical plate). ')+`Ex vivo diffusion MRI of CD1 embryos at ${cd1St(r)} (Wu et al. 2022, PNAS; data CC BY 4.0), aligned to this DevCCF brain by outline and ventricles. Alignment is approximate; region outlines are DevCCF’s.<br>`:'';
+  $('note').innerHTML=DMN+(ov==='mat'&&ont==='A'?'Age at 90% of P56 volume: <span style="display:inline-block;width:140px;height:10px;vertical-align:middle;border-radius:3px;background:linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)"></span> ≤P4 → P45 (log scale), from the pooled estimate. Grey = no estimate.':ov==='npas'?'Npas4-Cre labelled cells (DevATLAS), mean of the animals at this age, registered to the Dev-LSFM template: <span style="display:inline-block;width:120px;height:10px;vertical-align:middle;border-radius:3px;background:linear-gradient(90deg,#000004,#57106e,#bc3754,#f98e09,#fcffa4)"></span> low → high (square-root scale, same scale for all ages).':'Scroll to zoom, drag to pan, double-click to reset. Click to move the crosshair and select a region; shift-click adds it.');
   // measures
   if(!eLock&&r.day>=0)eDay=Math.max(0,Math.min(56,Math.round(r.day)));
   const age=ages[ai];let h='';
@@ -1807,7 +1815,7 @@ document.addEventListener('input',e=>{if(!e.target||e.target.id!=='v3x')return;c
 // ---- standalone 3D: ?only=3d shows just the 3D module (same code as the full tool) ----
 const SOLO3D=new URLSearchParams(location.search).get('only')==='3d';
 if(SOLO3D){document.documentElement.classList.add('solo3d');document.title='Mouse brain in 3D — development, wiring and cell types';}
-const RMQ=matchMedia('(prefers-reduced-motion: reduce)');window.DBG={get V3(){return V3;},get AN(){return AN;},exPart:p=>exPart(p),exPt:p=>exPt(p),draw:()=>{V3.bgKey=null;if(V3.gl)V3.gl.vk=null;v3draw();},get sel(){return sel;},setSel:ids=>setSel(ids),v3build:()=>v3build()};
+const RMQ=matchMedia('(prefers-reduced-motion: reduce)');window.DBG={get V3(){return V3;},get AN(){return AN;},exPart:p=>exPart(p),exPt:p=>exPt(p),draw:()=>{V3.bgKey=null;if(V3.gl)V3.gl.vk=null;v3draw();},get sel(){return sel;},setSel:ids=>setSel(ids),v3build:()=>v3build(),rec:()=>rec(),imgSrc:(r,p)=>imgSrc(r,p),goRec:id=>{const r=R.find(x=>x.id===id);if(!r.onts.includes(ont))$('oD').click();ai=ages.findIndex(a=>a.k===r.age);pick[r.age]=r.atlas;return render();}};
 function v3wloop(){if(V3.mode!=='wire'||!V3.flow||RMQ.matches||$('tp-3d').hidden||V3.spin){V3.wl=false;return;}V3.wl=true;v3draw();requestAnimationFrame(v3wloop);}
 function v3loop(){if(!V3.spin||$('tp-3d').hidden)return;V3.yaw+=0.012;v3draw();requestAnimationFrame(v3loop);}
 function v3ages(list){const sel=$('v3a');const want=V3.age||(()=>{const d=ages.length&&rec()?rec().day:10;let b=list[0],bd=1e9;list.forEach(a=>{const q=Math.abs(X(a[0]==='E'?+a.slice(1)-19:+a.slice(1))-X(d));if(q<bd){bd=q;b=a;}});return b;})();
@@ -2284,6 +2292,7 @@ $('fcCmpD').addEventListener('change',fcCmp);
 $('fcCmpR').addEventListener('change',fcCmp);
 $('fol').onclick=()=>{follow=!follow;$('fol').setAttribute('aria-pressed',follow);render();};
 $('ov').onchange=e=>{ov=e.target.value;render();};
+$('dm').onchange=e=>{dmode=e.target.value;render();};$('dmS').onchange=e=>{const r=rec();dstage[r.id]=e.target.value;render();};
 $('stx').onclick=()=>{stx=!stx;$('stx').setAttribute('aria-pressed',stx);render();};
 $('prev').onclick=()=>{ai=Math.max(0,ai-1);render();};$('next').onclick=()=>{ai=Math.min(ages.length-1,ai+1);render();};
 $('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('play').setAttribute('aria-pressed','false');$('play').textContent='Play';return;}
@@ -3096,7 +3105,7 @@ async function dl(name,blob){if(/\.csv$/i.test(name)&&blob&&blob.text){try{const
   if(!DLC){dlMsg('Downloads are not available in this view; use Copy instead.');return;}
   try{await DLC.save({filename:name,data:blob});dlMsg('Saved '+name+'.');}catch(e){dlMsg(e&&e.code==='declined'?'Download cancelled.':e&&e.code==='rate_limited'?'A download is already waiting for your confirmation.':'Download not possible here ('+(e&&e.code||'error')+').');}}
 function wrapT(t,n){const w=t.split(' '),L=[''];for(const x of w){if((L[L.length-1]+' '+x).length>n)L.push(x);else L[L.length-1]=(L[L.length-1]+' '+x).trim();}return L;}
-const VIEWER_V='v52';function provLine(){try{writeHash();}catch(e){}const b=EST&&EST.meta&&EST.meta.build;return `Mouse brain development viewer ${VIEWER_V}, data build ${b?b.version+' ('+b.date+')':'?'}, exported ${new Date().toISOString().slice(0,10)}. View: ${location.href}`;}
+const VIEWER_V='v53';function provLine(){try{writeHash();}catch(e){}const b=EST&&EST.meta&&EST.meta.build;return `Mouse brain development viewer ${VIEWER_V}, data build ${b?b.version+' ('+b.date+')':'?'}, exported ${new Date().toISOString().slice(0,10)}. View: ${location.href}`;}
 function svgOut(svg,title,foot){foot=(foot?foot+' ':'')+provLine();const cs=getComputedStyle(document.documentElement),W=svg.clientWidth,bb=svg.getBBox(),H=Math.ceil(Math.max(svg.getBoundingClientRect().height,bb.y+bb.height))+4;let x=svg.outerHTML;for(const v of ['--ink','--line','--mute','--smute','--bg'])x=x.split(`var(${v})`).join(cs.getPropertyValue(v).trim()||'#000');
   const esx=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');const TL=wrapT(title,Math.floor(W/7.5)),FL=wrapT(foot,Math.floor(W/5.6)),top=14+16*TL.length,FH=8+13*FL.length;
   x=x.replace(/<svg[^>]*>/,`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+top+FH}" viewBox="0 ${-top} ${W} ${H+top+FH}" font-family="Inter,Arial,sans-serif" font-size="12"><rect x="0" y="${-top}" width="${W}" height="${H+top+FH}" fill="#fff"/><metadata>${esx(provLine())}</metadata>${TL.map((l,i)=>`<text x="4" y="${-top+16+16*i}" font-size="13" font-weight="600" fill="#14161a">${esx(l)}</text>`).join('')}${FL.map((l,i)=>`<text x="4" y="${H+14+13*i}" font-size="10" fill="#5b616c">${esx(l)}</text>`).join('')}`);return x;}
