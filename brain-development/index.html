@@ -19,6 +19,11 @@ button{cursor:pointer}button[aria-pressed=true]{background:var(--acc);color:#111
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.v3pick .fhint{margin:-2px 0 8px;font-size:12px;color:#9aa3b5}
+.v3split{grid-column:1/-1;grid-row:2;border-top:1px solid #20252f;background:#0b0d12;color:#dfe3ec}
+.v3grip{height:14px;cursor:ns-resize;display:flex;align-items:center;justify-content:center;touch-action:none}.v3grip span{width:54px;height:4px;border-radius:2px;background:#3a4150}.v3grip:focus-visible span,.v3grip:hover span{background:#ffd25a}
+.v3sbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:2px 14px 8px;font-size:13px}.v3sbar .seg button{min-height:32px}.v3shov{color:#c9cfdb;margin-left:auto;font-size:12.5px;min-height:1em}
+#v3s{display:block;width:100%;height:330px;cursor:crosshair}
 </style>
 
 <style>
@@ -338,11 +343,11 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
   <p class="solo-note">Standalone 3D view of the <a href="./" data-full>Developing mouse brain</a> tool; it uses the same code and data, so the two always match. Growth curves, tables and checks are in the full tool.</p>
 <section class="sec wrap" id="s-3d">
   <h2>Where in the brain, in 3D</h2>
-  <p class="lead">See where a gene is expressed, where a cell type is dense, or where neurons have been active, inside the whole brain at each age. Drag to rotate, scroll to zoom.</p>
+  <p class="lead">See the brain and its parts at every age from E11.5 to P56 (<b>Brain parts</b>), where a gene is expressed, where a cell type is dense, or where neurons have been active, inside the whole brain at each age. Drag to rotate, scroll to zoom.</p>
   <details class="about"><summary>How to read this</summary><p><b>Genes:</b> Allen Developing Mouse Brain Atlas in situ hybridisation, re-sampled by the Allen Institute onto a 3D grid (80–200 µm, depending on age). Each brain is one specimen, sectioned sagittally, so most genes cover one hemisphere. Points are the voxels with the highest expression energy (up to 2,500 per brain), coloured on one scale per gene so ages can be compared. The grey outline is the tissue that most panel genes mark; at E11.5–E15.5 it is the whole embryo head, not just the brain. <b>Cell types:</b> epDevAtlas densities (cells/mm³) are measured per brain region, so every voxel of a region gets that region's density; this shows where dense regions are, not single cells. <b>Activity:</b> DevATLAS Npas4-Cre maps (cumulative labelling of cells that have expressed Npas4), averaged per age on the Dev-LSFM template; points are the top 35% of voxels. Grids are 200 µm unless stated. Orientation: anterior to the left in the side view.</p></details>
   <div class="v3mod">
   <div class="v3top">
-    <span class="seg" role="group" aria-label="What to show" id="v3mode"><button data-m="gene" aria-pressed="true">Genes</button><button data-m="cells" aria-pressed="false">Cell types</button><button data-m="npas" aria-pressed="false">Activity (Npas4)</button><button data-m="wire" aria-pressed="false">Wiring</button></span>
+    <span class="seg" role="group" aria-label="What to show" id="v3mode"><button data-m="anat" aria-pressed="false" title="The brain itself, divided into its parts, at every age from E11.5 to P56">Brain parts</button><button data-m="gene" aria-pressed="true">Genes</button><button data-m="cells" aria-pressed="false">Cell types</button><button data-m="npas" aria-pressed="false">Activity (Npas4)</button><button data-m="wire" aria-pressed="false">Wiring</button></span>
     <label class="v3age">Age <select id="v3a" aria-label="Age"></select></label>
   </div>
   <div class="v3opts" id="v3ctl">
@@ -357,9 +362,15 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
   </div>
   <div class="v3wrap">
     <canvas id="v3" aria-label="3D brain view; drag to rotate" tabindex="0"></canvas>
+  <div class="v3split" id="v3sl" hidden>
+    <div class="v3grip" id="v3grip" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the slice panel" tabindex="0"><span></span></div>
+    <div class="v3sbar"><span class="seg" role="group" aria-label="Slice plane" id="v3sP"><button data-sp="cor" aria-pressed="true">Coronal</button><button data-sp="sag" aria-pressed="false">Sagittal</button><button data-sp="hor" aria-pressed="false">Horizontal</button></span>
+      <label>Position <input type="range" id="v3sPos" min="0" max="100" value="50" aria-label="Slice position"></label><label class="v3chk"><input type="checkbox" id="v3sFol" checked> Follow the clicked region</label><span id="v3sHov" class="v3shov" aria-live="polite"></span></div>
+    <canvas id="v3s" aria-label="2D slice through the 3D brain; click a region to bring it into focus" tabindex="0"></canvas>
+  </div>
     <div id="v3pick" class="v3pick" hidden aria-live="polite"></div>
     <div class="v3side">
-      <div class="v3views"><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="front">Front</button><button id="v3spin" aria-pressed="false">Rotate</button><button id="v3play" aria-pressed="false">Play ages</button></div>
+      <div class="v3views"><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="front">Front</button><button id="v3spin" aria-pressed="false">Rotate</button><button id="v3play" aria-pressed="false">Play ages</button><button id="v3slB" aria-pressed="true" title="Show a 2D slice through the same brain below the 3D view">Slice below</button></div>
       <label class="v3chk" id="v3selL" hidden><input type="checkbox" id="v3sel" checked> Highlight the selected region</label>
       <div id="v3parts" class="v3parts" hidden></div><div id="v3leg"></div>
       <p class="note" id="v3info"></p>
@@ -660,6 +671,7 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
 <section class="sec wrap" id="s-chlog">
 <h2>What changed recently</h2>
 <ul class="chl">
+<li><b>3D view: the brain at every age, focus mode and a slice below</b>. New <b>Brain parts</b> mode shows the whole brain in 3D from E11.5 to P56 (13 ages): embryos (DevCCF E11.5–E18.5) coloured by prosomeric compartment (pallium, subpallium, hypothalamus, prosomeres p1–p3, midbrain, isthmus and r1, hindbrain segments, spinal cord), P0 and P2 from Dev-LSFM and P4–P56 by adult division; the exploded view and parts list work at every age. Clicking a region (a part name, a wiring partner or a region in the slice) puts it <b>in focus</b>: it lights up in its own colour and the rest of the brain and other connections fade; Esc or double-click returns to the full view. A <b>2D slice</b> through the same brain now sits under the 3D view (coronal, sagittal or horizontal; drag the handle to resize); it follows the region in focus, its plane is drawn in 3D, and hovering names each region. Ideas from The Folded Mind atlas.</li>
 <li><b>Embryonic diffusion MRI</b>: for the DevCCF E11.5, E13.5 and E15.5 brains, the viewer’s new “Image” menu swaps the template for diffusion MRI of CD1 embryos (Wu et al. 2022, PNAS; data CC BY 4.0): fractional anisotropy, or fibre direction as colour (red left–right, green front–back, blue up–down). The E13.5 brain can also show the E12.5 CD1 brain, warped onto it. Each atlas was aligned to DevCCF by brain outline and ventricles, with axes taken from the paper; alignment is approximate (brain-outline overlap 0.83–0.90). E10.5 is left out: its whole-embryo scan could not be aligned reliably to E11.5, and E14.5 is not in the release used here.</li>
 <li><b>Cerebellar cell types over development</b> — new section in Cells &amp; genes from Sepp et al. 2024 (single-nucleus RNA-seq, 115,282 mouse cerebellar nuclei, 12 stages from E10.5 to adult; processed counts from CELLxGENE, CC BY 4.0): a dot plot of any gene by cell type and stage (17 types, including GABAergic and glutamatergic nuclear neurons, Purkinje cells, granule cells and unipolar brush cells) and the composition of the sampled nuclei at each stage. Checks: <i>Pcp2</i> rises in Purkinje cells from E14.5 to adult, <i>Gabra6</i> appears in granule cells at P14, <i>Slc17a6</i> marks glutamatergic nuclear neurons from E12.5.</li>
 <li><b>White matter from MRI</b> — new “White matter maturing (MRI)” section in the Wiring tab and a “White matter (MRI)” layer in the 3D Wiring view, from the DevCCF MRI templates already behind the growth curves (fractional anisotropy at all seven ages, magnetization transfer ratio at five). Per structure at P4, P14 and P56: MTR, which rises with myelin (all fibre tracts 0.61 → 0.71 → 0.76), and FA relative to cortex at the same age (tracts 1.1× → 2.0× → 1.7×). Absolute FA falls from P14 to P56 in nearly every structure, tracts included, which points to scanning or template differences between ages, so it is not compared directly. In 3D, the most anisotropic voxels land in atlas fibre tracts 2.2×, 4.8× and 5.6× more often than chance at P4, P14 and P56.</li>
@@ -1441,10 +1453,12 @@ async function v3open(){if(V3.init)return v3build();V3.init=true;
   const cv=$('v3');let drag=null;
   cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:V3.yaw,pitch:V3.pitch};cv.setPointerCapture(e.pointerId);V3.spin=false;$('v3spin').setAttribute('aria-pressed','false');if(V3.mode==='wire'&&!V3.wl)v3wloop();});
   cv.addEventListener('pointermove',e=>{if(!drag)return;V3.yaw=drag.yaw+(e.clientX-drag.x)*0.01;V3.pitch=Math.max(-1.5,Math.min(1.5,drag.pitch+(e.clientY-drag.y)*0.01));v3draw();});
-  cv.addEventListener('pointerup',e=>{const d0=drag;drag=null;if(!d0||V3.mode!=='wire'||!V3.wsc)return;if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>4)return;
+  cv.addEventListener('pointerup',e=>{const d0=drag;drag=null;if(d0&&V3.mode==='anat'&&Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<=4){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,h=(V3.alab||[]).find(([lx,ly,lw,lh])=>x>=lx&&x<=lx+lw&&y>=ly&&y<=ly+lh),av=AN.vol[V3.age];if(h&&av)anFocus(h[4],av);else if(V3.pick!=null)v3pickClose();return;}if(!d0||V3.mode!=='wire'||!V3.wsc)return;if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>4)return;
     const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=14;V3.wsc.forEach(([px,py,id])=>{const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=id;}});(V3.wlab||[]).forEach(([lx,ly,lw,lh,id])=>{if(best==null&&x>=lx-2&&x<=lx+lw+2&&y>=ly-2&&y<=ly+lh+2)best=id;});if(best!=null)v3pickShow(best);else if(V3.pick)v3pickClose();});
-  cv.addEventListener('mousemove',e=>{if(V3.mode!=='wire'||drag)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const hit=(V3.wsc||[]).some(([px,py])=>Math.hypot(px-x,py-y)<14)||(V3.wlab||[]).some(([lx,ly,lw,lh])=>x>=lx-2&&x<=lx+lw+2&&y>=ly-2&&y<=ly+lh+2);cv.style.cursor=hit?'pointer':'';});
+  cv.addEventListener('mousemove',e=>{if(V3.mode==='anat'&&!drag){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;cv.style.cursor=(V3.alab||[]).some(([lx,ly,lw,lh])=>x>=lx&&x<=lx+lw&&y>=ly&&y<=ly+lh)?'pointer':'';return;}if(V3.mode!=='wire'||drag)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const hit=(V3.wsc||[]).some(([px,py])=>Math.hypot(px-x,py-y)<14)||(V3.wlab||[]).some(([lx,ly,lw,lh])=>x>=lx-2&&x<=lx+lw+2&&y>=ly-2&&y<=ly+lh+2);cv.style.cursor=hit?'pointer':'';});
   $('v3wD').onchange=()=>v3build();$('v3wDiv').onchange=()=>v3draw();$('v3wC').onchange=()=>v3build();$('v3wN').onchange=()=>v3build();$('v3wF').onclick=()=>{V3.flow=!V3.flow;$('v3wF').setAttribute('aria-pressed',V3.flow);$('v3wF').textContent=V3.flow?'Flow moving':'Flow paused';if(V3.flow)v3wloop();else v3draw();};
+  cv.addEventListener('dblclick',e=>{if(V3.pick!=null){v3pickClose();e.preventDefault();}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&V3.pick!=null&&!$('tp-3d').hidden)v3pickClose();});
   cv.addEventListener('wheel',e=>{e.preventDefault();V3.zoom=Math.max(0.5,Math.min(4,V3.zoom*(e.deltaY<0?1.1:0.9)));v3draw();},{passive:false});
   cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];if(k){V3.yaw+=k[0];V3.pitch+=k[1];v3draw();e.preventDefault();}});
   $('v3mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;V3.mode=b.dataset.m;$('v3mode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));V3.age=null;v3build();});
@@ -1461,6 +1475,14 @@ async function v3open(){if(V3.init)return v3build();V3.init=true;
 // muted, and kept clear of the flow colours (orange outputs, sky-blue inputs)
 const DIVS=[[315,'Cortex','#7383d8'],[698,'Olfactory','#9a8cc9'],[1089,'Hippocampus','#4fae84'],[703,'Cortical subplate','#86a05c'],[477,'Striatum','#cf7aa6'],[803,'Pallidum','#b993d6'],[549,'Thalamus','#cf7676'],[1097,'Hypothalamus','#a99b70'],[313,'Midbrain','#6fb0a6'],[771,'Pons','#8e9aab'],[354,'Medulla','#aab1bd'],[512,'Cerebellum','#a08ff0']];
 const DIVIX={};DIVS.forEach((d,i)=>DIVIX[d[0]]=i);const divC={};
+// embryonic brains (DevCCF developmental labels): prosomeric compartments in place of adult divisions
+const EDIVS=[[15903,'Pallium','#7383d8'],[15751,'Subpallium','#cf7aa6'],[15567,'Hypothalamus','#a99b70'],[16309,'Prethalamus (p3)','#e3c76b'],[16375,'Thalamus (p2)','#cf7676'],[16509,'Pretectum (p1)','#d9a05b'],[16649,'Midbrain','#6fb0a6'],[16809,'Isthmus and r1','#a08ff0'],[17092,'Pontine hindbrain (r2–r4)','#8e9aab'],[17220,'Pontomedullary (r5–r6)','#7fa6c9'],[17352,'Medulla (r7–r11)','#aab1bd'],[17651,'Spinal cord','#c9c2b4']];
+const EDIVIX={};EDIVS.forEach((d,i)=>EDIVIX[d[0]]=i);const edivC={},eftC={};
+function divOfD(lab){if(lab in edivC)return edivC[lab];let k=+lab,h=0;while(k&&h<40){if(k in EDIVIX)return edivC[lab]=EDIVIX[k];const n=node('D',k);k=n?n.p:0;h++;}return edivC[lab]=255;}
+function isFTD(lab){if(lab in eftC)return eftC[lab];let k=+lab,h=0;while(k&&h<40){if(k===17735)return eftC[lab]=true;const n=node('D',k);k=n?n.p:0;h++;}return eftC[lab]=false;}
+function divTab(av){return av&&av.ont==='D'?EDIVS:DIVS;}
+function lbN(o,id){const n=node(o,id);return n?n.n:(o==='A'?wFull(id):String(id));}
+function lbA(o,id){const n=node(o,id);return n?n.a:(o==='A'?wName(id):String(id));}
 function divOf(lab){if(lab in divC)return divC[lab];let k=+lab;while(k){if(k in DIVIX)return divC[lab]=DIVIX[k];const n=node('A',k);k=n?n.p:0;}return divC[lab]=255;}
 function v3anat(age,c,idx,li,P){V3.anat=V3.anat||{};if(V3.anat[age])return V3.anat[age];
   const [L,D,A]=c.dims,n=li.length,grid=new Int32Array(L*D*A).fill(-1),dv=new Uint8Array(n),surf=new Uint8Array(n);
@@ -1474,6 +1496,21 @@ function v3anat(age,c,idx,li,P){V3.anat=V3.anat||{};if(V3.anat[age])return V3.an
   const f=q=>q[3]>20?[q[0]/q[3],q[1]/q[3],q[2]/q[3]]:null;return V3.anat[age]={dv,surf,cen:cen.map(f),cenS:cenS.map(x=>x.map(f)),ext};}
 const SPR={};function spr(col){if(SPR[col])return SPR[col];const s=document.createElement('canvas');s.width=s.height=32;const x=s.getContext('2d'),gr=x.createRadialGradient(16,16,0,16,16,16);
   gr.addColorStop(0,col);gr.addColorStop(0.45,col);gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);return SPR[col]=s;}
+function v3drawA(){const cv=$('v3'),av=AN.vol[V3.age],G=V3.gl;if(!av||!G)return;const W=cv.clientWidth,H=Math.round(Math.min(560,W*(W<600?0.95:0.62))),dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';}G.c.style.display='block';
+  const cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),cp=Math.cos(V3.pitch),spp=Math.sin(V3.pitch),bk=['anat',V3.age,!!V3.clip,v3xparts(),V3.pick].join('|');
+  if(G.key!==bk){glBuild(av,null,true);G.key=bk;G.vk=null;}const sc=Math.min(W,H)*0.42/(G.ext||5)*V3.zoom/(1+1.1*exK()),vk=[W,H,dpr,V3.yaw,V3.pitch,V3.zoom,V3.ex,[...(V3.pHide||[])].join(),bk].join('|');
+  if(G.vk!==vk){glDraw(W,H,dpr,sc,[cy,sy,cp,spp]);G.vk=vk;}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);const ox=W/2,oy=H/2;
+  const proj=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*spp,z2=y*spp+z1*cp;return [ox+x1*sc,oy-y1*sc,z2];};
+  const DV=divTab(av),K=exK()*EXA,box=[];V3.alab=[];g.font='600 12px Instrument Sans,sans-serif';g.textAlign='center';
+  DV.forEach((d,i)=>{const k=i*2+1;if(!av.pvox[k]||!partKeyOn(k))return;const c=av.pc[k],o=av.off[k],p=proj(c[0]+o[0]*K,c[1]+o[1]*K,c[2]+o[2]*K),t=d[1],tw=g.measureText(t).width+8;let y=p[1],ok=false;
+    for(const dy of [0,15,-15,30,-30]){const r0=[p[0]-tw/2,y+dy-12,tw,16];if(!box.some(r1=>r0[0]<r1[0]+r1[2]&&r1[0]<r0[0]+r0[2]&&r0[1]<r1[1]+r1[3]&&r1[1]<r0[1]+r0[3])){box.push(r0);y+=dy;ok=true;break;}}
+    if(!ok)return;const on=V3.pick==null||V3.pick===d[0];g.globalAlpha=on?1:0.4;g.lineWidth=3.2;g.strokeStyle='rgba(11,13,18,.9)';g.strokeText(t,p[0],y);g.fillStyle=d[2];g.fillText(t,p[0],y);g.globalAlpha=1;V3.alab.push([p[0]-tw/2,y-12,tw,16,d[0]]);});
+  g.textAlign='start';try{slPlaneIn3D(g,proj);}catch(e){}
+  g.font='12px Instrument Sans,sans-serif';g.fillStyle='#c9cfdb';const ar=(a,b,t)=>{g.strokeStyle='#c9cfdb';g.beginPath();g.moveTo(W-60,H-40);const dx=(b[0]-a[0]),dy=(b[1]-a[1]),L=Math.hypot(dx,dy)||1;g.lineTo(W-60+dx/L*28,H-40+dy/L*28);g.stroke();g.fillText(t,W-60+dx/L*34-4,H-40+dy/L*34+4);};
+  const o0=proj(0,0,0);ar(o0,proj(-1,0,0),'A');ar(o0,proj(0,1,0),'D');
+  const sb=sc;g.fillRect(14,H-16,sb,2);g.fillText('1 mm',14,H-22);}
 function v3drawW(){const cv=$('v3'),q=V3.pts,w=q.wire;const W=cv.clientWidth,H=Math.round(Math.min(560,W*(W<600?0.95:0.62))),dpr=devicePixelRatio||1;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';}
   const g=cv.getContext('2d'),an=q.anat,ext=an?an.ext:1,cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),cp=Math.cos(V3.pitch),spp=Math.sin(V3.pitch);
@@ -1481,7 +1518,7 @@ function v3drawW(){const cv=$('v3'),q=V3.pts,w=q.wire;const W=cv.clientWidth,H=M
   const proj=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*spp,z2=y*spp+z1*cp;return [ox+x1*sc,oy-y1*sc,z2];};
   const showDiv=$('v3wDiv')?$('v3wDiv').checked:true,key=[W,H,dpr,V3.yaw,V3.pitch,V3.zoom,q.wkey,showDiv,V3.ex,[...(V3.pHide||[])].join()].join('|');
   const av=V3.gl&&AN.vol[V3.age];if(V3.gl)V3.gl.c.style.display=av?'block':'none';
-  if(av){const G=V3.gl,bk=[q.wkey,V3.age,showDiv,!!V3.clip,v3xparts()].join('|');if(G.key!==bk){glBuild(av,w,showDiv);G.key=bk;G.vk=null;}
+  if(av){const G=V3.gl,bk=[q.wkey,V3.age,showDiv,!!V3.clip,v3xparts(),V3.pick].join('|');if(G.key!==bk){glBuild(av,w,showDiv);G.key=bk;G.vk=null;}
     const vk=key+'|'+bk;if(G.vk!==vk){glDraw(W,H,dpr,Math.min(W,H)*0.42/(G.ext||ext)*V3.zoom/(1+1.1*exK()),[cy,sy,cp,spp]);G.vk=vk;}
     if(V3.bgKey!==key){V3.divLab=[];if(an&&showDiv){g.font='600 11.5px Instrument Sans,sans-serif';const box=[];const sc2=Math.min(W,H)*0.42/(G.ext||ext)*V3.zoom/(1+1.1*exK()),pj=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*spp;return [ox+x1*sc2,oy-y1*sc2];};
       an.cenS.forEach((cs,i)=>{const c0=cs[0]||an.cen[i];if(!c0||i===3||!partKeyOn(i*2+1))return;const p=pj(...exPt(c0)),t=DIVS[i][1],tw=g.measureText(t).width+6;let y=p[1],ok=false;
@@ -1531,7 +1568,7 @@ function exOn(p){if(!V3.pHide||!V3.pHide.size)return true;return partKeyOn(exPar
 async function anLoad(age){if(!('DecompressionStream' in window))return null;if(AN.vol[age])return AN.vol[age];if(AN.busy[age])return AN.busy[age];
   return AN.busy[age]=(async()=>{try{AN.idx=AN.idx||await v3json('g3/anat/index.json');const a=AN.idx.ages[age];if(!a)return null;
     const j=await v3json(a.file),bin=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0));const buf=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();const v=new Uint16Array(buf);
-    const [L,D,A]=a.dims,nl=a.labs.length,sumL=new Int32Array(nl),divL=new Uint8Array(nl).fill(255),ftL=new Uint8Array(nl);for(let i=1;i<nl;i++){sumL[i]=wSum(a.labs[i])||0;divL[i]=divOf(a.labs[i]);ftL[i]=isFT(a.labs[i])?1:0;}
+    const [L,D,A]=a.dims,nl=a.labs.length,sumL=new Int32Array(nl),divL=new Uint8Array(nl).fill(255),ftL=new Uint8Array(nl),O_=a.ont||'A';for(let i=1;i<nl;i++){sumL[i]=O_==='A'&&typeof WIRE!=='undefined'&&WIRE?(wSum(a.labs[i])||0):0;divL[i]=O_==='D'?divOfD(a.labs[i]):divOf(a.labs[i]);ftL[i]=(O_==='D'?isFTD(a.labs[i]):isFT(a.labs[i]))?1:0;}
     const prt=new Uint8Array(nl*2);for(let i=1;i<nl;i++)for(let s=0;s<2;s++)prt[i*2+s]=divL[i]<12?divL[i]*2+s:ftL[i]?24+s:26;const csum=new Float64Array(NPART*4),pbd=[];
     const DA=D*A,outer=[],bnd=[],sb=[];
     for(let l=0;l<L;l++)for(let d=0;d<D;d++)for(let x=0;x<A;x++){const i=l*DA+d*A+x,li=v[i];if(!li)continue;
@@ -1541,36 +1578,43 @@ async function anLoad(age){if(!('DecompressionStream' in window))return null;if(
       if(o)outer.push(i);else if(bd)bnd.push(i);if(o||sbd)sb.push(i);if(!o&&pq&&!bd)pbd.push(i);}
     const sp=0.05,pc=[];let n0=0,c0=[0,0,0];for(let k=0;k<NPART;k++){const c4=k*4,n=csum[c4+3];pc.push(n?[(csum[c4]/n-A/2)*sp,-(csum[c4+1]/n-D/2)*sp,(csum[c4+2]/n-L/2)*sp]:[0,0,0]);if(n&&k<26){c0[0]+=csum[c4];c0[1]+=csum[c4+1];c0[2]+=csum[c4+2];n0+=n;}}
     c0=[(c0[0]/n0-A/2)*sp,-(c0[1]/n0-D/2)*sp,(c0[2]/n0-L/2)*sp];const off=pc.map((c,k)=>k===26?[0,0,0]:[c[0]-c0[0],c[1]-c0[1],c[2]-c0[2]]);
-    return AN.vol[age]={v,labs:a.labs,dims:a.dims,sumL,divL,prt,off,pvox:csum.filter((_,k)=>k%4===3),pbd:Uint32Array.from(pbd),outer:Uint32Array.from(outer),bnd:Uint32Array.from(bnd),sb:Uint32Array.from(sb)};}catch(e){console.warn('anatomy',e);return null;}})();}
-const GLV=`attribute vec3 p0;attribute vec4 c;attribute float q;uniform vec3 O[27];uniform float Hd[27];uniform float K;uniform vec4 R;uniform vec2 S;uniform float ps;uniform vec2 Z;varying vec4 vc;
+    return AN.vol[age]={ont:O_,src:a.src,pc,c0,v,labs:a.labs,dims:a.dims,sumL,divL,prt,off,pvox:csum.filter((_,k)=>k%4===3),pbd:Uint32Array.from(pbd),outer:Uint32Array.from(outer),bnd:Uint32Array.from(bnd),sb:Uint32Array.from(sb)};}catch(e){console.warn('anatomy',e);return null;}})();}
+const GLV=`attribute vec3 p0;attribute vec4 c;attribute float q;attribute float f;uniform float Fm;uniform vec3 O[27];uniform float Hd[27];uniform float K;uniform vec4 R;uniform vec2 S;uniform float ps;uniform vec2 Z;varying vec4 vc;
 void main(){int qi=int(q+0.5);vec3 p=p0+O[qi]*K;float hv=Hd[qi];float x1=p.x*R.x+p.z*R.y,z1=-p.x*R.y+p.z*R.x,y1=p.y*R.z-z1*R.w,z2=p.y*R.w+z1*R.z;float t=clamp((z2-Z.x)/(Z.y-Z.x),0.,1.);
-gl_Position=vec4(x1*S.x,y1*S.y,0.,1.);gl_PointSize=ps;vc=vec4(c.rgb,hv*c.a*(0.35+0.95*t));if(hv<0.01)gl_Position=vec4(2.,2.,2.,1.);}`;
+gl_Position=vec4(x1*S.x,y1*S.y,0.,1.);gl_PointSize=ps;vc=vec4(c.rgb,hv*c.a*(0.35+0.95*t)*(Fm>0.5&&f<0.5?0.26:1.));if(hv<0.01)gl_Position=vec4(2.,2.,2.,1.);}`;
 const GLF=`precision mediump float;varying vec4 vc;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float a=vc.a*(1.-smoothstep(0.35,1.,r));gl_FragColor=vec4(vc.rgb*a,a);}`;
 function glInit(){if(V3.glTried)return V3.gl;V3.glTried=true;const cv=$('v3'),c=document.createElement('canvas');c.id='v3gl';c.setAttribute('aria-hidden','true');
   cv.parentNode.insertBefore(c,cv);const wrap=document.createElement('div');wrap.className='v3stack';cv.parentNode.insertBefore(wrap,c);wrap.appendChild(c);wrap.appendChild(cv);
   const g=c.getContext('webgl',{premultipliedAlpha:true,antialias:true,alpha:false});if(!g){c.remove();return V3.gl=null;}
   const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o;},pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,GLV));g.attachShader(pr,sh(g.FRAGMENT_SHADER,GLF));g.linkProgram(pr);
   if(!g.getProgramParameter(pr,g.LINK_STATUS)){c.remove();return V3.gl=null;}g.useProgram(pr);
-  return V3.gl={g,c,pr,pb:g.createBuffer(),cb:g.createBuffer(),n:0,key:null,qb:g.createBuffer(),loc:{q:g.getAttribLocation(pr,'q'),O:g.getUniformLocation(pr,'O'),Hd:g.getUniformLocation(pr,'Hd'),K:g.getUniformLocation(pr,'K'),p:g.getAttribLocation(pr,'p0'),c:g.getAttribLocation(pr,'c'),R:g.getUniformLocation(pr,'R'),S:g.getUniformLocation(pr,'S'),ps:g.getUniformLocation(pr,'ps'),Z:g.getUniformLocation(pr,'Z')}};}
+  return V3.gl={g,c,pr,pb:g.createBuffer(),cb:g.createBuffer(),n:0,key:null,qb:g.createBuffer(),fb:g.createBuffer(),loc:{q:g.getAttribLocation(pr,'q'),f:g.getAttribLocation(pr,'f'),Fm:g.getUniformLocation(pr,'Fm'),O:g.getUniformLocation(pr,'O'),Hd:g.getUniformLocation(pr,'Hd'),K:g.getUniformLocation(pr,'K'),p:g.getAttribLocation(pr,'p0'),c:g.getAttribLocation(pr,'c'),R:g.getUniformLocation(pr,'R'),S:g.getUniformLocation(pr,'S'),ps:g.getUniformLocation(pr,'ps'),Z:g.getUniformLocation(pr,'Z')}};}
 const hexA=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+// labels of the anatomy volume that lie inside the clicked region (focus mode)
+function focLabs(av){if(V3.pick==null||!av)return null;if(av._fk===V3.pick)return av._fl;const o=av.ont||'A',fl=new Uint8Array(av.labs.length);let n=0;for(let i=1;i<av.labs.length;i++){let k=+av.labs[i],h=0;while(k&&h<40){if(k===V3.pick){fl[i]=1;n++;break;}const nd=node(o,k);k=nd?nd.p:0;h++;}}av._fk=V3.pick;av._fl=n?fl:null;return av._fl;}
 function glBuild(av,w,showDiv){const G=V3.gl,[L,D,A]=av.dims,DA=D*A,sp=0.05,v=av.v;
   const inR=w&&w.inR?w.inR:new Set(),tagK=w&&w.tagK?w.tagK:{},tagCol=w&&w.tagCol?w.tagCol:[];
-  const pos=[],col=[],qq=[];const put=(i,rgb,a)=>{const l=Math.floor(i/DA),d=Math.floor(i/A)%D,x=i%A;if(V3.clip&&l<L/2)return;pos.push((x-A/2)*sp,-(d-D/2)*sp,(l-L/2)*sp);col.push(rgb[0],rgb[1],rgb[2],Math.round(255*a));qq.push(av.prt[v[i]*2+(l>=L/2?1:0)]);};
-  const grey=[154,163,181],dc=DIVS.map(d=>hexA(d[2])),ftc=hexA(FTC),xp=v3xparts();
+  const pos=[],col=[],qq=[],ff=[];let fv=0;const put=(i,rgb,a)=>{const l=Math.floor(i/DA),d=Math.floor(i/A)%D,x=i%A;if(V3.clip&&l<L/2)return;pos.push((x-A/2)*sp,-(d-D/2)*sp,(l-L/2)*sp);col.push(rgb[0],rgb[1],rgb[2],Math.round(255*a));qq.push(av.prt[v[i]*2+(l>=L/2?1:0)]);ff.push(fv);};
+  const grey=[154,163,181],dc=divTab(av).map(d=>hexA(d[2])),ftc=hexA(FTC),xp=v3xparts();
   for(const i of av.outer){const dv=av.divL[v[i]],k=partOf(av,i);put(i,showDiv&&dv<12?dc[dv]:xp&&k>=24&&k<26?ftc:grey,showDiv?0.07:0.06);}
   if(xp)for(const i of av.pbd){const k=partOf(av,i),dv=av.divL[v[i]];put(i,k<24?(showDiv?dc[dv]:grey):k<26?ftc:grey,k>=24&&k<26?0.06:0.05);}
   if(showDiv)for(const i of av.bnd){const dv=av.divL[v[i]];put(i,dc[dv],0.04);}
   const wh=[255,255,255],tc=tagCol.map(c=>c?hexA(c):null);
   for(const i of av.sb){const s=av.sumL[v[i]];if(!s)continue;const sd=Math.floor(i/DA)>=L/2?1:0;
     if(inR.has(s)&&sd===1)put(i,wh,0.10);else{const t=tagK[s*2+sd];if(t&&tc[t])put(i,tc[t],0.085);}}
+  G.foc=0;const fl=focLabs(av);if(fl){fv=1;G.foc=1;const nd=node(av.ont||'A',V3.pick),rc=hexA(nd&&nd.c?nd.c:'#ffd25a'),br=rc.map(x=>Math.min(255,Math.round(x*0.6+102)));
+    for(let i=0;i<v.length;i++){const li=v[i];if(!li||!fl[li])continue;const l=Math.floor(i/DA),d=Math.floor(i/A)%D,x=i%A;
+      const sf=x===0||x===A-1||d===0||d===D-1||l===0||l===L-1||!fl[v[i-1]]||!fl[v[i+1]]||!fl[v[i-A]]||!fl[v[i+A]]||!fl[v[i-DA]]||!fl[v[i+DA]];
+      if(sf)put(i,br,0.42);else if((x+d+l)%2===0)put(i,rc,0.07);}fv=0;}
   const g=G.g;g.bindBuffer(g.ARRAY_BUFFER,G.pb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(pos),g.STATIC_DRAW);
-  g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(col),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(qq),g.STATIC_DRAW);G.n=pos.length/3;
+  g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(col),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(qq),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.fb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(ff),g.STATIC_DRAW);G.n=pos.length/3;
   let e=0;for(let k=0;k<pos.length;k++)e=Math.max(e,Math.abs(pos[k]));G.ext=e;}
 function glDraw(W,H,dpr,sc,R){const G=V3.gl,g=G.g,c=G.c;if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=W*dpr;c.height=H*dpr;}c.style.width=W+'px';c.style.height=H+'px';
   g.viewport(0,0,c.width,c.height);g.clearColor(11/255,13/255,18/255,1);g.clear(g.COLOR_BUFFER_BIT);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
   g.useProgram(G.pr);g.bindBuffer(g.ARRAY_BUFFER,G.pb);g.enableVertexAttribArray(G.loc.p);g.vertexAttribPointer(G.loc.p,3,g.FLOAT,false,0,0);
   g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.enableVertexAttribArray(G.loc.c);g.vertexAttribPointer(G.loc.c,4,g.UNSIGNED_BYTE,true,0,0);
   g.bindBuffer(g.ARRAY_BUFFER,G.qb);g.enableVertexAttribArray(G.loc.q);g.vertexAttribPointer(G.loc.q,1,g.FLOAT,false,0,0);
+  if(G.loc.f>=0){g.bindBuffer(g.ARRAY_BUFFER,G.fb);g.enableVertexAttribArray(G.loc.f);g.vertexAttribPointer(G.loc.f,1,g.FLOAT,false,0,0);}g.uniform1f(G.loc.Fm,G.foc?1:0);
   {const av=AN.vol[V3.age],O=new Float32Array(NPART*3),Hd=new Float32Array(NPART);for(let k=0;k<NPART;k++){Hd[k]=partKeyOn(k)?1:0;if(av&&av.off){O[k*3]=av.off[k][0];O[k*3+1]=av.off[k][1];O[k*3+2]=av.off[k][2];}}g.uniform3fv(G.loc.O,O);g.uniform1fv(G.loc.Hd,Hd);g.uniform1f(G.loc.K,exK()*EXA);}
   g.uniform4f(G.loc.R,...R);g.uniform2f(G.loc.S,2*sc/W,2*sc/H);g.uniform1f(G.loc.ps,Math.max(1.5,0.05*sc*dpr*2.0));const e=G.ext||7;g.uniform2f(G.loc.Z,-e,e);
   g.drawArrays(g.POINTS,0,G.n);}
@@ -1580,7 +1624,7 @@ function v3drawCellsGL(){const cv=$('v3'),q=V3.pts,C=q.cellsGL,av=AN.vol[V3.age]
   if(G.key!==bk){const [L,D,A]=av.dims,DA=D*A,sp=0.05,v=av.v,pos=[],col=[],qq=[];const cache={};
     const colOf=li=>{if(li in cache)return cache[li];const lab=av.labs[li];let r=null;if(C.Dd&&C.Dd.has(lab))r=[[255,255,255],0.07];else{const d=C.dens(lab);const t=d>0?Math.max(0,Math.min(1,(C.lg(d)-C.lmn)/((C.lmx-C.lmn)||1))):-1;if(t>=1-V3.top/100)r=[v3ramp(t),0.022+0.04*t];else r=[[154,163,181],0.018];}return cache[li]=r;};
     const xp=v3xparts(),src=xp?[...av.sb,...av.pbd]:av.sb;for(const i of src){const c=colOf(v[i]);if(!c)continue;if(V3.clip&&Math.floor(i/DA)<L/2)continue;const l=Math.floor(i/DA),d=Math.floor(i/A)%D,x=i%A;pos.push((x-A/2)*sp,-(d-D/2)*sp,(l-L/2)*sp);col.push(c[0][0],c[0][1],c[0][2],Math.round(255*c[1]));qq.push(av.prt[v[i]*2+(l>=L/2?1:0)]);}
-    const g=G.g;g.bindBuffer(g.ARRAY_BUFFER,G.pb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(pos),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(col),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(qq),g.STATIC_DRAW);G.n=pos.length/3;
+    const g=G.g;g.bindBuffer(g.ARRAY_BUFFER,G.pb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(pos),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(col),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(qq),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.fb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(pos.length/3),g.STATIC_DRAW);G.foc=0;G.n=pos.length/3;
     let e=0;for(let k=0;k<pos.length;k++)e=Math.max(e,Math.abs(pos[k]));G.ext=e;G.key=bk;G.vk=null;}
   const cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),cp=Math.cos(V3.pitch),spp=Math.sin(V3.pitch),sc=Math.min(W,H)*0.42/(G.ext||7)*V3.zoom/(1+1.1*exK()),vk=[W,H,dpr,V3.yaw,V3.pitch,V3.zoom,bk,V3.ex,[...(V3.pHide||[])].join()].join('|');
   if(G.vk!==vk){glDraw(W,H,dpr,sc,[cy,sy,cp,spp]);G.vk=vk;}
@@ -1625,14 +1669,15 @@ function v3wireDraw(g,proj,W,H){const w=V3.pts.wire;if(!w||!w.me)return;const no
   LK.forEach(l=>{if(l.dim&&V3.pDim)return;const cc=l.col?hex(l.col):COL[l.kind];const fd=V3.pick&&l.id!==V3.pick;g.globalAlpha=fd?0.18:l.dim?0.4:1;g.strokeStyle='rgba(11,13,18,.55)';g.lineWidth=3+3.2*Math.sqrt(l.r);g.beginPath();l.pts.forEach((p3,s)=>{const q=proj(...p3);s?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.stroke();g.strokeStyle=`rgba(${cc},${0.35+0.4*l.r})`;g.lineWidth=0.8+3.2*Math.sqrt(l.r);g.beginPath();l.pts.forEach((p3,s)=>{const q=proj(...p3);s?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.stroke();
     if(!flow){const q1=proj(...plAt(l,0.93)),q2=proj(...plAt(l,1)),ang=Math.atan2(q2[1]-q1[1],q2[0]-q1[0]),hs=5+4*Math.sqrt(l.r);g.fillStyle=`rgb(${cc})`;g.beginPath();g.moveTo(q2[0],q2[1]);g.lineTo(q2[0]-hs*Math.cos(ang-0.45),q2[1]-hs*Math.sin(ang-0.45));g.lineTo(q2[0]-hs*Math.cos(ang+0.45),q2[1]-hs*Math.sin(ang+0.45));g.fill();}
     else{const len=l.plen||1,k=Math.max(1,Math.round(len*(0.6+2.4*Math.sqrt(l.r))));g.fillStyle=`rgb(${cc})`;for(let j=0;j<k;j++){const t=((now/1000)*SPEED/len+j/k+(l.r*0.37))%1,q=proj(...plAt(l,t)),rr=1.4+2.4*Math.sqrt(l.r);g.beginPath();g.arc(q[0],q[1],rr,0,6.283);g.fill();}}});
-  g.globalAlpha=1;const lab=[];w.nodes.forEach(nd=>{if(V3.pDim&&!exOn(nd.p))return;const q=proj(...E(nd.p)),cc=nd.col?hex(nd.col):COL[nd.kind];g.lineWidth=1.6;g.strokeStyle=`rgb(${cc})`;g.fillStyle=nd.done===false?'#0b0d12':`rgb(${cc})`;g.beginPath();if(nd.kind==='in'){g.moveTo(q[0],q[1]-5.5);g.lineTo(q[0]+5.5,q[1]);g.lineTo(q[0],q[1]+5.5);g.lineTo(q[0]-5.5,q[1]);g.closePath();}else g.arc(q[0],q[1],4.5,0,6.283);g.fill();g.stroke();V3.wsc.push([q[0],q[1],nd.id]);lab.push([q,nd]);});
+  g.globalAlpha=1;const lab=[];w.nodes.forEach(nd=>{if(V3.pDim&&!exOn(nd.p))return;g.globalAlpha=V3.pick!=null&&nd.id!==V3.pick?0.28:1;const q=proj(...E(nd.p)),cc=nd.col?hex(nd.col):COL[nd.kind];g.lineWidth=1.6;g.strokeStyle=`rgb(${cc})`;g.fillStyle=nd.done===false?'#0b0d12':`rgb(${cc})`;g.beginPath();if(nd.kind==='in'){g.moveTo(q[0],q[1]-5.5);g.lineTo(q[0]+5.5,q[1]);g.lineTo(q[0],q[1]+5.5);g.lineTo(q[0]-5.5,q[1]);g.closePath();}else g.arc(q[0],q[1],4.5,0,6.283);g.fill();g.stroke();V3.wsc.push([q[0],q[1],nd.id]);lab.push([q,nd]);});g.globalAlpha=1;
   const m=proj(...E(w.me));g.fillStyle='#fff';g.strokeStyle='#0b0d12';g.lineWidth=2;g.beginPath();g.arc(m[0],m[1],6,0,6.283);g.fill();g.stroke();
   g.font='12px Instrument Sans,sans-serif';const used=[];V3.wlab=[];const put=(x,y,t,c,id)=>{if(used.some(u=>Math.abs(u[0]-x)<38&&Math.abs(u[1]-y)<12))return;used.push([x,y,g.measureText(t).width]);if(id!=null)V3.wlab.push([x,y-11,g.measureText(t).width,14,id]);g.lineWidth=3;g.strokeStyle='#0b0d12';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y);};
-  put(m[0]+9,m[1]-8,w.name,'#fff');lab.sort((a,b)=>b[1].w-a[1].w).slice(0,32).forEach(([q,nd])=>put(q[0]+7,q[1]-6,wName(nd.id)+(nd.sd===0?'′':''),nd.col||(nd.kind==='out'?'#ff9cbc':'#b9c8ff'),nd.id));
+  put(m[0]+9,m[1]-8,w.name,'#fff');lab.sort((a,b)=>(b[1].id===V3.pick)-(a[1].id===V3.pick)||b[1].w-a[1].w).slice(0,32).forEach(([q,nd])=>(g.globalAlpha=V3.pick!=null&&nd.id!==V3.pick?0.35:1,put(q[0]+7,q[1]-6,wName(nd.id)+(nd.sd===0?'′':''),nd.col||(nd.kind==='out'?'#ff9cbc':'#b9c8ff'),nd.id)));g.globalAlpha=1;
   if(V3.pick)lab.filter(([q,nd])=>nd.id===V3.pick).forEach(([q])=>{g.lineWidth=2;g.strokeStyle='#ffd25a';g.beginPath();g.arc(q[0],q[1],10,0,6.283);g.stroke();});
   // division names last, dropped where a partner label already sits
   g.font='600 11.5px Instrument Sans,sans-serif';g.textAlign='center';(V3.divLab||[]).forEach(d=>{const [rx,ry,rw,rh]=d.r;if(used.some(u=>u[0]<rx+rw&&rx<u[0]+u[2]&&u[1]-11<ry+rh&&ry<u[1]+3))return;if(Math.hypot(m[0]-d.x,m[1]-d.y)<24)return;g.lineWidth=3;g.strokeStyle='rgba(11,13,18,.9)';g.strokeText(d.t,d.x,d.y);g.fillStyle=d.c;g.fillText(d.t,d.x,d.y);});g.textAlign='start';
-  g.font='12px Instrument Sans,sans-serif';g.fillStyle='#c9cfdb';g.fillText('′ = opposite side',12,18);}
+  try{slPlaneIn3D(g,proj);}catch(e){}
+  g.font='12px Instrument Sans,sans-serif';g.fillStyle='#c9cfdb';g.fillText('′ = opposite side',12,18);try{slInit();slDraw();}catch(e){console.warn(e)}}
 
 
 
@@ -1777,14 +1822,74 @@ const PK={'IO>CB':'Climbing fibres: each Purkinje cell receives one; olive spike
 function ancA(id){const out=[];let k=+id,g=0;while(k&&g++<20){const n=node('A',k);if(!n)break;out.push(n.a);k=n.p;}return out;}
 function pkLook(src,tgt){const A=ancA(src),B=ancA(tgt);for(const a of A)for(const b of B){const t=PK[a+'>'+b];if(t)return {t,a,b};}return null;}
 function rfnLook(id){for(const a of ancA(id))if(RFN[a])return {t:RFN[a],a};return null;}
-function v3pickClose(){V3.pick=null;const b=$('v3pick');if(b){b.hidden=true;b.innerHTML='';}V3.bgKey=null;v3draw();}
+
+// ---- split view: a 2D slice through the same anatomy volume, below the 3D brain ----
+V3.sl={on:matchMedia('(min-width:600px)').matches,pl:'cor',pos:0.5,h:330,fol:true,key:null};
+function slAv(){return AN.vol[V3.age]||null;}
+function slDims(av,pl){const [L,D,A]=av.dims;return pl==='cor'?{n:A,w:L,h:D}:pl==='sag'?{n:L,w:A,h:D}:{n:D,w:A,h:L};}
+function slIdx(av,pl,k,u,r){const [L,D,A]=av.dims;// u: column, r: row in the slice image
+  if(pl==='cor')return u*D*A+r*A+k;if(pl==='sag')return k*D*A+r*A+u;return r*D*A+k*A+u;}
+function slCenter(av){const ck=[V3.age,V3.pick,V3.pts&&V3.pts.wkey].join('|');if(V3.sl.cK===ck)return V3.sl.cV;V3.sl.cK=ck;return V3.sl.cV=slCenter0(av);}
+function slCenter0(av){const fl=focLabs(av),[L,D,A]=av.dims,v=av.v;let sx=0,sd=0,sl=0,n=0;
+  if(fl){for(let i=0;i<v.length;i++)if(fl[v[i]]){sx+=i%A;sd+=Math.floor(i/A)%D;sl+=Math.floor(i/(D*A));n++;}}
+  if(!n){const w=V3.pts&&V3.pts.wire;if(w&&w.me){const sp=0.05;return {x:w.me[0]/sp+A/2,d:D/2-w.me[1]/sp,l:w.me[2]/sp+L/2};}return null;}
+  return {x:sx/n,d:sd/n,l:sl/n};}
+function slDraw(){const box=$('v3sl');if(!box)return;const av=slAv();const show=V3.sl.on&&!!av&&(V3.mode==='wire'||V3.mode==='cells'||V3.mode==='anat');box.hidden=!show;if(!show)return;
+  const cv=$('v3s'),W=cv.clientWidth,H=V3.sl.h,dpr=devicePixelRatio||1,pl=V3.sl.pl,dm=slDims(av,pl);
+  if(V3.sl.fol){const c=slCenter(av);if(c){const k=pl==='cor'?c.x:pl==='sag'?c.l:c.d;V3.sl.pos=Math.max(0,Math.min(1,k/(dm.n-1)));$('v3sPos').value=Math.round(V3.sl.pos*100);}}
+  const k=Math.round(V3.sl.pos*(dm.n-1)),key=[V3.age,pl,k,W,H,dpr,V3.pick,sel[0],V3.pts&&V3.pts.wkey,V3.sl.hov].join('|');V3.sl.k=k;if(V3.sl.key===key)return;V3.sl.key=key;
+  cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0b0d12';g.fillRect(0,0,W,H);
+  const im=new ImageData(dm.w,dm.h),o=im.data,fl=focLabs(av),v=av.v,me=av.ont==='D'?-1:V3.pts&&V3.pts.wire&&V3.pts.wire.A?(V3.pts.wire.A.via||sel[0]):sel[0];
+  const dc=divTab(av).map(d=>hexA(d[2])),ft=hexA(FTC),fc=V3.pick!=null?hexA((node(av.ont,V3.pick)||{c:'#ffd25a'}).c):null;
+  const meSet=V3.sl.meSet&&V3.sl.meFor===me+'|'+V3.age?V3.sl.meSet:(()=>{const m=new Uint8Array(av.labs.length);for(let i=1;i<av.labs.length;i++){let q=+av.labs[i],h=0;while(q&&h<40){if(q===me){m[i]=1;break;}const nd=node(av.ont,q);q=nd?nd.p:0;h++;}}V3.sl.meFor=me+'|'+V3.age;return V3.sl.meSet=m;})();
+  const L_=(u,r)=>(u<0||r<0||u>=dm.w||r>=dm.h)?0:v[slIdx(av,pl,k,u,r)];
+  for(let r=0;r<dm.h;r++)for(let u=0;u<dm.w;u++){const li=L_(u,r);if(!li)continue;const q=(r*dm.w+u)*4,dv=av.divL[li];
+    let c=dv<12?dc[dv]:ftLab(av,li)?ft:[120,126,140],a=0.8;const edge=L_(u-1,r)!==li||L_(u+1,r)!==li||L_(u,r-1)!==li||L_(u,r+1)!==li;
+    if(fl){if(fl[li]){c=fc.map(x=>Math.min(255,Math.round(x*0.7+90)));a=1;}else a=0.32;}
+    if(edge){c=c.map(x=>x*0.55);a=Math.min(1,a+0.15);}
+    if(meSet[li]){const e2=!meSet[L_(u-1,r)]||!meSet[L_(u+1,r)]||!meSet[L_(u,r-1)]||!meSet[L_(u,r+1)];if(e2){c=[255,255,255];a=1;}}
+    if(fl&&fl[li]&&(!fl[L_(u-1,r)]||!fl[L_(u+1,r)]||!fl[L_(u,r-1)]||!fl[L_(u,r+1)])){c=[255,210,90];a=1;}
+    if(V3.sl.hov&&li===V3.sl.hov&&!edge){c=c.map(x=>Math.min(255,x+50));}
+    o[q]=c[0];o[q+1]=c[1];o[q+2]=c[2];o[q+3]=Math.round(255*a);}
+  const t=document.createElement('canvas');t.width=dm.w;t.height=dm.h;t.getContext('2d').putImageData(im,0,0);
+  const sc=Math.min((W-20)/dm.w,(H-28)/dm.h),ox=(W-dm.w*sc)/2,oy=(H-dm.h*sc)/2+4;g.imageSmoothingEnabled=false;g.drawImage(t,ox,oy,dm.w*sc,dm.h*sc);V3.sl.geo={ox,oy,sc,dm};
+  g.font='12px Instrument Sans,sans-serif';g.fillStyle='#9aa3b5';const mm=((k-(dm.n-1)/2)*0.05).toFixed(2);
+  g.fillText(`${{cor:'Coronal',sag:'Sagittal',hor:'Horizontal'}[pl]} slice · ${V3.age} · ${mm} mm from centre${me>0?' · white outline = '+wName(me):''}${V3.pick!=null?' · gold = '+lbA(av.ont,V3.pick):''}`,10,H-8);
+  const sb=1/0.05*sc;g.fillStyle='#c9cfdb';g.fillRect(W-14-sb,H-14,sb,2);g.fillText('1 mm',W-14-sb,H-20);}
+function ftLab(av,li){return av.prt[li*2]===24||av.prt[li*2]===25;}
+function slPlaneIn3D(g,proj){const av=slAv();if(!V3.sl.on||!av||$('v3sl').hidden)return;const [L,D,A]=av.dims,sp=0.05,k=V3.sl.k??0,pl=V3.sl.pl;
+  const X=i=>(i-A/2)*sp,Y=i=>-(i-D/2)*sp,Z=i=>(i-L/2)*sp;let c;
+  if(pl==='cor')c=[[X(k),Y(0),Z(0)],[X(k),Y(D),Z(0)],[X(k),Y(D),Z(L)],[X(k),Y(0),Z(L)]];else if(pl==='sag')c=[[X(0),Y(0),Z(k)],[X(A),Y(0),Z(k)],[X(A),Y(D),Z(k)],[X(0),Y(D),Z(k)]];else c=[[X(0),Y(k),Z(0)],[X(A),Y(k),Z(0)],[X(A),Y(k),Z(L)],[X(0),Y(k),Z(L)]];
+  const q=c.map(p=>proj(...p));g.save();g.fillStyle='rgba(255,210,90,0.06)';g.strokeStyle='rgba(255,210,90,0.55)';g.lineWidth=1.2;g.setLineDash([5,4]);g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();g.stroke();g.restore();}
+function slHit(e){const av=slAv(),G=V3.sl.geo;if(!av||!G)return 0;const b=$('v3s').getBoundingClientRect(),u=Math.floor((e.clientX-b.left-G.ox)/G.sc),r=Math.floor((e.clientY-b.top-G.oy)/G.sc);if(u<0||r<0||u>=G.dm.w||r>=G.dm.h)return 0;return av.v[slIdx(av,V3.sl.pl,V3.sl.k,u,r)];}
+function slInit(){const cv=$('v3s');if(!cv||cv._init)return;cv._init=1;
+  $('v3slB').onclick=()=>{V3.sl.on=!V3.sl.on;$('v3slB').setAttribute('aria-pressed',V3.sl.on);V3.sl.key=null;slDraw();V3.bgKey=null;v3draw();};$('v3slB').setAttribute('aria-pressed',V3.sl.on);
+  $('v3sP').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;V3.sl.pl=b.dataset.sp;$('v3sP').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));V3.sl.key=null;slDraw();V3.bgKey=null;v3draw();});
+  $('v3sPos').oninput=e=>{V3.sl.fol=false;$('v3sFol').checked=false;V3.sl.pos=e.target.value/100;slDraw();V3.bgKey=null;v3draw();};
+  $('v3sFol').onchange=e=>{V3.sl.fol=e.target.checked;V3.sl.key=null;slDraw();V3.bgKey=null;v3draw();};
+  cv.addEventListener('mousemove',e=>{const li=slHit(e),av=slAv();const id=li&&av?+av.labs[li]:0;if(V3.sl.hov!==li){V3.sl.hov=li;slDraw();}$('v3sHov').textContent=id?`${lbN(av.ont,id)} (${lbA(av.ont,id)})`:'';cv.style.cursor=id?'pointer':'crosshair';});
+  cv.addEventListener('mouseleave',()=>{V3.sl.hov=0;$('v3sHov').textContent='';slDraw();});
+  cv.addEventListener('click',e=>{const li=slHit(e),av=slAv();if(!li||!av)return;const w=V3.pts&&V3.pts.wire;let id=+av.labs[li],hit=null;
+    if(w){const ids=new Set(w.nodes.map(n=>n.id));let q=id,h=0;while(q&&h<40){if(ids.has(q)){hit=q;break;}const nd=node('A',q);q=nd?nd.p:0;h++;}}
+    if(hit!=null)v3pickShow(hit);else anFocus(id,av);});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-mkchosen]');if(b){v3pickClose();setSel([+b.dataset.mkchosen]);}});
+  const grip=$('v3grip');let gd=null;grip.addEventListener('pointerdown',e=>{gd={y:e.clientY,h:V3.sl.h};grip.setPointerCapture(e.pointerId);});
+  grip.addEventListener('pointermove',e=>{if(!gd)return;V3.sl.h=Math.max(140,Math.min(620,gd.h+(gd.y-e.clientY)*-1));V3.sl.key=null;slDraw();});grip.addEventListener('pointerup',()=>gd=null);
+  grip.addEventListener('keydown',e=>{const d={ArrowUp:-30,ArrowDown:30}[e.key];if(!d)return;V3.sl.h=Math.max(140,Math.min(620,V3.sl.h+d));V3.sl.key=null;slDraw();e.preventDefault();});
+  addEventListener('resize',()=>{V3.sl.key=null;slDraw();});}
+function anFocus(id,av){V3.pick=id;V3.sl.key=null;V3.bgKey=null;const o=av.ont,w=V3.pts&&V3.pts.wire,fl=focLabs(av);let n=0;if(fl)for(let i=0;i<av.v.length;i++)if(fl[av.v[i]])n++;
+  const path=[];let k=id,h=0;while(k&&h<12){const nd=node(o,k);if(!nd)break;path.unshift(nd.a);k=nd.p;h++;}
+  const bx=$('v3pick');bx.hidden=false;bx.innerHTML=`<button type="button" class="x" aria-label="Close" data-pclose>×</button><h4>${esc(lbN(o,id))} <small>(${esc(lbA(o,id))})</small></h4><p class="fhint">Shown in focus${w?`; it is not among the partners drawn for ${esc(wName(w.A?(w.A.via||sel[0]):sel[0]))}`:''}. Press Esc, double-click the brain or × to show everything again.</p>`+
+   `<p>${n?`${(n*1.25e-4).toFixed(n*1.25e-4<1?3:2)} mm³ in this ${esc(V3.age)} brain (${esc(av.src||'')}, both sides${av.src&&av.src.startsWith('LSFM')?'; cleared tissue, ~30% smaller than fixed brains':''}).`:''} <small>${esc(path.join(' › '))}</small></p>`+
+   (o==='A'?`<p><button type="button" class="nm" data-mkchosen="${id}">Make ${esc(lbA(o,id))} the chosen region</button></p>`:`<p class="note">Developmental (prosomeric) label from DevCCF. Adult regions grow out of these compartments.</p>`);v3draw();slDraw();}
+function v3pickClose(){V3.pick=null;if(V3.sl)V3.sl.key=null;const b=$('v3pick');if(b){b.hidden=true;b.innerHTML='';}V3.bgKey=null;v3draw();}
 function v3pickShow(id){const w=V3.pts&&V3.pts.wire;if(!w)return;V3.pick=id;const A=w.A,me=A.via||sel[0],box=$('v3pick');const f=(x)=>x<0.01?x.toPrecision(1):x<1?x.toPrecision(2):x.toFixed(1);
   const io=A.inp.find(p=>p.id===id),oo=A.out.find(p=>p.id===id),rk=(arr,p)=>p?[...arr].sort((a,b)=>(b.i+b.c)-(a.i+a.c)).findIndex(q=>q.id===id)+1:0;
   const dl=(p,arr,dir)=>p?`<li><b>${dir}</b>: strength ${f(p.i+p.c)} <small>(same side ${f(p.i)} · opposite ${f(p.c)}, normalized projection volume)</small>, ${(n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'))(rk(arr,p))} strongest of ${arr.length}</li>`:'';
   const src=io?id:me,tx=txOf(io?id:(oo&&oo.src)||me),tA=wT90(id),tB=wT90(me),cmp=wCmp(tA,tB);
   const kOut=pkLook(me,id),kIn=pkLook(id,me),fn=rfnLook(id),fnMe=rfnLook(me);
   const q=encodeURIComponent(`("${wFull(me)}"[tiab] OR "${wName(me)}"[tiab]) AND ("${wFull(id)}"[tiab]) AND (mouse OR rat) AND (projection OR pathway OR connection)`);
-  box.innerHTML=`<button type="button" class="x" aria-label="Close" data-pclose>×</button><h4>${esc(wFull(id))} <small>(${esc(wName(id))})</small></h4>`+
+  box.innerHTML=`<button type="button" class="x" aria-label="Close" data-pclose>×</button><h4>${esc(wFull(id))} <small>(${esc(wName(id))})</small></h4><p class="fhint">Shown in focus: the rest of the brain and other connections are faded. Press Esc, double-click the brain or × to show everything again.</p>`+
    (fn?`<p class="fn">${esc(fn.t)}${fn.a!==wName(id)?` <small>(about ${esc(fn.a)}, the larger structure it belongs to)</small>`:''}</p>`:'<p class="fn"><small>No short description stored for this structure.</small></p>')+
    '<div class="cols"><div>'+`<h5>Connection with ${esc(wName(me))} in this dataset <small>(Allen adult tracing)</small></h5><ul>${dl(oo,A.out,`${wName(me)} → ${wName(id)}`)}${dl(io,A.inp,`${wName(id)} → ${wName(me)}`)}`+
    `<li>Transmitter (proxy from marker genes): ${esc(wName(id))} ${esc(TXC[txKey(txOf(id))][0])}${oo?`; ${esc(wName(me))} ${esc(TXC[txKey(txOf((oo&&oo.src)||me))][0])}`:''}</li>`+
@@ -1797,9 +1902,9 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-pclose]'))v3pic
 // ---- exploded view: parts panel ----
 function v3xparts(){return exK()>0||!!(V3.pHide&&V3.pHide.size);}
 const PALL=()=>[...DIVS.map((_,i)=>'d'+i),'ft','o'];
-function v3partsUI(){const box=$('v3parts');if(!box)return;const m=V3.mode,ok=m==='wire'||m==='cells';$('v3xL').hidden=!ok;box.hidden=!ok;if(!ok)return;V3.pHide=V3.pHide||new Set();
+function v3partsUI(){const box=$('v3parts');if(!box)return;const m=V3.mode,ok=m==='wire'||m==='cells'||m==='anat';$('v3xL').hidden=!ok;box.hidden=!ok;if(!ok)return;V3.pHide=V3.pHide||new Set();
   const chip=(k,t,c)=>`<button type="button" class="pchip" data-pk="${k}" aria-pressed="${!V3.pHide.has(k)}" title="Click to remove or restore. Alt-click (or double-click) keeps only this part."><i style="background:${c}"></i>${t}</button>`;
-  box.innerHTML=`<span class="plab">Parts</span>`+DIVS.map((d,i)=>chip('d'+i,d[1],d[2])).join('')+chip('ft','Fibre tracts (white matter)',FTC)+chip('o','Ventricles and other','#9aa3b5')+
+  const DV_=m==='anat'&&V3.age&&V3.age[0]==='E'?EDIVS:DIVS;box.innerHTML=`<span class="plab">Parts</span>`+DV_.map((d,i)=>chip('d'+i,d[1],d[2])).join('')+chip('ft',DV_===EDIVS?'Landmark tracts':'Fibre tracts (white matter)',FTC)+chip('o','Ventricles and other','#9aa3b5')+
     `<span class="pact"><button type="button" data-pa="all">Show all</button>${m==='wire'?'<button type="button" data-pa="mine" title="Keep only the parts that hold the selected region or one of its partners shown here">Only parts with connections</button><label title="Also hide connections that start or end in a hidden part"><input type="checkbox" id="v3pDim"'+(V3.pDim?' checked':'')+'> Hide their connections</label>':''}</span><small class="phint">Click a part to remove or restore it; double-click keeps only that part. Use <b>Exploded view</b> to pull the parts apart. Fibre tracts show where the annotated white-matter bundles sit, not which axons run in them.</small>`;}
 function pSet(k,only){V3.pHide=V3.pHide||new Set();if(only)V3.pHide=new Set(PALL().filter(x=>x!==k));else if(V3.pHide.has(k))V3.pHide.delete(k);else V3.pHide.add(k);}
 function pRedraw(){document.querySelectorAll('#v3parts [data-pk]').forEach(b=>b.setAttribute('aria-pressed',String(!V3.pHide.has(b.dataset.pk))));if(V3.gl)V3.gl.key=null;V3.bgKey=null;v3draw();if(typeof writeHashSoon==='function')writeHashSoon();}
@@ -1824,6 +1929,12 @@ function v3pts(dims,idx,sp,flip){const [L,D,A]=dims,n=idx.length,P=new Float32Ar
   P[k*3]=((flip.a?A-1-a:a)-A/2)*sp;P[k*3+1]=-((flip.d?D-1-d:d)-D/2)*sp;P[k*3+2]=(l-L/2)*sp;}return P;}
 async function v3build(){if(!V3.shell)return;if(typeof writeHashSoon==='function')writeHashSoon();const m=V3.mode;try{v3partsUI();}catch(e){}$('v3gL').hidden=m!=='gene';$('v3g2L').hidden=m!=='gene';$('v3selL').hidden=m!=='cells';$('v3cL').hidden=m!=='cells';$('v3clip').parentElement.hidden=!(m==='wire'||m==='cells');$('v3cSL').hidden=m!=='cells';$('v3wL').hidden=m!=='wire';$('v3t').parentElement.hidden=m==='wire';let info='';
   if(V3.gl)V3.gl.c.style.display='none';
+  if(m==='anat'){AN.idx=AN.idx||await v3json('g3/anat/index.json');v3ages(Object.keys(AN.idx.ages));try{v3partsUI();}catch(e){}$('v3t').parentElement.hidden=true;$('v3clip').parentElement.hidden=false;
+    if(!glInit()){$('v3info').textContent='This view needs WebGL, which this browser has turned off.';return;}const ag=V3.age;$('v3info').textContent='Loading the '+ag+' brain…';const av=await anLoad(ag);if(V3.mode!=='anat'||V3.age!==ag)return;
+    if(!av){$('v3info').textContent='The 3D brain could not be loaded in this browser.';return;}
+    V3.pts={anatOnly:true,P:new Float32Array(0),val:[],wkey:(V3.wk=(V3.wk||0)+1)};const emb=av.ont==='D',nv=av.v.reduce((s_,x)=>s_+(x?1:0),0);
+    $('v3info').innerHTML=`${esc(ag)} brain (${esc(av.src==='LSFM_P0'||av.src==='LSFM_P2'?'Dev-LSFM, light-sheet, cleared; about 30% smaller than fixed brains':av.src&&av.src.startsWith('DevCCF')?'DevCCF, light-sheet with MRI-guided shape':'epDevAtlas, serial two-photon')}), ${(nv*1.25e-4).toFixed(1)} mm³ labelled, 50 µm grid. `+(emb?'Coloured by prosomeric compartment (developmental labels): the forebrain, midbrain and hindbrain segments that adult regions grow out of. ':'Coloured by adult division (Allen CCFv3 labels). ')+'Click a part name to bring it into focus, or click a region in the slice below.';
+    $('v3leg').innerHTML='';v3draw();return;}
   if(m==='wire'){info=await v3wire();$('v3info').textContent=info;const ww=V3.pts&&V3.pts.wire;$('v3leg').innerHTML=!ww?'':ww.cre?txChips(' neurons')+'<div class="v3two"><span>◆ input · ● output</span></div><p class="note keep" style="margin-top:6px">Colour = transmitter class of the Cre-labelled neurons (driver line). These are the labelled cells\' own projections. Classes never injected in a structure are missing.</p>':ww.txm?txChips('')+'<div class="v3two"><span>◆ input · ● output</span></div><p class="note keep" style="margin-top:6px">Colour = transmitters made by the <b>source</b> structure\'s neurons (adult ISH markers). A proxy: it does not show which of the source\'s neurons project, so a mixed structure stays mixed.</p>':'<div class="v3two"><span><i style="background:#6C8CFF"></i>◆ input</span><span><i style="background:#F05D8C"></i>● output</span><span><i style="background:#fff;border:1px solid var(--line)"></i>selected region</span></div>';v3draw();if(!V3.wl)v3wloop();return;}
   if(m==='gene'){const G=V3.genes[V3.gene]||(V3.genes[V3.gene]=await v3json(`g3/${V3.gene}.json`));const G2=V3.gene2&&V3.gene2!==V3.gene?(V3.genes[V3.gene2]||(V3.genes[V3.gene2]=await v3json(`g3/${V3.gene2}.json`))):null;
     v3ages(V3.shell.ages.filter(a=>G.ages[a]&&(!G2||G2.ages[a])));
@@ -1859,7 +1970,7 @@ function txChips(suf){const K=Object.keys(TXC).filter(k=>V3.wKeys.includes(k)),H
   return '<div class="txch" role="group" aria-label="Show or hide transmitter classes">'+K.map(k=>`<span class="txc${H.has(k)?' off':''}"><button data-txk="${k}" aria-pressed="${!H.has(k)}" title="Show or hide ${esc(TXC[k][0])}"><i style="background:${TXC[k][1]}"></i>${esc(TXC[k][0])}${suf} <small>${V3.wCnt[k]||0}</small></button><button class="only" data-txo="${k}" title="Show only ${esc(TXC[k][0])}">only</button></span>`).join('')+(H.size?'<button class="txall" data-txall>show all</button>':'')+'</div><p class="note keep" style="margin:4px 0 0">Click a class to hide it; “only” keeps that class plus any mixed class that includes it (“only Glutamate” keeps Glutamate + GABA too). Partners are ranked after filtering, so hiding classes fills the list with the strongest remaining ones. The number is how many candidate partners belong to each class.</p>';}
 function v3legend(){const q=V3.pts;if(!q)return;if(q.two){$('v3leg').innerHTML=`<div class="v3two"><span><i style="background:#ec4899"></i>${esc(q.two[0])} only</span><span><i style="background:#2dd4bf"></i>${esc(q.two[1])} only</span><span><i style="background:#fff;border:1px solid var(--line)"></i>both</span></div>`;return;}const st=Array.from({length:6},(_,i)=>{const c=v3ramp(q.shellFrom?i/5:0.15+0.85*i/5);return `rgb(${c})`;}).join(',');
   $('v3leg').innerHTML=`<div class="v3bar" style="background:linear-gradient(90deg,${st})"></div><div class="v3lab"><span>${q.loT||(q.lo!=null?fmtV(q.lo):'low')}</span><span>${q.hi!=null||q.hiT?(q.hiT||fmtV(q.hi)):'high'}</span></div><div class="v3lab2">${esc(q.lab)}</div>`;}
-function v3draw(){const cv=$('v3');if(!cv||!V3.pts||!cv.clientWidth)return;if(V3.mode==='cells'&&V3.pts.cellsGL&&V3.gl&&AN.vol[V3.age])return v3drawCellsGL();if(V3.gl)V3.gl.c.style.display='none';if(V3.mode==='wire'&&V3.pts.anat)return v3drawW();const W=cv.clientWidth,H=Math.round(Math.min(560,W*(W<600?0.95:0.62))),dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
+function v3draw(){const cv=$('v3');if(!cv||!V3.pts||!cv.clientWidth)return;try{slInit();slDraw();}catch(e){}if(V3.mode==='anat'&&V3.pts.anatOnly)return v3drawA();if(V3.mode==='cells'&&V3.pts.cellsGL&&V3.gl&&AN.vol[V3.age])return v3drawCellsGL();if(V3.gl)V3.gl.c.style.display='none';if(V3.mode==='wire'&&V3.pts.anat)return v3drawW();const W=cv.clientWidth,H=Math.round(Math.min(560,W*(W<600?0.95:0.62))),dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0b0d12';g.fillRect(0,0,W,H);
   const q=V3.pts,cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),cp=Math.cos(V3.pitch),spp=Math.sin(V3.pitch);
   const P=q.P,n=P.length/3;let ext=0;for(let k=0;k<P.length;k++)ext=Math.max(ext,Math.abs(P[k]));if(q.shell)for(let k=0;k<q.shell.length;k++)ext=Math.max(ext,Math.abs(q.shell[k]));
@@ -3105,7 +3216,7 @@ async function dl(name,blob){if(/\.csv$/i.test(name)&&blob&&blob.text){try{const
   if(!DLC){dlMsg('Downloads are not available in this view; use Copy instead.');return;}
   try{await DLC.save({filename:name,data:blob});dlMsg('Saved '+name+'.');}catch(e){dlMsg(e&&e.code==='declined'?'Download cancelled.':e&&e.code==='rate_limited'?'A download is already waiting for your confirmation.':'Download not possible here ('+(e&&e.code||'error')+').');}}
 function wrapT(t,n){const w=t.split(' '),L=[''];for(const x of w){if((L[L.length-1]+' '+x).length>n)L.push(x);else L[L.length-1]=(L[L.length-1]+' '+x).trim();}return L;}
-const VIEWER_V='v53';function provLine(){try{writeHash();}catch(e){}const b=EST&&EST.meta&&EST.meta.build;return `Mouse brain development viewer ${VIEWER_V}, data build ${b?b.version+' ('+b.date+')':'?'}, exported ${new Date().toISOString().slice(0,10)}. View: ${location.href}`;}
+const VIEWER_V='v54';function provLine(){try{writeHash();}catch(e){}const b=EST&&EST.meta&&EST.meta.build;return `Mouse brain development viewer ${VIEWER_V}, data build ${b?b.version+' ('+b.date+')':'?'}, exported ${new Date().toISOString().slice(0,10)}. View: ${location.href}`;}
 function svgOut(svg,title,foot){foot=(foot?foot+' ':'')+provLine();const cs=getComputedStyle(document.documentElement),W=svg.clientWidth,bb=svg.getBBox(),H=Math.ceil(Math.max(svg.getBoundingClientRect().height,bb.y+bb.height))+4;let x=svg.outerHTML;for(const v of ['--ink','--line','--mute','--smute','--bg'])x=x.split(`var(${v})`).join(cs.getPropertyValue(v).trim()||'#000');
   const esx=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');const TL=wrapT(title,Math.floor(W/7.5)),FL=wrapT(foot,Math.floor(W/5.6)),top=14+16*TL.length,FH=8+13*FL.length;
   x=x.replace(/<svg[^>]*>/,`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+top+FH}" viewBox="0 ${-top} ${W} ${H+top+FH}" font-family="Inter,Arial,sans-serif" font-size="12"><rect x="0" y="${-top}" width="${W}" height="${H+top+FH}" fill="#fff"/><metadata>${esx(provLine())}</metadata>${TL.map((l,i)=>`<text x="4" y="${-top+16+16*i}" font-size="13" font-weight="600" fill="#14161a">${esx(l)}</text>`).join('')}${FL.map((l,i)=>`<text x="4" y="${H+14+13*i}" font-size="10" fill="#5b616c">${esx(l)}</text>`).join('')}`);return x;}
@@ -3516,7 +3627,7 @@ html body #setW td,html body #setW th{text-align:left}
 .v3pick{position:relative;margin:10px 0 0;padding:12px 16px 10px;border:1px solid var(--line);border-left:3px solid #ffd25a;border-radius:var(--r-m,10px);background:var(--card,var(--bg));max-width:820px}
 .v3pick h4{margin:0 0 4px;font-size:16px}.v3pick h5{margin:10px 0 4px;font-size:13px}.v3pick ul{margin:0;padding-left:18px}.v3pick li{margin:2px 0}.v3pick .fn{margin:0}.v3pick .acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0 0}
 .v3pick .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--mute)}
-html body .v3mod .v3pick{grid-column:1/-1;grid-row:2;max-width:none;margin:0;border:0;border-top:1px solid #20252f;border-left:3px solid #ffd25a;border-radius:0;background:#0f1218;color:#dfe3ec;padding:14px 18px 12px}
+html body .v3mod .v3pick{grid-column:1/-1;grid-row:3;max-width:none;margin:0;border:0;border-top:1px solid #20252f;border-left:3px solid #ffd25a;border-radius:0;background:#0f1218;color:#dfe3ec;padding:14px 18px 12px}
 html body .v3mod .v3pick h5{color:#c9cfdb}html body .v3mod .v3pick small{color:#9aa3b5}html body .v3mod .v3pick a{color:#b9a8ff}
 html body .v3mod .v3pick .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 28px}@media(max-width:760px){html body .v3mod .v3pick .cols{grid-template-columns:1fr}}
 @media(min-width:761px){html body .v3mod .v3side{max-height:560px;overflow:auto}}
