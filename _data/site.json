@@ -65,6 +65,11 @@
       "title": "Mouse brain development viewer",
       "url": "brain-development/",
       "text": "Follow any mouse brain region from E11.5 to adult: how big it is at each age and when it reaches adult size (with how sure that is), its adult wiring in 3D, when its cell types appear, and one gene in depth. Built from open atlases (DevCCF, epDevAtlas, DeMBA, Dev-LSFM, DevATLAS, Allen ISH and connectivity)."
+    },
+    {
+      "title": "Debates in the Dutch House of Representatives (in Dutch)",
+      "url": "debatten/",
+      "text": "Recent debates in the Tweede Kamer in plain Dutch: what was on the agenda, what each motion literally asks, how every party voted and what the cabinet promised. Built from the House's open data; summaries are fixed sentences filled in by code, quotes are verbatim, parties in fixed order. Refreshes live in your browser."
     }
   ],
   "cv": "assets/Staf_Bauer_CV.pdf",
