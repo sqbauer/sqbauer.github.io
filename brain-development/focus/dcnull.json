@@ -1,0 +1,1 @@
+{"regions": 631, "observed": 33, "single_mouse": {"mean": 63.2, "lo": 50, "hi": 76}, "averaged_4": {"mean": 18.5, "lo": 12, "hi": 26}, "note": "Null: one true curve per region (pooled estimate), atlas differences only noise. Single-mouse noise is an upper bound because atlases are averages of several brains."}

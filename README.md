@@ -113,6 +113,22 @@ npm run web -- ../sqbauer.github.io/panelwise
 - Listed under Tools on the home page (`tools` in `_data/site.json`). The page itself isn't checked by
   CI (validators, Lighthouse); the link check only confirms the folder exists.
 
+## Web app: `brain-development/`
+
+The mouse brain development viewer, served at <https://sqbauer.github.io/brain-development/>: follow
+any region from E11.5 to adult (growth and its robustness, adult wiring in 3D, cell types, genes). It
+is **built, not hand-written**: `index.html` and the JSON data are copied from the viewer's build
+folder (the pipeline scripts live with the project, not here). To update, replace the folder's
+contents with a new build and commit; don't edit the files here.
+
+- **Size:** about 66 MB in 394 files (3D brains in `g3/`, adult ISH shards in `a/` and `focus/adult/`).
+- **Privacy:** no data leave the browser. The only stored values are view settings in the URL.
+- **Data and licences:** every source, its licence and how to cite it are listed in the viewer under
+  Methods & checks → Sources. The files here are derived tables (volumes, expression summaries,
+  connectivity), not the original atlases.
+- Listed under Tools on the home page (`tools` in `_data/site.json`) and in `sitemap.xml`. Like
+  Panelwise, the page itself isn't checked by CI.
+
 ## How deploy works
 
 GitHub Pages serves the `main` branch root (Settings → Pages → Deploy from a branch). Every push to

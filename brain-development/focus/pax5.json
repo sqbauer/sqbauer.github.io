@@ -1,0 +1,934 @@
+{
+ "gene": "Pax5",
+ "lead": "Pax5 switches on at the midbrain–hindbrain boundary (isthmic organizer) around E9.5, after Pax2. Alone it is nearly dispensable there: Pax5-null mice keep a midbrain and a cerebellum, with a reduced inferior colliculus near the midline and altered anterior-cerebellar foliation. Its weight shows when Pax2 dosage is also lowered — then the whole posterior midbrain and cerebellum are lost — and in later roles: Pax5-lineage progenitors give rise to most of the adult cerebellum and midbrain, and reduced Pax5 function depletes GABAergic neurons of the substantia nigra and VTA.",
+ "timeline": [
+  [
+   "E9.5",
+   "Pax5 transcripts appear at the midbrain–hindbrain boundary and in the neural tube; Pax2 is already on",
+   "Asano1992"
+  ],
+  [
+   "E8.75–E9.5",
+   "Fgf8 is required to maintain Wnt1, Fgf17, Fgf18 and Gbx2 at the boundary; without it the mes/r1 is lost by the 10-somite stage",
+   "Chi2003"
+  ],
+  [
+   "E9.5",
+   "In Pax5−/− ; Pax2-deleted embryos the organizer domain is already gone at the 20-somite stage: the Pax5-lacZ signal and Fgf8 are absent (En1, En2 and Wnt1 reported as data not shown)",
+   "Urbanek1997"
+  ],
+  [
+   "E16.5",
+   "First morphological defect in Pax5−/−: posterior midbrain patterning",
+   "Urbanek1994"
+  ],
+  [
+   "P0–P21",
+   "Foliation of the anterior cerebellum diverges; Pax5−/− mice are runted, most die by 3 weeks",
+   "Urbanek1994"
+  ],
+  [
+   "Adult",
+   "Pax5 protein is largely confined to the midbrain (SN, VTA) and is absent from the cerebellum, although Pax5-lineage tracing labels most Purkinje cells, granule cells and molecular-layer interneurons",
+   "Kaiser2022"
+  ]
+ ],
+ "pheno": [
+  {
+   "g": "Pax5 −/−",
+   "m": "null",
+   "ic": "Reduced near the midline",
+   "cb": "Altered foliation of the anterior cerebellum",
+   "sn": "Not examined",
+   "ot": "First visible at E16.5; growth retarded, most die within 3 weeks (~5% reach adulthood); complete early block of B-cell development",
+   "s": [
+    "Urbanek1994"
+   ],
+   "sev": 2
+  },
+  {
+   "g": "Pax5 +/−",
+   "m": "heterozygous",
+   "ic": "Not reported",
+   "cb": "Abnormal vermal foliation",
+   "sn": "Fewer Pax5-expressing and fewer Gad1/Gad2-expressing cells in SNr",
+   "ot": "Milder but present ASD-like, motor-learning (ErasmusLadder, eyeblink) and hyperactivity phenotypes; B-cell development normal",
+   "s": [
+    "Kaiser2022"
+   ],
+   "sev": 1
+  },
+  {
+   "g": "Pax5 R31Q/− (patient allele)",
+   "m": "hypomorph over null",
+   "ic": "Not reported",
+   "cb": "Vermal lobule IV/V and VII volumes altered on MRI; abnormal foliation; Purkinje, interneuron and granule densities and zebrin zones normal",
+   "sn": "SNc, SNr and VTA hypoplasia with loss of GABAergic neurons; dopaminergic neurons do not express Pax5",
+   "ot": "Rotarod, ErasmusLadder, eyeblink, hypersociability, Y-maze deficits; partial pro-B to pre-B block; B-cell-deficient control mice show none of the behaviour",
+   "s": [
+    "Kaiser2022"
+   ],
+   "sev": 2
+  },
+  {
+   "g": "Pax5 +/− ; Pax2 +/− (Krd)",
+   "m": "double heterozygous",
+   "ic": "80%: underdeveloped near the midline and displaced laterally. 20%: missing",
+   "cb": "80%: culmen split by an extra intraculminate fissure. 20%: vermis split by a deep furrow, primordia fail to fuse, ataxia",
+   "sn": "Not examined",
+   "ot": "Mild:severe roughly 4:1 (68 vs 17 animals)",
+   "s": [
+    "Urbanek1997"
+   ],
+   "sev": 3
+  },
+  {
+   "g": "Pax5 −/− ; Pax2 +/− (Krd)",
+   "m": "one Pax2/5 copy left",
+   "ic": "Absent",
+   "cb": "Absent, with rudiments laterally in a few animals",
+   "sn": "Not examined",
+   "ot": "13 newborns examined; cannot feed, die within 24 h; organizer tissue already lost at E9.5",
+   "s": [
+    "Urbanek1997"
+   ],
+   "sev": 4
+  },
+  {
+   "g": "Pax2 −/−",
+   "m": "null",
+   "ic": "Lost with the rest of the posterior midbrain",
+   "cb": "Absent",
+   "sn": "Not examined",
+   "ot": "Exencephaly 100% on 129/Sv but 30% on C57BL/6; dies around birth from kidney agenesis, so the brain phenotype is background-dependent",
+   "s": [
+    "Favor1996",
+    "Schwarz1997"
+   ],
+   "sev": 4
+  },
+  {
+   "g": "Pax2 −/− ; Pax5 +/− and Pax2 −/− ; Pax5 −/−",
+   "m": "combined",
+   "ic": "Lost",
+   "cb": "Absent, with loss of the midbrain tectum and caudal tegmentum; En1 absent in the region",
+   "sn": "Not examined",
+   "ot": "Invariable: 11/11 and 8/8 altered on C57BL/6",
+   "s": [
+    "Schwarz1997"
+   ],
+   "sev": 4
+  },
+  {
+   "g": "Pax2 locus driving a Pax5 minigene (Pax2 5ki/5ki)",
+   "m": "swap",
+   "ic": "Normal",
+   "cb": "Normal",
+   "sn": "Not examined",
+   "ot": "Midbrain and cerebellum entirely rescued although the knock-in transcript is ~5× lower than Pax2 — the difference between the two genes is when and where they are expressed, not what the proteins do",
+   "s": [
+    "Bouchard2000"
+   ],
+   "sev": 0
+  },
+  {
+   "g": "Pax5 flox × Gad1-Cre (GABAergic-specific)",
+   "m": "conditional",
+   "ic": "Not reported",
+   "cb": "Not reported",
+   "sn": "Not reported",
+   "ot": "Lateral-ventricle enlargement from ~7 weeks, dome-shaped head in ~47% of homozygotes and ~19% of heterozygotes, death 1–2 weeks later; Cre reaches only ~42% of GABA cells and the choroid plexus, so cell-type attribution is not clean",
+   "s": [
+    "Ohtsuka2013"
+   ],
+   "sev": 2
+  },
+  {
+   "g": "Human PAX5 haploinsufficiency",
+   "m": "deletions, frameshift, stop-gain, missense",
+   "ic": "Not reported",
+   "cb": "No recurrent MRI pattern: normal in 3, thin corpus callosum in 2 siblings, cysts and under-opercularization in 1",
+   "sn": "Not reported",
+   "ot": "16 individuals from 12 families; developmental delay 9/11, intellectual disability 7, ASD 7, seizures 4 across the cohort; PAX5 is loss-of-function intolerant (pLI = 1)",
+   "s": [
+    "Gofin2022"
+   ],
+   "sev": 1
+  },
+  {
+   "g": "Human biallelic PAX5 (R31Q / E242*)",
+   "m": "hypomorph + null",
+   "ic": "Not reported",
+   "cb": "Left lobule X and vermal lobule VIIIa volumes altered on 7T MRI; aberrant foliation",
+   "sn": "SNc, SNr and VTA hypoplasia",
+   "ot": "Hypogammaglobulinemia, ASD, visuomotor adaptation with high execution noise, failed anti-saccade and memory-saccade tasks",
+   "s": [
+    "Kaiser2022"
+   ],
+   "sev": 2
+  }
+ ],
+ "network": [
+  {
+   "g": "Pax2",
+   "r": "Paralogue, co-expressed at the MHB and turned on first; Pax5 cannot compensate for its absence, but swapped into the Pax2 locus it fully substitutes",
+   "ko": "Deletion of posterior midbrain and cerebellum",
+   "s": [
+    "Bouchard2000",
+    "Favor1996"
+   ],
+   "str": 0.441
+  },
+  {
+   "g": "Pax8",
+   "r": "Third Pax2/5/8 member; overlaps in the neural tube but not in the brain; its mutants have a thyroid, not a brain, phenotype",
+   "ko": "No MHB phenotype",
+   "s": [
+    "Asano1992",
+    "Mansouri1998"
+   ],
+   "str": 0.441
+  },
+  {
+   "g": "En1",
+   "r": "Needed to maintain Fgf8, Wnt1 and Pax5 expression; EN proteins are required for FGF8 to induce Pax5 at all",
+   "ko": "Most colliculi and cerebellum missing; deletion from E9.5",
+   "s": [
+    "Wurst1994",
+    "Liu2001"
+   ],
+   "str": 0.502
+  },
+  {
+   "g": "En2",
+   "r": "Its 1.0 kb enhancer carries two sites bound by Pax2, Pax5 and Pax8; mutating them breaks both initiation and maintenance in transgenic mice — a direct route from the Pax2/5/8 family to En2, though the assay cannot say which family member acts in vivo",
+   "ko": "Viable, with abnormal cerebellar foliation worst in the posterior vermis",
+   "s": [
+    "Joyner1991",
+    "Millen1994",
+    "Song1996"
+   ],
+   "str": 0.521
+  },
+  {
+   "g": "Fgf8",
+   "r": "Organizer signal upstream of Pax5 maintenance",
+   "ko": "mes/r1 lost by E9; Wnt1, Fgf17, Fgf18 and Gbx2 not maintained",
+   "s": [
+    "Chi2003"
+   ],
+   "str": null
+  },
+  {
+   "g": "Wnt1",
+   "r": "Organizer signal; the archetypal mid/hindbrain deletion",
+   "ko": "Virtually no midbrain and no cerebellum; dies within 24 h",
+   "s": [
+    "McMahon1990"
+   ],
+   "str": null
+  },
+  {
+   "g": "Gbx2",
+   "r": "Sets the hindbrain side of the boundary",
+   "ko": "Isthmic nuclei, cerebellum and r1–r3 derivatives fail to form",
+   "s": [
+    "Wassarman1997"
+   ],
+   "str": 0.434
+  },
+  {
+   "g": "Otx2",
+   "r": "Sets the midbrain side; its caudal limit positions the organizer",
+   "ko": "Shifting it caudally removes most of the anterior vermis and enlarges the inferior colliculus — the mirror image of the Pax5 phenotype",
+   "s": [
+    "Broccoli1999"
+   ],
+   "str": 0.443
+  },
+  {
+   "g": "Lmx1b",
+   "r": "Required for Fgf8 and Wnt1 at the organizer; En1 and Pax2 fall before the 4-somite stage in its absence",
+   "ko": "Organizer gene expression lost by E9.5",
+   "s": [
+    "Guo2007"
+   ],
+   "str": 0.411
+  },
+  {
+   "g": "Gata2",
+   "r": "Post-mitotic selector of midbrain GABAergic identity — the cell type Pax5 marks and that is depleted in Pax5 mutants",
+   "ko": "Midbrain GABAergic precursors switch to a glutamatergic fate",
+   "s": [
+    "Kala2009"
+   ],
+   "str": 0.511
+  },
+  {
+   "g": "Tal1",
+   "r": "With Tal2, acts alongside Gata2 in the same midbrain GABAergic lineage",
+   "ko": "Most midbrain GABAergic neurons switch to a glutamatergic-like phenotype (Tal2)",
+   "s": [
+    "Achim2013"
+   ],
+   "str": 0.467
+  },
+  {
+   "g": "Lhx1",
+   "r": "With Lhx5 maintains Pax2, Pax5 and Pax8 in dorsal inhibitory interneurons — the one place where Pax5 sits downstream of an inhibitory-identity programme",
+   "ko": "Gad1 and Slc32a1 fall from E13.5 as Pax2 drops",
+   "s": [
+    "Pillai2007"
+   ],
+   "str": null
+  },
+  {
+   "g": "Lhx5",
+   "r": "See Lhx1",
+   "ko": "As above (double knockout)",
+   "s": [
+    "Pillai2007"
+   ],
+   "str": null
+  },
+  {
+   "g": "Ebf1",
+   "r": "Top STRING partner of mouse Pax5 (0.91), but the evidence is B-lymphoid, not neural — a warning about reading STRING networks of a gene with two lives",
+   "ko": "B-cell block",
+   "s": [],
+   "str": 0.91
+  },
+  {
+   "g": "Gata3",
+   "r": "STRING 0.715; GABAergic/serotonergic identity in the midbrain–hindbrain region",
+   "ko": "Not covered here",
+   "s": [],
+   "str": 0.715
+  }
+ ],
+ "lamanno": {
+  "n_pos": 8903,
+  "n_total": 292495,
+  "n_mbhb": [
+   7587,
+   122463
+  ],
+  "series": {
+   "Midbrain": [
+    [
+     9.0,
+     215.5,
+     4970
+    ],
+    [
+     10.0,
+     128.4,
+     8217
+    ],
+    [
+     11.0,
+     96.9,
+     6180
+    ],
+    [
+     12.0,
+     74.5,
+     2912
+    ],
+    [
+     12.5,
+     98.8,
+     2621
+    ],
+    [
+     13.5,
+     72.1,
+     5490
+    ],
+    [
+     14.0,
+     55.1,
+     2866
+    ],
+    [
+     14.5,
+     61.3,
+     4294
+    ],
+    [
+     15.0,
+     29.4,
+     1732
+    ],
+    [
+     15.5,
+     32.3,
+     3904
+    ],
+    [
+     16.0,
+     28.5,
+     3158
+    ],
+    [
+     16.5,
+     18.4,
+     3090
+    ],
+    [
+     17.5,
+     19.8,
+     2472
+    ],
+    [
+     18.0,
+     16.6,
+     7363
+    ]
+   ],
+   "Hindbrain": [
+    [
+     9.0,
+     38.1,
+     6909
+    ],
+    [
+     10.0,
+     61.8,
+     8814
+    ],
+    [
+     11.0,
+     103.8,
+     5136
+    ],
+    [
+     12.0,
+     100.2,
+     6135
+    ],
+    [
+     13.0,
+     96.6,
+     6179
+    ],
+    [
+     13.5,
+     25.8,
+     2250
+    ],
+    [
+     14.0,
+     23.1,
+     5284
+    ],
+    [
+     15.0,
+     12.2,
+     7724
+    ],
+    [
+     16.0,
+     8.7,
+     4835
+    ],
+    [
+     16.5,
+     13.2,
+     3342
+    ],
+    [
+     17.0,
+     14.0,
+     4561
+    ],
+    [
+     17.5,
+     4.2,
+     3340
+    ],
+    [
+     18.0,
+     13.2,
+     6272
+    ]
+   ],
+   "Forebrain": [
+    [
+     9.0,
+     42.5,
+     4094
+    ],
+    [
+     10.0,
+     12.6,
+     13213
+    ],
+    [
+     11.0,
+     5.4,
+     6079
+    ],
+    [
+     12.0,
+     2.4,
+     18462
+    ],
+    [
+     12.5,
+     2.3,
+     2601
+    ],
+    [
+     13.0,
+     1.7,
+     2914
+    ],
+    [
+     13.5,
+     0.6,
+     8596
+    ],
+    [
+     14.5,
+     0.9,
+     9923
+    ],
+    [
+     15.0,
+     0.6,
+     8987
+    ],
+    [
+     15.5,
+     1.8,
+     4892
+    ],
+    [
+     16.0,
+     1.0,
+     7717
+    ],
+    [
+     16.25,
+     0.4,
+     4250
+    ],
+    [
+     16.5,
+     0.7,
+     7635
+    ],
+    [
+     17.0,
+     1.9,
+     17413
+    ],
+    [
+     17.5,
+     0.4,
+     4842
+    ],
+    [
+     18.0,
+     0.6,
+     16801
+    ]
+   ]
+  },
+  "enr": [
+   [
+    "Fgf8",
+    0.106,
+    0.01,
+    10.5
+   ],
+   [
+    "En2",
+    0.122,
+    0.021,
+    5.9
+   ],
+   [
+    "En1",
+    0.426,
+    0.09,
+    4.8
+   ],
+   [
+    "Pax2",
+    0.178,
+    0.053,
+    3.3
+   ],
+   [
+    "Wnt1",
+    0.042,
+    0.014,
+    2.9
+   ],
+   [
+    "Gbx2",
+    0.064,
+    0.028,
+    2.3
+   ],
+   [
+    "Lhx1",
+    0.246,
+    0.127,
+    1.9
+   ],
+   [
+    "Gad2",
+    0.253,
+    0.137,
+    1.9
+   ],
+   [
+    "Sox2",
+    0.263,
+    0.137,
+    1.9
+   ],
+   [
+    "Mki67",
+    0.308,
+    0.166,
+    1.9
+   ],
+   [
+    "Lhx5",
+    0.287,
+    0.157,
+    1.8
+   ],
+   [
+    "Slc32a1",
+    0.194,
+    0.106,
+    1.8
+   ],
+   [
+    "Otx2",
+    0.257,
+    0.145,
+    1.8
+   ],
+   [
+    "Sox14",
+    0.083,
+    0.055,
+    1.5
+   ],
+   [
+    "Atoh1",
+    0.038,
+    0.037,
+    1.0
+   ],
+   [
+    "Slc17a6",
+    0.09,
+    0.112,
+    0.8
+   ],
+   [
+    "Ptf1a",
+    0.002,
+    0.005,
+    0.4
+   ]
+  ],
+  "sub": [
+   [
+    "Midbrain-hindbrain boundary",
+    1135
+   ],
+   [
+    "Hindbrain glycinergic",
+    835
+   ],
+   [
+    "Hindbrain glutamatergic",
+    646
+   ],
+   [
+    "Midbrain GABAergic",
+    585
+   ],
+   [
+    "Caudal",
+    466
+   ],
+   [
+    "Ventral midbrain",
+    449
+   ],
+   [
+    "Hindbrain",
+    423
+   ],
+   [
+    "Midbrain",
+    391
+   ],
+   [
+    "Dorsal hindbrain",
+    363
+   ],
+   [
+    "Midbrain glutamatergic",
+    318
+   ],
+   [
+    "Dorsal midbrain",
+    267
+   ],
+   [
+    "Hindbrain GABAergic",
+    246
+   ]
+  ],
+  "cls": [
+   [
+    "Radial glia",
+    3264
+   ],
+   [
+    "Neuron",
+    2625
+   ],
+   [
+    "Neuroblast",
+    1857
+   ],
+   [
+    "Neural tube",
+    599
+   ],
+   [
+    "Glioblast",
+    99
+   ]
+  ],
+  "nt": {
+   "Midbrain": [
+    2937,
+    0.28,
+    0.09
+   ],
+   "MidbrainVentral": [
+    244,
+    0.59,
+    0.17
+   ],
+   "MidbrainDorsal": [
+    118,
+    0.61,
+    0.21
+   ],
+   "Hindbrain": [
+    2573,
+    0.43,
+    0.19
+   ]
+  }
+ },
+ "regions": {
+  "IC": 4,
+  "SNc": 374,
+  "SNr": 381,
+  "VTA": 749,
+  "VERM": 645,
+  "CENT": 920,
+  "CUL": 928,
+  "FOTU": 944,
+  "VL": 81
+ },
+ "caveats": [
+  "Detection rates in the single-cell panel are per-cell dropout-limited: a 10% Pax5+ rate at the midbrain at E11 is a floor, not a fraction of cells expressing Pax5.",
+  "The Allen developing ISH panel samples one hemisphere at nine coarse regions, so an isthmic band a few hundred micrometres wide is diluted into 'MB' and 'P'; Pax5's ISH signal in this viewer is low everywhere and should not be read as absence.",
+  "Most knockout phenotypes here come from abstracts, not full text — the marked papers were read in full.",
+  "Krd deletes about 7 cM around Pax2, so Pax5+/− Krd+/− phenotypes are not a clean Pax2 heterozygote.",
+  "Several knockout descriptions here rest on figures the papers mark 'data not shown' — the En1, En2 and Wnt1 loss in Pax5−/−;Krd+/− embryos is one. Treat those as the authors' assertion rather than shown evidence."
+ ],
+ "refs": {
+  "Asano1992": {
+   "l": "Asano & Gruss 1992",
+   "doi": "10.1016/0925-4773(92)90023-d",
+   "t": "Pax-5 is expressed at the midbrain-hindbrain boundary during mouse development",
+   "j": "Mech Dev",
+   "read": "abstract"
+  },
+  "Adams1992": {
+   "l": "Adams et al. 1992",
+   "doi": "10.1101/gad.6.9.1589",
+   "t": "Pax-5 encodes the transcription factor BSAP",
+   "j": "Genes Dev",
+   "read": "abstract"
+  },
+  "Urbanek1994": {
+   "l": "Urbánek et al. 1994",
+   "doi": "10.1016/0092-8674(94)90079-5",
+   "t": "Complete block of early B cell differentiation and altered patterning of the posterior midbrain in mice lacking Pax5/BSAP",
+   "j": "Cell",
+   "read": "abstract"
+  },
+  "Urbanek1997": {
+   "l": "Urbánek et al. 1997",
+   "doi": "10.1073/pnas.94.11.5703",
+   "t": "Cooperation of Pax2 and Pax5 in midbrain and cerebellum development",
+   "j": "PNAS",
+   "read": "full"
+  },
+  "Schwarz1997": {
+   "l": "Schwarz et al. 1997",
+   "doi": "10.1073/pnas.94.26.14518",
+   "t": "Conserved biological function between Pax-2 and Pax-5 in midbrain and cerebellum development",
+   "j": "PNAS",
+   "read": "full"
+  },
+  "Bouchard2000": {
+   "l": "Bouchard et al. 2000",
+   "doi": "10.1242/dev.127.17.3703",
+   "t": "Functional equivalence of the transcription factors Pax2 and Pax5 in mouse development",
+   "j": "Development",
+   "read": "abstract"
+  },
+  "Kaiser2022": {
+   "l": "Kaiser et al. 2022",
+   "doi": "10.1084/jem.20220498",
+   "t": "Biallelic PAX5 mutations cause hypogammaglobulinemia, sensorimotor deficits, and autism spectrum disorder",
+   "j": "J Exp Med",
+   "read": "full",
+   "note": "A 2022 correction replaced a duplicated panel in Fig. 10C; conclusions unchanged (10.1084/jem.2022049812012022c)"
+  },
+  "Gofin2022": {
+   "l": "Gofin et al. 2022",
+   "doi": "10.1002/humu.24332",
+   "t": "Delineation of a novel neurodevelopmental syndrome associated with PAX5 haploinsufficiency",
+   "j": "Hum Mutat",
+   "read": "full"
+  },
+  "Ohtsuka2013": {
+   "l": "Ohtsuka et al. 2013",
+   "doi": "10.1002/dvg.22370",
+   "t": "GABAergic neurons regulate lateral ventricular development via transcription factor Pax5",
+   "j": "Genesis",
+   "read": "full"
+  },
+  "Favor1996": {
+   "l": "Favor et al. 1996",
+   "doi": "10.1073/pnas.93.24.13870",
+   "t": "The mouse Pax2(1Neu) mutation...",
+   "j": "PNAS",
+   "read": "abstract"
+  },
+  "McMahon1990": {
+   "l": "McMahon & Bradley 1990",
+   "doi": "10.1016/0092-8674(90)90385-r",
+   "t": "The Wnt-1 (int-1) proto-oncogene is required for development of a large region of the mouse brain",
+   "j": "Cell",
+   "read": "abstract"
+  },
+  "Wurst1994": {
+   "l": "Wurst et al. 1994",
+   "doi": "10.1242/dev.120.7.2065",
+   "t": "Multiple developmental defects in Engrailed-1 mutant mice",
+   "j": "Development",
+   "read": "abstract"
+  },
+  "Joyner1991": {
+   "l": "Joyner et al. 1991",
+   "doi": "10.1126/science.1672471",
+   "t": "Subtle cerebellar phenotype in mice homozygous for a targeted deletion of the En-2 homeobox",
+   "j": "Science",
+   "read": "abstract"
+  },
+  "Millen1994": {
+   "l": "Millen et al. 1994",
+   "doi": "10.1242/dev.120.3.695",
+   "t": "Abnormal embryonic cerebellar development and patterning of postnatal foliation in two mouse Engrailed-2 mutants",
+   "j": "Development",
+   "read": "abstract"
+  },
+  "Chi2003": {
+   "l": "Chi et al. 2003",
+   "doi": "10.1242/dev.00487",
+   "t": "The isthmic organizer signal FGF8 is required for cell survival in the prospective midbrain and cerebellum",
+   "j": "Development",
+   "read": "abstract"
+  },
+  "Wassarman1997": {
+   "l": "Wassarman et al. 1997",
+   "doi": "10.1242/dev.124.15.2923",
+   "t": "Specification of the anterior hindbrain ... is dependent on Gbx2 gene function",
+   "j": "Development",
+   "read": "abstract"
+  },
+  "Broccoli1999": {
+   "l": "Broccoli et al. 1999",
+   "doi": "10.1038/43670",
+   "t": "The caudal limit of Otx2 expression positions the isthmic organizer",
+   "j": "Nature",
+   "read": "abstract"
+  },
+  "Guo2007": {
+   "l": "Guo et al. 2007",
+   "doi": "10.1242/dev.02745",
+   "t": "Lmx1b is essential for Fgf8 and Wnt1 expression in the isthmic organizer",
+   "j": "Development",
+   "read": "abstract"
+  },
+  "Kala2009": {
+   "l": "Kala et al. 2009",
+   "doi": "10.1242/dev.029900",
+   "t": "Gata2 is a tissue-specific post-mitotic selector gene for midbrain GABAergic neurons",
+   "j": "Development",
+   "read": "abstract"
+  },
+  "Achim2013": {
+   "l": "Achim et al. 2013",
+   "doi": "10.1242/bio.20135041",
+   "t": "The role of Tal2 and Tal1 in the differentiation of midbrain GABAergic neuron precursors",
+   "j": "Biol Open",
+   "read": "abstract"
+  },
+  "Pillai2007": {
+   "l": "Pillai et al. 2007",
+   "doi": "10.1242/dev.02717",
+   "t": "Lhx1 and Lhx5 maintain the inhibitory-neurotransmitter status of interneurons in the dorsal spinal cord",
+   "j": "Development",
+   "read": "abstract"
+  },
+  "Song1996": {
+   "l": "Song et al. 1996",
+   "doi": "10.1242/dev.122.2.627",
+   "t": "Two Pax-binding sites are required for early embryonic brain expression of an Engrailed-2 transgene",
+   "j": "Development",
+   "read": "abstract"
+  },
+  "Liu2001": {
+   "l": "Liu & Joyner 2001",
+   "doi": "10.1242/dev.128.2.181",
+   "t": "EN and GBX2 play essential roles downstream of FGF8 in patterning the mouse mid/hindbrain region",
+   "j": "Development",
+   "read": "abstract"
+  },
+  "Mansouri1998": {
+   "l": "Mansouri et al. 1998",
+   "doi": "10.1038/ng0598-87",
+   "t": "Follicular cells of the thyroid gland require Pax8 gene function",
+   "j": "Nat Genet",
+   "read": "abstract"
+  },
+  "Lamanno2021": {
+   "l": "La Manno et al. 2021",
+   "doi": "10.1038/s41586-021-03775-x",
+   "t": "Molecular architecture of the developing mouse brain",
+   "j": "Nature",
+   "read": "abstract"
+  }
+ }
+}
