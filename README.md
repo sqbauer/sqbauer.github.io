@@ -133,6 +133,25 @@ contents with a new build and commit; don't edit the files here.
 
 A redirect to `brain-development/?only=3d`, which shows only the 3D view of the mouse brain development viewer. There is one copy of the code: updating `brain-development/index.html` updates both. Links keep their `#…` state (region, age, view).
 
+## Web app: `debatten/`
+
+Recent debates in the Dutch House of Representatives (Tweede Kamer), in plain Dutch, served at
+<https://sqbauer.github.io/debatten/>. It is the debate feed of WatRaaktMij (a private project) on
+its own, **without** the rest of that app: no profile, no calculations. Like `brain-development/`
+it is **built, not hand-written**: the folder is the output of `apps/debatfeed` in that project
+(`npm run build --workspace @watraaktmij/debatfeed`); to update, replace the folder's contents with
+a new build and commit.
+
+- **Data:** the House's Open Data Portal (gegevensmagazijn.tweedekamer.nl, CC0). The page ships
+  with the feed of the last build (including the literal request from each motion, read by a
+  nightly job) and refreshes live in the browser from the portal, which allows cross-origin reads.
+  The Content-Security-Policy only allows connections to the page itself and that portal.
+- **Text:** summaries are fixed sentences filled in by code; quotes (motion requests, cabinet
+  promises) are verbatim; parties are listed in fixed order. No language model is involved.
+- **Privacy:** no data leave the browser; saved items stay in `localStorage`.
+- **Size:** about 1.5 MB. Listed under Tools (`tools` in `_data/site.json`) and in `sitemap.xml`
+  (`sitemapExtra` in `scripts/render.mjs`). Not checked by CI.
+
 ## How deploy works
 
 GitHub Pages serves the `main` branch root (Settings → Pages → Deploy from a branch). Every push to

@@ -70,6 +70,11 @@
       "title": "Mouse brain in 3D",
       "url": "brain-3d/",
       "text": "The 3D part of the development viewer on its own: gene expression, cell-type density and adult wiring inside the developing mouse brain, with an exploded view, removable brain parts and white-matter tracts, and a card for each connection partner. Same code as the development viewer, so the two always match."
+    },
+    {
+      "title": "Debates in the Dutch House of Representatives (in Dutch)",
+      "url": "debatten/",
+      "text": "Recent debates in the Tweede Kamer in plain Dutch: what was on the agenda, what each motion literally asks, how every party voted and what the cabinet promised. Built from the House's open data; summaries are fixed sentences filled in by code, quotes are verbatim, parties in fixed order. Refreshes live in your browser."
     }
   ],
   "cv": "assets/Staf_Bauer_CV.pdf",
