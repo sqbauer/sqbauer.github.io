@@ -239,7 +239,7 @@ const upcomingHtml = site.showUpcoming === false ? "" : `<li><span class="pos-la
 const showResearch = site.showResearch !== false, showTalks = site.showTalks !== false;
 const tools = Array.isArray(site.tools) ? site.tools : [];
 // Standalone pages (each with its own canonical URL) listed in sitemap.xml next to the home page.
-const sitemapExtra = ["brain-sections/", "hidden-conductor/", "brain-development/", "debatten/"];
+const sitemapExtra = ["brain-sections/", "hidden-conductor/", "brain-development/", "brain-3d/", "debatten/"];
 const nav = [showResearch && ["research", "Research"], ["publications", "Publications"], showTalks && ["talks", "Talks"], tools.length > 0 && ["tools", "Tools"], ["contact", "Contact"]].filter(Boolean);
 const icon = {
   sun: `<svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,
