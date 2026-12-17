@@ -141,7 +141,7 @@ header p{color:var(--mute);margin:8px 0 0;max-width:80ch}
   <button id="helpB" class="ghost" aria-expanded="false" aria-controls="guide">How to use</button>
 </div></header>
 
-<nav class="tabs" aria-label="Analyses"><div class="wrap" role="tablist"><button role="tab" id="tb-growth" aria-controls="tp-growth" aria-selected="true" data-tab="growth" title="How big each region is at every age, and when it reaches adult size">Growth</button><button role="tab" id="tb-3d" aria-controls="tp-3d" aria-selected="false" data-tab="3d" title="The whole brain in 3D: where a gene is expressed, where cell types are dense, how a region is wired">3D view</button><button role="tab" id="tb-wire" aria-controls="tp-wire" aria-selected="false" data-tab="wire" title="Which regions the selected region sends to and receives from (adult), and when those partners mature">Wiring</button><button role="tab" id="tb-cells" aria-controls="tp-cells" aria-selected="false" data-tab="cells" title="When cell types appear, how many cells each region holds, and which genes mark it">Cells & genes</button><button role="tab" id="tb-timeline" aria-controls="tp-timeline" aria-selected="false" data-tab="timeline" title="Circuit events and behavioural milestones, and how a set of regions grows in an age window">Circuits & behaviour</button><button role="tab" id="tb-focus" aria-controls="tp-focus" aria-selected="false" data-tab="focus" title="One gene in depth: before and after birth, which cells carry it, what losing it does">Gene in focus</button><button role="tab" id="tb-about" aria-controls="tp-about" aria-selected="false" data-tab="about" title="How every number was made, and what each check found">Methods & checks</button><button class="vwb" id="vwB" aria-pressed="true" title="Show or hide the brain images and summary card above the tabs">Brain viewer</button><button class="khb" id="gsBtn" title="Search (press k)" aria-label="Search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="khb" id="khBtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg width="19" height="17" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="23" height="15" rx="3"/><path d="M6 7.5h.01M10 7.5h.01M14 7.5h.01M18 7.5h.01M6 11h.01M10 11h.01M14 11h.01M18 11h.01M8 14.5h10" stroke-linecap="round"/></svg></button></div></nav>
+<nav class="tabs" aria-label="Analyses"><div class="wrap" role="tablist"><button role="tab" id="tb-growth" aria-controls="tp-growth" aria-selected="true" data-tab="growth" title="How big each region is at every age, and when it reaches adult size">Growth</button><button role="tab" id="tb-3d" aria-controls="tp-3d" aria-selected="false" data-tab="3d" title="The whole brain in 3D: where a gene is expressed, where cell types are dense, how a region is wired">3D view</button><button role="tab" id="tb-wire" aria-controls="tp-wire" aria-selected="false" data-tab="wire" title="Which regions the selected region sends to and receives from (adult), and when those partners mature">Wiring</button><button role="tab" id="tb-cells" aria-controls="tp-cells" aria-selected="false" data-tab="cells" title="When cell types appear, how many cells each region holds, and which genes mark it">Cells & genes</button><button role="tab" id="tb-focus" aria-controls="tp-focus" aria-selected="false" data-tab="focus" title="One gene in depth: before and after birth, which cells carry it, what losing it does">Gene in focus</button><span class="tabsep" aria-hidden="true">More</span><button role="tab" class="tab2" id="tb-timeline" aria-controls="tp-timeline" aria-selected="false" data-tab="timeline" title="Circuit events and behavioural milestones, and how a set of regions grows in an age window">Circuits & behaviour</button><button role="tab" class="tab2" id="tb-about" aria-controls="tp-about" aria-selected="false" data-tab="about" title="How every number was made, and what each check found">Methods & checks</button><button class="vwb" id="vwB" aria-pressed="true" title="Show or hide the brain images and summary card above the tabs">Brain images</button><button class="khb" id="gsBtn" title="Search (press k)" aria-label="Search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="khb" id="khBtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg width="19" height="17" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="23" height="15" rx="3"/><path d="M6 7.5h.01M10 7.5h.01M14 7.5h.01M18 7.5h.01M6 11h.01M10 11h.01M14 11h.01M18 11h.01M8 14.5h10" stroke-linecap="round"/></svg></button></div></nav>
 <div class="subj" id="subjBar"><div class="wrap">
   <button class="sj" id="sjReg" title="Change the region (or press k)"><i>Region</i><b id="sjRegN">—</b></button>
   <button class="sj" id="sjGene" title="The gene shown in Gene in focus, the 3D gene view and the gene charts. Click to change it (or press k)"><i>Gene</i><b id="sjGeneN">—</b></button>
@@ -343,16 +343,16 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
   <p class="solo-note">Standalone 3D view of the <a href="./" data-full>Developing mouse brain</a> tool; it uses the same code and data, so the two always match. Growth curves, tables and checks are in the full tool.</p>
 <section class="sec wrap" id="s-3d">
   <h2>Where in the brain, in 3D</h2>
-  <p class="lead">See the brain and its parts at every age from E11.5 to P56 (<b>Brain parts</b>), where a gene is expressed, where a cell type is dense, or where neurons have been active, inside the whole brain at each age. Drag to rotate, scroll to zoom.</p>
+  <p class="lead">See the brain and its parts at every age from E11.5 to P56 (<b>Brain parts</b>), where a gene is expressed, where a cell type is dense, or where neurons have been active, inside the whole brain at each age. It follows the region, age and gene chosen in the bar above. Drag to rotate, scroll to zoom.</p>
   <details class="about"><summary>How to read this</summary><p><b>Genes:</b> Allen Developing Mouse Brain Atlas in situ hybridisation, re-sampled by the Allen Institute onto a 3D grid (80–200 µm, depending on age). Each brain is one specimen, sectioned sagittally, so most genes cover one hemisphere. Points are the voxels with the highest expression energy (up to 2,500 per brain), coloured on one scale per gene so ages can be compared. The grey outline is the tissue that most panel genes mark; at E11.5–E15.5 it is the whole embryo head, not just the brain. <b>Cell types:</b> epDevAtlas densities (cells/mm³) are measured per brain region, so every voxel of a region gets that region's density; this shows where dense regions are, not single cells. <b>Activity:</b> DevATLAS Npas4-Cre maps (cumulative labelling of cells that have expressed Npas4), averaged per age on the Dev-LSFM template; points are the top 35% of voxels. Grids are 200 µm unless stated. Orientation: anterior to the left in the side view.</p></details>
   <div class="v3mod">
   <div class="v3top">
-    <span class="seg" role="group" aria-label="What to show" id="v3mode"><button data-m="anat" aria-pressed="false" title="The brain itself, divided into its parts, at every age from E11.5 to P56">Brain parts</button><button data-m="gene" aria-pressed="true">Genes</button><button data-m="cells" aria-pressed="false">Cell types</button><button data-m="npas" aria-pressed="false">Activity (Npas4)</button><button data-m="wire" aria-pressed="false">Wiring</button></span>
-    <label class="v3age">Age <select id="v3a" aria-label="Age"></select></label>
+    <span class="seg" role="group" aria-label="What to show" id="v3mode"><button data-m="anat" aria-pressed="true" title="The brain itself, divided into its parts, at every age from E11.5 to P56, with your chosen region in focus">Brain parts</button><button data-m="gene" aria-pressed="false" title="Where a gene is expressed (Allen in situ hybridisation)">Genes</button><button data-m="cells" aria-pressed="false" title="Where a cell type is dense (epDevAtlas, per region)">Cell types</button><button data-m="npas" aria-pressed="false" title="Where neurons have been active (Npas4-Cre labelling, DevATLAS)">Activity (Npas4)</button><button data-m="wire" aria-pressed="false" title="Inputs and outputs of your chosen region (adult Allen connectivity)">Wiring</button></span>
+    <label class="v3age">Age <select id="v3a" aria-label="Age"></select> <small id="v3aN" class="v3aN"></small></label>
   </div>
   <div class="v3opts" id="v3ctl">
     
-    <span id="v3wL" hidden><label>Show <select id="v3wD" aria-label="Direction"><option value="both">inputs and outputs</option><option value="out">outputs</option><option value="in">inputs</option></select></label> <label>Partners <select id="v3wN" aria-label="Number of partners"><option>6</option><option selected>12</option><option>24</option><option value="48">48 (weak ones are candidates)</option><option value="96">96 (weak ones are candidates)</option><option value="9999">all (weak ones are candidates)</option></select></label> <button id="v3wF" aria-pressed="true">Flow moving</button> <label>Colour <select id="v3wC" aria-label="Colour flows by"><option value="dir">by direction</option><option value="tx">by source transmitter (proxy from marker genes)</option><option value="cre">cell-class projections (Cre lines)</option></select></label> <label><input type="checkbox" id="v3wDiv" checked> Brain divisions</label> <label title="Draw each connection along the path its axons take in the adult brain (Allen projection density), instead of an arc. Adult routes are mapped onto the age shown."><input type="checkbox" id="v3route" checked> Along axon routes</label> <label title="Where the axons of this region's own injections run in the adult brain (Allen projection density, strongest voxels). Shows the physical bundles, tracts included."><input type="checkbox" id="v3field"> Axon field</label> <label title="Voxels with the highest fractional anisotropy in the DevCCF MRI template nearest in age (P4, P14 or P56): where fibres run in parallel, so mostly white matter. Placed by matching structure centres."><input type="checkbox" id="v3wm"> White matter (MRI)</label> <small id="v3wmN" class="rtn"></small> <small id="v3rN" class="rtn"></small> <label id="v3snL" title="Complete single neurons with their cell body in the chosen region, reconstructed from whole-brain imaging (BICCN Anatomy Package, braincircuits.info). Adult mice; drawn on the adult (P56) brain only."><input type="checkbox" id="v3sn"> Single neurons (BICCN)</label> <label id="v3snNL" hidden>up to <select id="v3snN" aria-label="Number of single neurons"><option>5</option><option selected>12</option><option>25</option><option>50</option></select></label> <small id="v3snI" class="rtn"></small></span>
+    <div id="v3wL" class="v3wl" hidden><label>Show <select id="v3wD" aria-label="Direction"><option value="both">inputs and outputs</option><option value="out">outputs</option><option value="in">inputs</option></select></label> <label>Partners <select id="v3wN" aria-label="Number of partners"><option>6</option><option selected>12</option><option>24</option><option value="48">48 (weak ones are candidates)</option><option value="96">96 (weak ones are candidates)</option><option value="9999">all (weak ones are candidates)</option></select></label> <button id="v3wF" aria-pressed="true">Flow moving</button> <label>Colour <select id="v3wC" aria-label="Colour flows by"><option value="dir">by direction</option><option value="tx">by source transmitter (proxy from marker genes)</option><option value="cre">cell-class projections (Cre lines)</option></select></label> <details class="v3more"><summary id="v3moreS">More layers</summary><div class="v3mb"><label><input type="checkbox" id="v3wDiv" checked> Brain divisions</label> <label title="Draw each connection along the path its axons take in the adult brain (Allen projection density), instead of an arc. Adult routes are mapped onto the age shown."><input type="checkbox" id="v3route" checked> Along axon routes</label> <label title="Where the axons of this region's own injections run in the adult brain (Allen projection density, strongest voxels). Shows the physical bundles, tracts included."><input type="checkbox" id="v3field"> Axon field</label> <label title="Voxels with the highest fractional anisotropy in the DevCCF MRI template nearest in age (P4, P14 or P56): where fibres run in parallel, so mostly white matter. Placed by matching structure centres."><input type="checkbox" id="v3wm"> White matter (MRI)</label> <small id="v3wmN" class="rtn"></small> <small id="v3rN" class="rtn"></small> <label id="v3snL" title="Complete single neurons with their cell body in the chosen region, reconstructed from whole-brain imaging (BICCN Anatomy Package, braincircuits.info). Adult mice; drawn on the adult (P56) brain only."><input type="checkbox" id="v3sn"> Single neurons (BICCN)</label> <label id="v3snNL" hidden>up to <select id="v3snN" aria-label="Number of single neurons"><option>5</option><option selected>12</option><option>25</option><option>50</option></select></label> <small id="v3snI" class="rtn"></small></div></details></div>
     <label id="v3gL">Gene <select id="v3g" aria-label="Gene"></select></label>
     <label id="v3g2L">Compare with <select id="v3g2" aria-label="Second gene"><option value="">no second gene</option></select></label>
     <label id="v3cL" hidden>Cell type <select id="v3c" aria-label="Cell type"><option value="Gad2">Gad2 (GABAergic neurons)</option><option value="Sst">Sst interneurons</option><option value="Vip">Vip interneurons</option><option value="Cx3cr1">Cx3cr1 (microglia)</option></select></label> <label id="v3cSL" hidden>Scale <select id="v3cS" aria-label="Colour scale"><option value="rank" selected>rank among regions</option><option value="log">log density</option></select></label>
@@ -370,10 +370,10 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
   </div>
     <div id="v3pick" class="v3pick" hidden aria-live="polite"></div>
     <div class="v3side">
-      <div class="v3views"><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="front">Front</button><button id="v3spin" aria-pressed="false">Rotate</button><button id="v3play" aria-pressed="false">Play ages</button><button id="v3slB" aria-pressed="true" title="Show a 2D slice through the same brain below the 3D view">Slice below</button></div>
+      <div class="v3views"><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="front">Front</button><button id="v3spin" aria-pressed="false">Rotate</button><button id="v3play" aria-pressed="false">Play ages</button><button id="v3slB" aria-pressed="true" title="Show a 2D slice through the same brain below the 3D view">Slice below</button><button id="v3rs" title="Back to the starting angle and zoom (0)">Reset view</button><button id="v3png" title="Save the 3D view as a PNG image">Save image</button></div><p class="note v3keys">Drag to rotate · scroll or + − to zoom · arrow keys to turn · 0 resets</p>
       <label class="v3chk" id="v3selL" hidden><input type="checkbox" id="v3sel" checked> Highlight the selected region</label>
-      <div id="v3parts" class="v3parts" hidden></div><div id="v3leg"></div>
       <p class="note" id="v3info"></p>
+      <div id="v3leg"></div><div id="v3parts" class="v3parts" hidden></div>
     </div>
   </div>
 </div>
@@ -671,6 +671,8 @@ body.fig .badges,body.fig .tag,body.fig .pv span{display:none}
 <section class="sec wrap" id="s-chlog">
 <h2>What changed recently</h2>
 <ul class="chl">
+<li><b>Tidier tabs and the rest of the manual's list</b>: the five main tabs come first, with <i>Circuits &amp; behaviour</i> and <i>Methods &amp; checks</i> grouped after them under “More” (keys 1–7 follow the new order). The show/hide button is now called <b>Brain images</b>. On wide screens (1280 px and up) explanations show in full instead of folding after two lines; on narrow screens the fold button now says “more”. The Wiring partner table fits its column. Before birth, the 3D Brain parts view now puts the embryonic compartment your adult region grows from in focus (for example isthmus and r1 for the cerebellum), mapped by major division.</li>
+<li><b>Simpler navigation and a 3D view that follows you</b>: changing the region or gene in the bar under the tabs (or through search) now keeps you on the tab you are on instead of jumping to Growth. The 3D view follows the bar: it shows the nearest age with 3D data to the age chosen above (and says so), rebuilds for a new region in every mode, takes the gene from the bar, and choosing an age or gene in 3D moves the bar too. It now opens on <b>Brain parts</b> with your chosen region in focus, drawn translucent so its shape shows. New: <i>Reset view</i>, <i>Save image</i> (PNG), + and − to zoom, 0 to reset. The Wiring mode's extra layers sit under one <i>More layers</i> button, its scale bar now reads 1 mm (it wrongly said 50 µm), and the side panel's text is no longer cut off. A user manual (PDF) describes every tab.</li>
 <li><b>Single neurons in 3D (adult)</b>: in the 3D Wiring view at P56, “Single neurons (BICCN)” draws complete reconstructed neurons whose cell body lies in the chosen region, next to the averaged Allen tracing: 1,876 neurons from the BICCN Anatomy Package (braincircuits.info; SEU–Allen and Huang-lab fMOST reconstructions, CCFv3; data CC BY-SA 4.0), mostly thalamus (VPM, VPL, RT), striatum and cortex; none have their cell body in the cerebellum or brainstem. Click a cell body for its genotype, axon length and where its axon ends, with a link to NeuroXiv. The slice panel also gets a switch to hide the slice plane in the 3D view.</li>
 <li><b>3D view: the brain at every age, focus mode and a slice below</b>. New <b>Brain parts</b> mode shows the whole brain in 3D from E11.5 to P56 (13 ages): embryos (DevCCF E11.5–E18.5) coloured by prosomeric compartment (pallium, subpallium, hypothalamus, prosomeres p1–p3, midbrain, isthmus and r1, hindbrain segments, spinal cord), P0 and P2 from Dev-LSFM and P4–P56 by adult division; the exploded view and parts list work at every age. Clicking a region (a part name, a wiring partner or a region in the slice) puts it <b>in focus</b>: it lights up in its own colour and the rest of the brain and other connections fade; Esc or double-click returns to the full view. A <b>2D slice</b> through the same brain now sits under the 3D view (coronal, sagittal or horizontal; drag the handle to resize); it follows the region in focus, its plane is drawn in 3D, and hovering names each region. Ideas from The Folded Mind atlas.</li>
 <li><b>Embryonic diffusion MRI</b>: for the DevCCF E11.5, E13.5 and E15.5 brains, the viewer’s new “Image” menu swaps the template for diffusion MRI of CD1 embryos (Wu et al. 2022, PNAS; data CC BY 4.0): fractional anisotropy, or fibre direction as colour (red left–right, green front–back, blue up–down). The E13.5 brain can also show the E12.5 CD1 brain, warped onto it. Each atlas was aligned to DevCCF by brain outline and ventricles, with axes taken from the paper; alignment is approximate (brain-outline overlap 0.83–0.90). E10.5 is left out: its whole-embryo scan could not be aligned reliably to E11.5, and E14.5 is not in the release used here.</li>
@@ -973,7 +975,7 @@ async function render(){if(typeof writeHashSoon==='function')writeHashSoon();try
   else if(false){const per=n0.m.per;$('mat').innerHTML='<dl class="kv">'+Object.entries(per).map(([a,v])=>`<dt>${a}</dt><dd>50%: ${v[0]==null?'–':v[0]<=4?'≤P4':'P'+v[0].toFixed(0)} · 90%: ${v[1]==null?'–':v[1]<=4?'≤P4':'P'+v[1].toFixed(0)}</dd>`).join('')+`<dt>Median 90%</dt><dd><b>P${n0.m.t90}</b>${n0.m.spread!=null?` (spread ${n0.m.spread} d)`:''}</dd></dl>`+`<div class="note">Rank: later than ${pctRank(n0.m.t90)}% of regions.</div>`;}
   else $('mat').innerHTML='<div class="note">Pooled estimates exist for Allen regions only.</div>';
   try{tsumDraw();}catch(e){}
-  try{wireCard();if(!$('tp-wire').hidden)wireDraw();if(!$('tp-3d').hidden&&V3.mode==='wire'&&V3.init&&V3.wsel!==sel[0])v3build();}catch(e){}
+  try{wireCard();if(!$('tp-wire').hidden)wireDraw();v3sync();}catch(e){}
   kv($('prov'),[['Atlas',esc(r.atlas)],['Age',esc(r.age)],['Imaging',esc(r.info)],['Labels',ont==='A'?(r.day>=56?'Allen CCFv3':'Allen CCFv3, warped from P56'):'DevCCF native'],['Crosshair',`${((P[r.id].x-r.mid)*0.05).toFixed(2)} mm lateral`]]);
   const ks=Object.keys(age.r);$('atl').innerHTML=ks.length>1?'Atlas '+ks.map(k=>`<button data-a="${k}" aria-pressed="${k===r0.atlas}">${k}</button>`).join(''):`Atlas: ${esc(r0.atlas)}`;
   strip();charts();
@@ -1203,7 +1205,7 @@ function toast(msg){let el=$('toast');if(!el){el=document.createElement('div');e
   el.textContent=msg;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),4000);}
 
 // ---------- keyboard shortcuts + help ----------
-const KEYS=[['k','Search genes, regions and events'],['← / →','Previous / next age'],['Shift + ← / →','Jump five ages'],['Space','Play or pause the age sequence'],['1 – 8','Switch tab (Growth … About)'],['/','Jump to the gene search'],['f','Toggle follow-region on the brain slices'],['?','Show or hide this list'],['Esc','Close a panel or this list']];
+const KEYS=[['k','Search genes, regions and events'],['← / →','Previous / next age'],['Shift + ← / →','Jump five ages'],['Space','Play or pause the age sequence'],['1 – 7','Switch tab (Growth … About)'],['/','Jump to the gene search'],['f','Toggle follow-region on the brain slices'],['?','Show or hide this list'],['Esc','Close a panel or this list']];
 function keyHelp(){let d=$('khelp');
   if(!d){d=document.createElement('div');d.id='khelp';d.setAttribute('role','dialog');d.setAttribute('aria-label','Keyboard shortcuts');
     d.innerHTML='<div class="kh"><button class="ghost" id="khX" aria-label="Close">Close</button><h3>Keyboard shortcuts</h3><table>'+
@@ -1445,7 +1447,7 @@ function icLegend(){const k=$('key');if(!k||k.dataset.ic)return;k.dataset.ic=1;k
   const map={'DevCCF':'DevCCF','Dev-LSFM':'Dev-LSFM','epDevAtlas':'epDevAtlas','DeMBA':'DeMBA'};const a=Object.keys(map).find(x=>t.startsWith(x));if(!a)return;hideAt[a]=!hideAt[a];sp.style.opacity=hideAt[a]?.35:1;charts();});}
 
 // ---------- 3D view (canvas, no library) ----------
-const V3={rOn:true,wHide:new Set(),wKeys:[],flow:true,mode:'gene',gene:'Pcp2',ct:'Gad2',age:null,top:40,yaw:-0.5,pitch:0.35,zoom:1,spin:false,shell:null,genes:{},cells:null,pts:null,busy:false};
+const V3={rOn:true,wHide:new Set(),wKeys:[],flow:true,mode:'anat',gene:'Pcp2',ct:'Gad2',age:null,top:40,yaw:-0.5,pitch:0.35,zoom:1,spin:false,shell:null,genes:{},cells:null,pts:null,busy:false};
 const v3ramp=t=>{const c=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];t=Math.max(0,Math.min(1,t))*(c.length-1);const i=Math.min(c.length-2,Math.floor(t)),f=t-i;return c[i].map((v,k)=>Math.round(v+(c[i+1][k]-v)*f));};
 const u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));const u32=b=>new Uint32Array(u8(b).buffer);const u16=b=>new Uint16Array(u8(b).buffer);
 async function v3json(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json();}
@@ -1454,7 +1456,7 @@ async function v3open(){if(V3.init)return v3build();V3.init=true;
   const cv=$('v3');let drag=null;
   cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:V3.yaw,pitch:V3.pitch};cv.setPointerCapture(e.pointerId);V3.spin=false;$('v3spin').setAttribute('aria-pressed','false');if(V3.mode==='wire'&&!V3.wl)v3wloop();});
   cv.addEventListener('pointermove',e=>{if(!drag)return;V3.yaw=drag.yaw+(e.clientX-drag.x)*0.01;V3.pitch=Math.max(-1.5,Math.min(1.5,drag.pitch+(e.clientY-drag.y)*0.01));v3draw();});
-  cv.addEventListener('pointerup',e=>{const d0=drag;drag=null;if(d0&&V3.mode==='anat'&&Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<=4){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,h=(V3.alab||[]).find(([lx,ly,lw,lh])=>x>=lx&&x<=lx+lw&&y>=ly&&y<=ly+lh),av=AN.vol[V3.age];if(h&&av)anFocus(h[4],av);else if(V3.pick!=null)v3pickClose();return;}if(!d0||V3.mode!=='wire'||!V3.wsc)return;if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>4)return;
+  cv.addEventListener('pointerup',e=>{const d0=drag;drag=null;if(d0&&V3.mode==='anat'&&Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<=4){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,h=(V3.alab||[]).find(([lx,ly,lw,lh])=>x>=lx&&x<=lx+lw&&y>=ly&&y<=ly+lh),av=AN.vol[V3.age];if(h&&av)anFocus(h[4],av,false);else if(V3.pick!=null)v3pickClose();return;}if(!d0||V3.mode!=='wire'||!V3.wsc)return;if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>4)return;
     const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;{const w_=V3.pts&&V3.pts.wire;if(w_&&w_.sn&&V3.snS){let bn=null,bdn=10;V3.snS.forEach(([px,py,c])=>{const d=Math.hypot(px-x,py-y);if(d<bdn){bdn=d;bn=c;}});if(bn){snCard(bn);return;}}}let best=null,bd=14;V3.wsc.forEach(([px,py,id])=>{const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=id;}});(V3.wlab||[]).forEach(([lx,ly,lw,lh,id])=>{if(best==null&&x>=lx-2&&x<=lx+lw+2&&y>=ly-2&&y<=ly+lh+2)best=id;});if(best!=null)v3pickShow(best);else if(V3.pick)v3pickClose();});
   cv.addEventListener('mousemove',e=>{if(V3.mode==='anat'&&!drag){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;cv.style.cursor=(V3.alab||[]).some(([lx,ly,lw,lh])=>x>=lx&&x<=lx+lw&&y>=ly&&y<=ly+lh)?'pointer':'';return;}if(V3.mode!=='wire'||drag)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const hit=(V3.wsc||[]).some(([px,py])=>Math.hypot(px-x,py-y)<14)||(V3.wlab||[]).some(([lx,ly,lw,lh])=>x>=lx-2&&x<=lx+lw+2&&y>=ly-2&&y<=ly+lh+2);cv.style.cursor=hit?'pointer':'';});
   $('v3sn').onchange=()=>{$('v3snNL').hidden=!$('v3sn').checked;if(V3.pts&&V3.pts.wire)snLoad(V3.pts.wire);else v3build();};$('v3snN').onchange=()=>{if(V3.pts&&V3.pts.wire)snLoad(V3.pts.wire);};
@@ -1463,15 +1465,20 @@ async function v3open(){if(V3.init)return v3build();V3.init=true;
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(V3.pick!=null||V3.snPick!=null)&&!$('tp-3d').hidden)v3pickClose();});
   cv.addEventListener('wheel',e=>{e.preventDefault();V3.zoom=Math.max(0.5,Math.min(4,V3.zoom*(e.deltaY<0?1.1:0.9)));v3draw();},{passive:false});
   cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];if(k){V3.yaw+=k[0];V3.pitch+=k[1];v3draw();e.preventDefault();}});
-  $('v3mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;V3.mode=b.dataset.m;$('v3mode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));V3.age=null;v3build();});
-  $('v3g').onchange=e=>{V3.gene=e.target.value;v3build();};$('v3g2').onchange=e=>{V3.gene2=e.target.value||null;v3build();};
+  $('v3mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(V3.pickAuto||V3.mode!==b.dataset.m&&V3.pick!=null){V3.pick=null;V3.pickAuto=false;const b_=$('v3pick');b_.hidden=true;b_.innerHTML='';}V3.autoOff=null;V3.mode=b.dataset.m;$('v3mode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));V3.age=null;V3.ageFor=null;v3build();});
+  $('v3g').onchange=e=>{V3.gene=e.target.value;V3.hdrG=V3.gene;try{if(GENES&&GENES.genes[V3.gene])fcShow(V3.gene);}catch(err){}v3build();};$('v3g2').onchange=e=>{V3.gene2=e.target.value||null;v3build();};
   $('v3play').onclick=()=>{if(V3.play){clearInterval(V3.play);V3.play=null;$('v3play').setAttribute('aria-pressed','false');return;}$('v3play').setAttribute('aria-pressed','true');
-    V3.play=setInterval(()=>{if($('tp-3d').hidden){clearInterval(V3.play);V3.play=null;$('v3play').setAttribute('aria-pressed','false');return;}const o=[...$('v3a').options].map(x=>x.value);const i=(o.indexOf(V3.age)+1)%o.length;V3.age=o[i];v3build();},1400);};$('v3c').onchange=e=>{V3.ct=e.target.value;v3build();};$('v3a').onchange=e=>{V3.age=e.target.value;v3build();};
+    V3.play=setInterval(()=>{if($('tp-3d').hidden){clearInterval(V3.play);V3.play=null;$('v3play').setAttribute('aria-pressed','false');return;}const o=[...$('v3a').options].map(x=>x.value);const i=(o.indexOf(V3.age)+1)%o.length;V3.age=o[i];v3toBar();v3build();},1400);};$('v3c').onchange=e=>{V3.ct=e.target.value;v3build();};$('v3a').onchange=e=>{V3.age=e.target.value;v3toBar();v3build();};
   $('v3clip').onchange=e=>{V3.clip=e.target.checked;if(V3.gl)V3.gl.key=null;v3draw();};$('v3t').oninput=e=>{V3.top=+e.target.value;$('v3tv').textContent=V3.top+'%';v3draw();};$('v3sel').onchange=()=>v3build();$('v3cS').onchange=()=>v3build();
   $('v3leg').addEventListener('click',e=>{const b=e.target.closest('[data-txk],[data-txo],[data-txall]');if(!b)return;const H=V3.wHide||(V3.wHide=new Set());if(b.dataset.txall!=null)H.clear();else if(b.dataset.txo!=null){const k=b.dataset.txo;(V3.wKeys||[]).forEach(x=>{if(x===k||x.split('+').includes(k))H.delete(x);else H.add(x);});}else{const k=b.dataset.txk;H.has(k)?H.delete(k):H.add(k);}v3build();});
   document.querySelectorAll('.v3views [data-v]').forEach(b=>b.onclick=()=>{const v=b.dataset.v;[V3.yaw,V3.pitch]=v==='side'?[0,0]:v==='top'?[0,1.5707]:[1.5707,0];v3draw();});
   $('v3spin').onclick=()=>{V3.spin=!V3.spin;$('v3spin').setAttribute('aria-pressed',V3.spin);if(V3.spin)v3loop();else if(V3.mode==='wire'&&!V3.wl)v3wloop();};
   addEventListener('resize',()=>{if(!$('tp-3d').hidden)v3draw();});
+  const v3reset=()=>{V3.yaw=-0.5;V3.pitch=0.35;V3.zoom=1;V3.spin=false;$('v3spin').setAttribute('aria-pressed','false');v3draw();};$('v3rs').onclick=v3reset;
+  cv.addEventListener('keydown',e=>{if(e.key==='+'||e.key==='='){V3.zoom=Math.min(4,V3.zoom*1.15);v3draw();e.preventDefault();}else if(e.key==='-'||e.key==='_'){V3.zoom=Math.max(0.5,V3.zoom/1.15);v3draw();e.preventDefault();}else if(e.key==='0'){v3reset();e.preventDefault();}});
+  $('v3png').onclick=()=>{try{v3draw();const c2=$('v3'),gc=$('v3gl'),o=document.createElement('canvas');o.width=c2.width;o.height=c2.height;const x=o.getContext('2d');x.fillStyle='#0b0d12';x.fillRect(0,0,o.width,o.height);if(gc&&gc.style.display!=='none'&&gc.width)x.drawImage(gc,0,0,o.width,o.height);x.drawImage(c2,0,0);
+    const nm=(node('A',sel[0])||{a:'brain'}).a,a=document.createElement('a');a.download=`mouse-brain-3d_${V3.mode}_${V3.age}_${nm}.png`.replace(/[^\w.\-]+/g,'-');a.href=o.toDataURL('image/png');a.click();toast('3D view saved as PNG');}catch(err){toast('This browser would not save the 3D image');}};
+  const mL=()=>{const n=[...document.querySelectorAll('.v3mb input[type=checkbox]')].filter(x=>x.checked).length;$('v3moreS').textContent=`More layers · ${n} on`;};document.querySelector('.v3mb').addEventListener('change',mL);mL();
   v3build();}
 // ---- anatomical context for the wiring view: divisions, their surfaces, soft rendering ----
 // muted, and kept clear of the flow colours (orange outputs, sky-blue inputs)
@@ -1531,7 +1538,7 @@ function v3drawW(){const cv=$('v3'),q=V3.pts,w=q.wire;const W=cv.clientWidth,H=M
     if(w)v3wireDraw(g,proj2,W,H);
     g.font='12px Instrument Sans,sans-serif';g.fillStyle='#c9cfdb';g.strokeStyle='#c9cfdb';g.lineWidth=1;const o0=proj2(0,0,0),ax=proj2(-1,0,0),up=proj2(0,1,0);
     const ar=(a2,t)=>{g.beginPath();g.moveTo(W-60,H-40);const dx=a2[0]-o0[0],dy=a2[1]-o0[1],Ln=Math.hypot(dx,dy)||1;g.lineTo(W-60+dx/Ln*28,H-40+dy/Ln*28);g.stroke();g.fillText(t,W-60+dx/Ln*34-4,H-40+dy/Ln*34+4);};ar(ax,'A');ar(up,'D');
-    g.fillText(AN.idx?'50 µm':'',12,H-12);return;}
+    g.fillRect(14,H-16,sc2,2);g.fillText('1 mm',14,H-22);return;}
   if(V3.bgKey!==key||!V3.bg){const bg=V3.bg||(V3.bg=document.createElement('canvas'));bg.width=W*dpr;bg.height=H*dpr;const b0=bg.getContext('2d');
     const ly=V3.ly||(V3.ly=document.createElement('canvas'));ly.width=W*dpr;ly.height=H*dpr;const b=ly.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);b.clearRect(0,0,W,H);
     if(an){const P=q.P,n=P.length/3,S=[];const r=Math.max(3,sc*0.2*2.4);
@@ -1583,11 +1590,11 @@ async function anLoad(age){if(!('DecompressionStream' in window))return null;if(
     return AN.vol[age]={ont:O_,src:a.src,pc,c0,v,labs:a.labs,dims:a.dims,sumL,divL,prt,off,pvox:csum.filter((_,k)=>k%4===3),pbd:Uint32Array.from(pbd),outer:Uint32Array.from(outer),bnd:Uint32Array.from(bnd),sb:Uint32Array.from(sb)};}catch(e){console.warn('anatomy',e);return null;}})();}
 const GLV=`attribute vec3 p0;attribute vec4 c;attribute float q;attribute float f;uniform float Fm;uniform vec3 O[27];uniform float Hd[27];uniform float K;uniform vec4 R;uniform vec2 S;uniform float ps;uniform vec2 Z;varying vec4 vc;
 void main(){int qi=int(q+0.5);vec3 p=p0+O[qi]*K;float hv=Hd[qi];float x1=p.x*R.x+p.z*R.y,z1=-p.x*R.y+p.z*R.x,y1=p.y*R.z-z1*R.w,z2=p.y*R.w+z1*R.z;float t=clamp((z2-Z.x)/(Z.y-Z.x),0.,1.);
-gl_Position=vec4(x1*S.x,y1*S.y,0.,1.);gl_PointSize=ps;vc=vec4(c.rgb,hv*c.a*(0.35+0.95*t)*(Fm>0.5&&f<0.5?0.26:1.));if(hv<0.01)gl_Position=vec4(2.,2.,2.,1.);}`;
+gl_Position=vec4(x1*S.x,y1*S.y,0.,1.);gl_PointSize=ps;bool fo=Fm>0.5&&f>0.5;vc=vec4(c.rgb*(fo?(0.4+0.8*t):1.),hv*c.a*(0.35+0.95*t)*(Fm>0.5&&f<0.5?0.26:fo?(Fm-1.):1.));if(hv<0.01)gl_Position=vec4(2.,2.,2.,1.);}`;
 const GLF=`precision mediump float;varying vec4 vc;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float a=vc.a*(1.-smoothstep(0.35,1.,r));gl_FragColor=vec4(vc.rgb*a,a);}`;
 function glInit(){if(V3.glTried)return V3.gl;V3.glTried=true;const cv=$('v3'),c=document.createElement('canvas');c.id='v3gl';c.setAttribute('aria-hidden','true');
   cv.parentNode.insertBefore(c,cv);const wrap=document.createElement('div');wrap.className='v3stack';cv.parentNode.insertBefore(wrap,c);wrap.appendChild(c);wrap.appendChild(cv);
-  const g=c.getContext('webgl',{premultipliedAlpha:true,antialias:true,alpha:false});if(!g){c.remove();return V3.gl=null;}
+  const g=c.getContext('webgl',{premultipliedAlpha:true,antialias:true,alpha:false,preserveDrawingBuffer:true});if(!g){c.remove();return V3.gl=null;}
   const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o;},pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,GLV));g.attachShader(pr,sh(g.FRAGMENT_SHADER,GLF));g.linkProgram(pr);
   if(!g.getProgramParameter(pr,g.LINK_STATUS)){c.remove();return V3.gl=null;}g.useProgram(pr);
   return V3.gl={g,c,pr,pb:g.createBuffer(),cb:g.createBuffer(),n:0,key:null,qb:g.createBuffer(),fb:g.createBuffer(),loc:{q:g.getAttribLocation(pr,'q'),f:g.getAttribLocation(pr,'f'),Fm:g.getUniformLocation(pr,'Fm'),O:g.getUniformLocation(pr,'O'),Hd:g.getUniformLocation(pr,'Hd'),K:g.getUniformLocation(pr,'K'),p:g.getAttribLocation(pr,'p0'),c:g.getAttribLocation(pr,'c'),R:g.getUniformLocation(pr,'R'),S:g.getUniformLocation(pr,'S'),ps:g.getUniformLocation(pr,'ps'),Z:g.getUniformLocation(pr,'Z')}};}
@@ -1604,10 +1611,10 @@ function glBuild(av,w,showDiv){const G=V3.gl,[L,D,A]=av.dims,DA=D*A,sp=0.05,v=av
   const wh=[255,255,255],tc=tagCol.map(c=>c?hexA(c):null);
   for(const i of av.sb){const s=av.sumL[v[i]];if(!s)continue;const sd=Math.floor(i/DA)>=L/2?1:0;
     if(inR.has(s)&&sd===1)put(i,wh,0.10);else{const t=tagK[s*2+sd];if(t&&tc[t])put(i,tc[t],0.085);}}
-  G.foc=0;const fl=focLabs(av);if(fl){fv=1;G.foc=1;const nd=node(av.ont||'A',V3.pick),rc=hexA(nd&&nd.c?nd.c:'#ffd25a'),br=rc.map(x=>Math.min(255,Math.round(x*0.6+102)));
+  G.foc=0;const fl=focLabs(av);if(fl){fv=1;G.foc=1;let ns_=0;const nd=node(av.ont||'A',V3.pick),rc=hexA(nd&&nd.c?nd.c:'#ffd25a'),br=rc.map(x=>Math.min(255,Math.round(x*0.6+102)));
     for(let i=0;i<v.length;i++){const li=v[i];if(!li||!fl[li])continue;const l=Math.floor(i/DA),d=Math.floor(i/A)%D,x=i%A;
       const sf=x===0||x===A-1||d===0||d===D-1||l===0||l===L-1||!fl[v[i-1]]||!fl[v[i+1]]||!fl[v[i-A]]||!fl[v[i+A]]||!fl[v[i-DA]]||!fl[v[i+DA]];
-      if(sf)put(i,br,0.42);else if((x+d+l)%2===0)put(i,rc,0.07);}fv=0;}
+      if(sf){put(i,br,0.42);ns_++;}else if((x+d+l)%2===0)put(i,rc,0.07);}fv=0;G.foc=1+Math.max(0.16,Math.min(1,Math.sqrt(1000/Math.max(1,ns_))));}
   const g=G.g;g.bindBuffer(g.ARRAY_BUFFER,G.pb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(pos),g.STATIC_DRAW);
   g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(col),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(qq),g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,G.fb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(ff),g.STATIC_DRAW);G.n=pos.length/3;
   let e=0;for(let k=0;k<pos.length;k++)e=Math.max(e,Math.abs(pos[k]));G.ext=e;}
@@ -1616,7 +1623,7 @@ function glDraw(W,H,dpr,sc,R){const G=V3.gl,g=G.g,c=G.c;if(c.width!==Math.round(
   g.useProgram(G.pr);g.bindBuffer(g.ARRAY_BUFFER,G.pb);g.enableVertexAttribArray(G.loc.p);g.vertexAttribPointer(G.loc.p,3,g.FLOAT,false,0,0);
   g.bindBuffer(g.ARRAY_BUFFER,G.cb);g.enableVertexAttribArray(G.loc.c);g.vertexAttribPointer(G.loc.c,4,g.UNSIGNED_BYTE,true,0,0);
   g.bindBuffer(g.ARRAY_BUFFER,G.qb);g.enableVertexAttribArray(G.loc.q);g.vertexAttribPointer(G.loc.q,1,g.FLOAT,false,0,0);
-  if(G.loc.f>=0){g.bindBuffer(g.ARRAY_BUFFER,G.fb);g.enableVertexAttribArray(G.loc.f);g.vertexAttribPointer(G.loc.f,1,g.FLOAT,false,0,0);}g.uniform1f(G.loc.Fm,G.foc?1:0);
+  if(G.loc.f>=0){g.bindBuffer(g.ARRAY_BUFFER,G.fb);g.enableVertexAttribArray(G.loc.f);g.vertexAttribPointer(G.loc.f,1,g.FLOAT,false,0,0);}g.uniform1f(G.loc.Fm,G.foc?Math.max(1.16,G.foc):0);
   {const av=AN.vol[V3.age],O=new Float32Array(NPART*3),Hd=new Float32Array(NPART);for(let k=0;k<NPART;k++){Hd[k]=partKeyOn(k)?1:0;if(av&&av.off){O[k*3]=av.off[k][0];O[k*3+1]=av.off[k][1];O[k*3+2]=av.off[k][2];}}g.uniform3fv(G.loc.O,O);g.uniform1fv(G.loc.Hd,Hd);g.uniform1f(G.loc.K,exK()*EXA);}
   g.uniform4f(G.loc.R,...R);g.uniform2f(G.loc.S,2*sc/W,2*sc/H);g.uniform1f(G.loc.ps,Math.max(1.5,0.05*sc*dpr*2.0));const e=G.ext||7;g.uniform2f(G.loc.Z,-e,e);
   g.drawArrays(g.POINTS,0,G.n);}
@@ -1857,7 +1864,7 @@ function slDraw(){const box=$('v3sl');if(!box)return;const av=slAv();const show=
   const t=document.createElement('canvas');t.width=dm.w;t.height=dm.h;t.getContext('2d').putImageData(im,0,0);
   const sc=Math.min((W-20)/dm.w,(H-28)/dm.h),ox=(W-dm.w*sc)/2,oy=(H-dm.h*sc)/2+4;g.imageSmoothingEnabled=false;g.drawImage(t,ox,oy,dm.w*sc,dm.h*sc);V3.sl.geo={ox,oy,sc,dm};
   g.font='12px Instrument Sans,sans-serif';g.fillStyle='#9aa3b5';const mm=((k-(dm.n-1)/2)*0.05).toFixed(2);
-  g.fillText(`${{cor:'Coronal',sag:'Sagittal',hor:'Horizontal'}[pl]} slice · ${V3.age} · ${mm} mm from centre${me>0?' · white outline = '+wName(me):''}${V3.pick!=null?' · gold = '+lbA(av.ont,V3.pick):''}`,10,H-8);
+  g.fillText(`${{cor:'Coronal',sag:'Sagittal',hor:'Horizontal'}[pl]} slice · ${V3.age} · ${mm} mm from centre${me>0&&V3.pick===me?' · gold with white outline = '+wName(me):(me>0?' · white outline = '+wName(me):'')+(V3.pick!=null?' · gold = '+lbA(av.ont,V3.pick):'')}`,10,H-8);
   const sb=1/0.05*sc;g.fillStyle='#c9cfdb';g.fillRect(W-14-sb,H-14,sb,2);g.fillText('1 mm',W-14-sb,H-20);}
 function ftLab(av,li){return av.prt[li*2]===24||av.prt[li*2]===25;}
 function slPlaneIn3D(g,proj){const av=slAv();if(!V3.sl.on||V3.sl.pl3===false||!av||$('v3sl').hidden)return;const [L,D,A]=av.dims,sp=0.05,k=V3.sl.k??0,pl=V3.sl.pl;
@@ -1881,11 +1888,15 @@ function slInit(){const cv=$('v3s');if(!cv||cv._init)return;cv._init=1;
   grip.addEventListener('pointermove',e=>{if(!gd)return;V3.sl.h=Math.max(140,Math.min(620,gd.h+(gd.y-e.clientY)*-1));V3.sl.key=null;slDraw();});grip.addEventListener('pointerup',()=>gd=null);
   grip.addEventListener('keydown',e=>{const d={ArrowUp:-30,ArrowDown:30}[e.key];if(!d)return;V3.sl.h=Math.max(140,Math.min(620,V3.sl.h+d));V3.sl.key=null;slDraw();e.preventDefault();});
   addEventListener('resize',()=>{V3.sl.key=null;slDraw();});}
-function anFocus(id,av){V3.pick=id;V3.sl.key=null;V3.bgKey=null;const o=av.ont,w=V3.pts&&V3.pts.wire,fl=focLabs(av);let n=0;if(fl)for(let i=0;i<av.v.length;i++)if(fl[av.v[i]])n++;
+// adult region -> the embryonic compartment it grows from (coarse: by major division)
+const A2D={CB:16809,MB:16649,TH:16375,HY:15567,P:17092,MY:17352,STR:15751,PAL:15751,Isocortex:15903,OLF:15903,HPF:15903,CTXsp:15903};
+function a2d(id){let k=id,h=0;while(k&&h<40){const n=node('A',k);if(!n)return null;if(A2D[n.a])return A2D[n.a];k=n.p;h++;}return null;}
+function anFocus(id,av,auto){V3.pick=id;V3.pickAuto=!!auto;if(V3.sl)V3.sl.key=null;V3.bgKey=null;const o=av.ont,w=V3.pts&&V3.pts.wire,fl=focLabs(av);let n=0;if(fl)for(let i=0;i<av.v.length;i++)if(fl[av.v[i]])n++;
+  if(!n){V3.pick=null;V3.pickAuto=false;const b0=$('v3pick');b0.hidden=true;b0.innerHTML='';v3draw();return 0;}
   const path=[];let k=id,h=0;while(k&&h<12){const nd=node(o,k);if(!nd)break;path.unshift(nd.a);k=nd.p;h++;}
-  const bx=$('v3pick');bx.hidden=false;bx.innerHTML=`<button type="button" class="x" aria-label="Close" data-pclose>×</button><h4>${esc(lbN(o,id))} <small>(${esc(lbA(o,id))})</small></h4><p class="fhint">Shown in focus${w?`; it is not among the partners drawn for ${esc(wName(w.A?(w.A.via||sel[0]):sel[0]))}`:''}. Press Esc, double-click the brain or × to show everything again.</p>`+
+  const bx=$('v3pick');bx.hidden=false;bx.innerHTML=`<button type="button" class="x" aria-label="Close" data-pclose>×</button><h4>${esc(lbN(o,id))} <small>(${esc(lbA(o,id))})</small></h4><p class="fhint">${auto&&V3.devFrom?`Your chosen region, ${esc(V3.devFrom)}, grows out of this embryonic compartment${(EDIVS.find(e=>e[0]===id)||[])[1]?' ('+esc(EDIVS.find(e=>e[0]===id)[1])+')':''}, shown in focus (adult regions are not labelled before birth). Click another part’s name, or a region in the slice, to look at it instead`:auto?'Your chosen region, in focus. Click another part’s name, or a region in the slice, to look at it instead':'Shown in focus'}${w?`; it is not among the partners drawn for ${esc(wName(w.A?(w.A.via||sel[0]):sel[0]))}`:''}. Press Esc, double-click the brain or × to show everything again.</p>`+
    `<p>${n?`${(n*1.25e-4).toFixed(n*1.25e-4<1?3:2)} mm³ in this ${esc(V3.age)} brain (${esc(av.src||'')}, both sides${av.src&&av.src.startsWith('LSFM')?'; cleared tissue, ~30% smaller than fixed brains':''}).`:''} <small>${esc(path.join(' › '))}</small></p>`+
-   (o==='A'?`<p><button type="button" class="nm" data-mkchosen="${id}">Make ${esc(lbA(o,id))} the chosen region</button></p>`:`<p class="note">Developmental (prosomeric) label from DevCCF. Adult regions grow out of these compartments.</p>`);v3draw();slDraw();}
+   (auto?'':o==='A'?`<p><button type="button" class="nm" data-mkchosen="${id}">Make ${esc(lbA(o,id))} the chosen region</button></p>`:`<p class="note">Developmental (prosomeric) label from DevCCF. Adult regions grow out of these compartments.</p>`);v3draw();slDraw();}
 
 // ---- BICCN single-neuron reconstructions (adult; braincircuits.info table S4, CC BY-SA 4.0) ----
 const SN={idx:null,sh:{},busy:{}};const SNC=['#ffd166','#06d6a0','#ef476f','#4cc9f0','#f78c6b','#b388ff','#80ed99','#ff9e00','#e0aaff','#90e0ef','#f15bb5','#c9f299'];
@@ -1912,7 +1923,7 @@ function snCard(c){V3.snPick=c.n.i;V3.pick=null;const n=c.n,box=$('v3pick'),T={}
    `<ul><li>Genotype: ${esc(n.g)}${n.a?` · age ${esc(n.a)}${/^\d+$/.test(n.a)?' days':''}`:''}${n.sx?` · ${esc(n.sx.toLowerCase())}`:''}</li><li>Axon length: <b>${(n.len/1000).toFixed(1)} mm</b> (full-resolution tracing) · ${n.nt.toLocaleString()} axon endings</li>`+
    `<li>Where its axon ends (share of endings, adult CCFv3 regions${n.nt>0&&tot<n.nt?'; endings outside the atlas left out':''}): ${top||'none recorded'}</li><li>Source: ${esc(n.pr==='huang_fmost'?'Huang lab (CSHL), fMOST':n.pr==='zeng_fmost'?'SEU–Allen (Peng, Zeng), fMOST':n.pr)}; cell ${esc(n.i)}</li></ul>`+
    `<p class="acts">${n.v?`<a href="${esc(n.v)}" target="_blank" rel="noopener">Open this neuron in NeuroXiv</a> `:''}<a href="https://braincircuits.info/pages/data" target="_blank" rel="noopener">BICCN Anatomy Package</a> <small>Data CC BY-SA 4.0. The path drawn is simplified (about 20–30 µm) and mapped from the adult reference onto this brain by structure centres.</small></p>`;V3.bgKey=null;v3draw();}
-function v3pickClose(){V3.snPick=null;V3.pick=null;if(V3.sl)V3.sl.key=null;const b=$('v3pick');if(b){b.hidden=true;b.innerHTML='';}V3.bgKey=null;v3draw();}
+function v3pickClose(){if(V3.pickAuto){V3.autoOff=sel[0];V3.pickAuto=false;}V3.snPick=null;V3.pick=null;if(V3.sl)V3.sl.key=null;const b=$('v3pick');if(b){b.hidden=true;b.innerHTML='';}V3.bgKey=null;v3draw();}
 function v3pickShow(id){const w=V3.pts&&V3.pts.wire;if(!w)return;V3.pick=id;const A=w.A,me=A.via||sel[0],box=$('v3pick');const f=(x)=>x<0.01?x.toPrecision(1):x<1?x.toPrecision(2):x.toFixed(1);
   const io=A.inp.find(p=>p.id===id),oo=A.out.find(p=>p.id===id),rk=(arr,p)=>p?[...arr].sort((a,b)=>(b.i+b.c)-(a.i+a.c)).findIndex(q=>q.id===id)+1:0;
   const dl=(p,arr,dir)=>p?`<li><b>${dir}</b>: strength ${f(p.i+p.c)} <small>(same side ${f(p.i)} · opposite ${f(p.c)}, normalized projection volume)</small>, ${(n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'))(rk(arr,p))} strongest of ${arr.length}</li>`:'';
@@ -1953,18 +1964,34 @@ if(SOLO3D){document.documentElement.classList.add('solo3d');document.title='Mous
 const RMQ=matchMedia('(prefers-reduced-motion: reduce)');window.DBG={get V3(){return V3;},get AN(){return AN;},exPart:p=>exPart(p),exPt:p=>exPt(p),draw:()=>{V3.bgKey=null;if(V3.gl)V3.gl.vk=null;v3draw();},get sel(){return sel;},setSel:ids=>setSel(ids),v3build:()=>v3build(),rec:()=>rec(),imgSrc:(r,p)=>imgSrc(r,p),goRec:id=>{const r=R.find(x=>x.id===id);if(!r.onts.includes(ont))$('oD').click();ai=ages.findIndex(a=>a.k===r.age);pick[r.age]=r.atlas;return render();}};
 function v3wloop(){if(V3.mode!=='wire'||!V3.flow||RMQ.matches||$('tp-3d').hidden||V3.spin){V3.wl=false;return;}V3.wl=true;v3draw();requestAnimationFrame(v3wloop);}
 function v3loop(){if(!V3.spin||$('tp-3d').hidden)return;V3.yaw+=0.012;v3draw();requestAnimationFrame(v3loop);}
-function v3ages(list){const sel=$('v3a');const want=V3.age||(()=>{const d=ages.length&&rec()?rec().day:10;let b=list[0],bd=1e9;list.forEach(a=>{const q=Math.abs(X(a[0]==='E'?+a.slice(1)-19:+a.slice(1))-X(d));if(q<bd){bd=q;b=a;}});return b;})();
-  V3.age=list.includes(want)?want:list[0];sel.innerHTML=list.map(a=>`<option${a===V3.age?' selected':''}>${a}</option>`).join('');const r_=rec(),hd=r_?(r_.day<0?'E'+(r_.day+19):'P'+r_.day):null;sel.title=hd&&hd!==V3.age?`Nearest age with 3D data to ${hd} (the age chosen above)`:'Age shown in 3D';}
+function v3near(list){const d=ages.length&&rec()?rec().day:10;let b=list[0],bd=1e9;list.forEach(a=>{const q=Math.abs(X(a[0]==='E'?+a.slice(1)-19:+a.slice(1))-X(d));if(q<bd){bd=q;b=a;}});return b;}
+// keep the 3D view on the region, age and gene chosen in the bar above (nearest age with 3D data)
+function v3sync(){if(typeof V3==='undefined'||!V3.init||!V3.shell||$('tp-3d').hidden)return;let need=V3.bsel!==sel[0];
+  const L=V3.alist||[];if(L.length&&V3.ageFor!==ai){const w=v3near(L);if(w&&w!==V3.age){V3.age=w;need=true;}}
+  if(typeof FCG!=='undefined'&&FCG&&FCG!==V3.hdrG){V3.hdrG=FCG;if(V3.mode==='gene'&&FCG!==V3.gene&&[...$('v3g').options].some(o=>o.value===FCG)){V3.gene=FCG;$('v3g').value=FCG;need=true;}}
+  if(need)v3build();}
+function v3ages(list){const sel=$('v3a');V3.alist=list;const want=V3.age||(()=>{const d=ages.length&&rec()?rec().day:10;let b=list[0],bd=1e9;list.forEach(a=>{const q=Math.abs(X(a[0]==='E'?+a.slice(1)-19:+a.slice(1))-X(d));if(q<bd){bd=q;b=a;}});return b;})();
+  V3.age=list.includes(want)?want:list[0];sel.innerHTML=list.map(a=>`<option${a===V3.age?' selected':''}>${a}</option>`).join('');const r_=rec(),hd=r_?(r_.day<0?'E'+(r_.day+19):'P'+r_.day):null;sel.title=hd&&hd!==V3.age?`Nearest age with 3D data to ${hd} (the age chosen above)`:'Age shown in 3D';const nt=$('v3aN');if(nt)nt.textContent=!hd||hd===V3.age?'':V3.ageFor===ai?`the bar above shows ${hd}`:`nearest to ${hd}`;}
+function v3toBar(){const k=ages.findIndex(a=>a.k===V3.age);if(k>=0){V3.ageFor=null;if(k!==ai){ai=k;render();}}else V3.ageFor=ai;}
 function v3pts(dims,idx,sp,flip){const [L,D,A]=dims,n=idx.length,P=new Float32Array(n*3);for(let k=0;k<n;k++){const i=idx[k],l=Math.floor(i/(D*A)),d=Math.floor(i/A)%D,a=i%A;
   P[k*3]=((flip.a?A-1-a:a)-A/2)*sp;P[k*3+1]=-((flip.d?D-1-d:d)-D/2)*sp;P[k*3+2]=(l-L/2)*sp;}return P;}
-async function v3build(){if(!V3.shell)return;if(typeof writeHashSoon==='function')writeHashSoon();const m=V3.mode;try{v3partsUI();}catch(e){}$('v3gL').hidden=m!=='gene';$('v3g2L').hidden=m!=='gene';$('v3selL').hidden=m!=='cells';$('v3cL').hidden=m!=='cells';$('v3clip').parentElement.hidden=!(m==='wire'||m==='cells');$('v3cSL').hidden=m!=='cells';$('v3wL').hidden=m!=='wire';$('v3t').parentElement.hidden=m==='wire';let info='';
+async function v3build(){if(!V3.shell)return;if(typeof writeHashSoon==='function')writeHashSoon();const m=V3.mode;const selCh=V3.bsel!==sel[0];V3.bsel=sel[0];if(typeof FCG!=='undefined')V3.hdrG=V3.hdrG||FCG;try{v3partsUI();}catch(e){}$('v3gL').hidden=m!=='gene';$('v3g2L').hidden=m!=='gene';$('v3selL').hidden=m!=='cells';$('v3cL').hidden=m!=='cells';$('v3clip').parentElement.hidden=!(m==='wire'||m==='cells');$('v3cSL').hidden=m!=='cells';$('v3wL').hidden=m!=='wire';$('v3t').parentElement.hidden=m==='wire';let info='';
   if(V3.gl)V3.gl.c.style.display='none';
   if(m==='anat'){AN.idx=AN.idx||await v3json('g3/anat/index.json');v3ages(Object.keys(AN.idx.ages));try{v3partsUI();}catch(e){}$('v3t').parentElement.hidden=true;$('v3clip').parentElement.hidden=false;
     if(!glInit()){$('v3info').textContent='This view needs WebGL, which this browser has turned off.';return;}const ag=V3.age;$('v3info').textContent='Loading the '+ag+' brain…';const av=await anLoad(ag);if(V3.mode!=='anat'||V3.age!==ag)return;
     if(!av){$('v3info').textContent='The 3D brain could not be loaded in this browser.';return;}
     V3.pts={anatOnly:true,P:new Float32Array(0),val:[],wkey:(V3.wk=(V3.wk||0)+1)};const emb=av.ont==='D',nv=av.v.reduce((s_,x)=>s_+(x?1:0),0);
     $('v3info').innerHTML=`${esc(ag)} brain (${esc(av.src==='LSFM_P0'||av.src==='LSFM_P2'?'Dev-LSFM, light-sheet, cleared; about 30% smaller than fixed brains':av.src&&av.src.startsWith('DevCCF')?'DevCCF, light-sheet with MRI-guided shape':'epDevAtlas, serial two-photon')}), ${(nv*1.25e-4).toFixed(1)} mm³ labelled, 50 µm grid. `+(emb?'Coloured by prosomeric compartment (developmental labels): the forebrain, midbrain and hindbrain segments that adult regions grow out of. ':'Coloured by adult division (Allen CCFv3 labels). ')+'Click a part name to bring it into focus, or click a region in the slice below.';
-    $('v3leg').innerHTML='';v3draw();return;}
+    $('v3leg').innerHTML='';
+    if(selCh){V3.autoOff=null;if(V3.pick!=null){V3.pick=null;V3.pickAuto=false;}}
+    if(V3.pickAuto){V3.pick=null;V3.pickAuto=false;}V3.devFrom=null;
+    const sn_=sel[0]!=null?node(ont,sel[0]):null;
+    if(V3.pick==null&&V3.autoOff!==sel[0]&&sn_&&sn_.a!=='root'){let tg=null;if(ont==='A')tg=emb?a2d(sel[0]):sel[0];else if(emb)tg=sel[0];
+      if(tg!=null){V3.pick=tg;V3.pickAuto=true;if(ont==='A'&&emb)V3.devFrom=sn_.n;}}
+    if(V3.pick!=null){if(V3.sl)V3.sl.key=null;if(anFocus(V3.pick,av,V3.pickAuto)!==0)return;}
+    {const b_=$('v3pick');if(V3.pick==null){b_.hidden=true;b_.innerHTML='';}}
+    if(emb&&sn_&&sn_.a!=='root')$('v3info').insertAdjacentHTML('beforeend',` Before birth the brain carries developmental labels only, so ${esc(sn_.n)} cannot be outlined here; it grows out of one of these compartments.`);
+    v3draw();return;}
   if(m==='wire'){info=await v3wire();$('v3info').textContent=info;const ww=V3.pts&&V3.pts.wire;$('v3leg').innerHTML=!ww?'':ww.cre?txChips(' neurons')+'<div class="v3two"><span>◆ input · ● output</span></div><p class="note keep" style="margin-top:6px">Colour = transmitter class of the Cre-labelled neurons (driver line). These are the labelled cells\' own projections. Classes never injected in a structure are missing.</p>':ww.txm?txChips('')+'<div class="v3two"><span>◆ input · ● output</span></div><p class="note keep" style="margin-top:6px">Colour = transmitters made by the <b>source</b> structure\'s neurons (adult ISH markers). A proxy: it does not show which of the source\'s neurons project, so a mixed structure stays mixed.</p>':'<div class="v3two"><span><i style="background:#6C8CFF"></i>◆ input</span><span><i style="background:#F05D8C"></i>● output</span><span><i style="background:#fff;border:1px solid var(--line)"></i>selected region</span></div>';v3draw();if(!V3.wl)v3wloop();return;}
   if(m==='gene'){const G=V3.genes[V3.gene]||(V3.genes[V3.gene]=await v3json(`g3/${V3.gene}.json`));const G2=V3.gene2&&V3.gene2!==V3.gene?(V3.genes[V3.gene2]||(V3.genes[V3.gene2]=await v3json(`g3/${V3.gene2}.json`))):null;
     v3ages(V3.shell.ages.filter(a=>G.ages[a]&&(!G2||G2.ages[a])));
@@ -2460,7 +2487,7 @@ $('csvM').onclick=e=>{if(EST){const A=DATA.onto.A,rows=[[`# Pooled values are mo
   Object.values(A).filter(n=>n.m&&n.m.t90!=null).sort((a,b)=>a.m.t90-b.m.t90).forEach(n=>{const p=n.m.per,g=a=>p[a]?p[a].slice(0,2).map(v=>v==null?'':v.toFixed(1)):['',''];rows.push([`"${n.n}"`,n.a,n.m.t90,n.m.spread??'',...g('DeMBA'),...g('epDevAtlas'),...g('DevCCF')]);});
   copy(rows.map(r=>r.join(',')).join('\n'),e.target);};
 document.addEventListener('click',e=>{const c=e.target.closest('[data-cmi]');if(c){e.preventDefault();cmGo(+c.dataset.cmi);}});
-const TABK=['growth','3d','wire','cells','timeline','focus','about'];
+const TABK=['growth','3d','wire','cells','focus','timeline','about'];
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
   const kh=$('khelp');
@@ -2691,19 +2718,19 @@ function fcShow(g){
   setTimeout(()=>{try{noteFold($('tp-focus'));}catch(e){}try{fcFold();}catch(e){}},500);
 }
 const FXS=[['fx-cmp','Side by side'],['fx-emb','Before birth'],['fx-ish','After birth'],['fx-case','Case study'],['fx-src','Sources']];
-function noteFold(root){(root||document).querySelectorAll('.tabpanel p,.tabpanel div.note').forEach(el=>{
+function noteFold(root){if(innerWidth>=1280)return;(root||document).querySelectorAll('.tabpanel p,.tabpanel div.note').forEach(el=>{
   if(el.dataset.nf)return;
   if(el.classList.contains('lead'))return;
-  if(el.closest('[hidden],details,#tp-about,#fcRefs,.fctl,#dcW,.tsum,#v3pick,#v3parts')||el.classList.contains('keep'))return;
+  if(el.closest('[hidden],details,#tp-about,#fcRefs,.fctl,#dcW,.tsum,#v3pick,#v3parts,.v3side')||el.classList.contains('keep'))return;
   if(el.querySelector('select,input,button,textarea'))return;
   const txt=(el.textContent||'').trim();if(txt.length<70)return;
   const lh=parseFloat(getComputedStyle(el).lineHeight)||18;
   if(el.getBoundingClientRect().height<lh*2.6)return;
   el.dataset.nf='1';el.classList.add('fold');
-  const b=document.createElement('button');b.type='button';b.className='nmore';b.textContent='method';
+  const b=document.createElement('button');b.type='button';b.className='nmore';b.textContent='more';
   b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Show the full note');
   b.addEventListener('click',()=>{const on=el.classList.toggle('fold');
-    b.setAttribute('aria-expanded',String(!on));b.textContent=on?'method':'less';});
+    b.setAttribute('aria-expanded',String(!on));b.textContent=on?'more':'less';});
   el.after(b);});}
 let NFT=null;
 function noteFoldSoon(){clearTimeout(NFT);NFT=setTimeout(()=>{try{noteFold();}catch(e){}},260);}
@@ -3101,12 +3128,13 @@ function gsDraw(){GSLIST=gsRank($('gsIn').value);GSI=0;
   gsMark();}
 function gsMark(){const els=$('gsRes').querySelectorAll('.gsr');els.forEach((e,i)=>e.setAttribute('aria-selected',i===GSI));
   const el=els[GSI];if(el)el.scrollIntoView({block:'nearest'});}
-function gsGo(i){const r=GSLIST[i];if(!r)return;gsClose();
+function gsGo(i){const r=GSLIST[i];if(!r)return;const fromBar=GSKIND==='gene'||GSKIND==='region';gsClose();
   if(r.t==='tab'){showTab(r.tab,true);return;}
   if(r.t==='gene'&&r.ad){showTab('focus');fcAdultOnly(r.k);$('s-focus').scrollIntoView({block:'start'});return;}
+  if(r.t==='gene'&&fromBar&&curTab()!=='focus'){fcShow(r.k);try{v3sync();}catch(e){}toast(`Gene: ${r.k}. Open Gene in focus for the full page on it.`);return;}
   if(r.t==='gene'){showTab('focus');fcShow(r.k);$('s-focus').scrollIntoView({block:'start'});return;}
   if(r.t==='event'){cmGo(r.i);return;}
-  if(r.t==='region'){const go=()=>{setSel([r.id]);render();charts();tables();showTab('growth');document.querySelector('.tabs').scrollIntoView({block:'start'});};
+  if(r.t==='region'){const go=()=>{setSel([r.id]);charts();tables();const n_=node(ont,r.id),t_=curTab();toast(`Region: ${n_?n_.n:r.k}`+(t_==='growth'?'':` (still on ${(document.querySelector('.tabs [aria-selected=true]')||{}).textContent||'this tab'})`));};
     if(r.ont!==ont){wantAge=ages[ai]?ages[ai].k:null;setOnt(r.ont);setTimeout(go,60);}else go();}}
 
 // ---------- shareable view state ----------
@@ -3246,7 +3274,7 @@ async function dl(name,blob){if(/\.csv$/i.test(name)&&blob&&blob.text){try{const
   if(!DLC){dlMsg('Downloads are not available in this view; use Copy instead.');return;}
   try{await DLC.save({filename:name,data:blob});dlMsg('Saved '+name+'.');}catch(e){dlMsg(e&&e.code==='declined'?'Download cancelled.':e&&e.code==='rate_limited'?'A download is already waiting for your confirmation.':'Download not possible here ('+(e&&e.code||'error')+').');}}
 function wrapT(t,n){const w=t.split(' '),L=[''];for(const x of w){if((L[L.length-1]+' '+x).length>n)L.push(x);else L[L.length-1]=(L[L.length-1]+' '+x).trim();}return L;}
-const VIEWER_V='v55';function provLine(){try{writeHash();}catch(e){}const b=EST&&EST.meta&&EST.meta.build;return `Mouse brain development viewer ${VIEWER_V}, data build ${b?b.version+' ('+b.date+')':'?'}, exported ${new Date().toISOString().slice(0,10)}. View: ${location.href}`;}
+const VIEWER_V='v57';function provLine(){try{writeHash();}catch(e){}const b=EST&&EST.meta&&EST.meta.build;return `Mouse brain development viewer ${VIEWER_V}, data build ${b?b.version+' ('+b.date+')':'?'}, exported ${new Date().toISOString().slice(0,10)}. View: ${location.href}`;}
 function svgOut(svg,title,foot){foot=(foot?foot+' ':'')+provLine();const cs=getComputedStyle(document.documentElement),W=svg.clientWidth,bb=svg.getBBox(),H=Math.ceil(Math.max(svg.getBoundingClientRect().height,bb.y+bb.height))+4;let x=svg.outerHTML;for(const v of ['--ink','--line','--mute','--smute','--bg'])x=x.split(`var(${v})`).join(cs.getPropertyValue(v).trim()||'#000');
   const esx=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');const TL=wrapT(title,Math.floor(W/7.5)),FL=wrapT(foot,Math.floor(W/5.6)),top=14+16*TL.length,FH=8+13*FL.length;
   x=x.replace(/<svg[^>]*>/,`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+top+FH}" viewBox="0 ${-top} ${W} ${H+top+FH}" font-family="Inter,Arial,sans-serif" font-size="12"><rect x="0" y="${-top}" width="${W}" height="${H+top+FH}" fill="#fff"/><metadata>${esx(provLine())}</metadata>${TL.map((l,i)=>`<text x="4" y="${-top+16+16*i}" font-size="13" font-weight="600" fill="#14161a">${esx(l)}</text>`).join('')}${FL.map((l,i)=>`<text x="4" y="${H+14+13*i}" font-size="10" fill="#5b616c">${esx(l)}</text>`).join('')}`);return x;}
@@ -3668,6 +3696,18 @@ html.solo3d .brand h1::after{content:' · 3D';}html.solo3d .solo-note{display:bl
 html.solo3d #vwB{display:none!important}html.solo3d .solo-note{max-width:1360px;margin:10px auto 0;padding:0 40px}@media(max-width:760px){html.solo3d .solo-note{padding:0 14px}}
 #wmTb tr.me td{font-weight:600;color:var(--acc)}
 .cbleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;margin-top:6px}.cbleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+.v3wl:not([hidden]){display:contents}
+.v3more{position:relative}.v3more>summary{cursor:pointer;color:#cbd2de;font-size:14px;min-height:32px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid #2a303b;border-radius:8px}
+.v3more[open]>summary{background:#1a1f29}.v3mb{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 0 2px;width:100%}
+.v3more[open]{flex-basis:100%}
+.v3aN{color:#9aa3b2;font-size:12px;font-weight:400}
+.v3keys{font-size:12px;margin:0}
+
+.tabs .tabsep{flex:none;align-self:center;margin:0 2px 0 14px;padding-left:14px;border-left:1px solid var(--line);color:var(--mute);font-size:12px;line-height:20px}
+.tabs button[role=tab].tab2{font-weight:500;font-size:14px;padding:0 10px}
+#s-wire .tbl table{font-size:13px}#s-wire .tbl th{white-space:normal;vertical-align:bottom}#s-wire .tbl td{white-space:normal}#s-wire .tbl .fname{max-width:170px;white-space:normal;text-overflow:clip;overflow:visible}
+html.solo3d .tabs .tabsep{display:none}
 </style>
 </body>
 </html>
