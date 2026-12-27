@@ -142,8 +142,10 @@ a new build and commit.
   with the feed of the last build (including the literal request from each motion, read by a
   nightly job) and refreshes live in the browser from the portal, which allows cross-origin reads.
   The Content-Security-Policy only allows connections to the page itself and that portal.
-- **Text:** summaries are fixed sentences filled in by code; quotes (motion requests, cabinet
-  promises) are verbatim; parties are listed in fixed order. No language model is involved.
+- **Text:** summaries on the cards are fixed sentences filled in by code; quotes are verbatim. The
+  article per topic and the translations (en, de, fr, es, it) are written by a language model,
+  checked in code and labelled as such; the Dutch original is shown with every translated quote.
+- **Updates:** a nightly job in that project commits new builds to `debatten/` on `main`.
 - **Privacy:** no data leave the browser; saved items stay in `localStorage`.
 - **Size:** about 1.5 MB. Listed under Tools (`tools` in `_data/site.json`) and in `sitemap.xml`
   (`sitemapExtra` in `scripts/render.mjs`). Not checked by CI.
