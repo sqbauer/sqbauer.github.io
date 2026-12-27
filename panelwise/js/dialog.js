@@ -36,7 +36,7 @@ const KEYS = [
   ["Reading mode", [["← → or Space", "Turn the page"], ["F", "The figure beside the text"], ["⌘F", "Search this paper"], ["Esc", "Close"]]],
   ["Review", [["Space", "Show the answer"], ["Enter", "Show the answer after typing yours"], ["1–4", "Again, Hard, Good, Easy"]]],
   ["Browse cards", [["← →", "Previous or next card"], ["Esc", "Close the card"]]],
-  ["Anywhere", [["?", "This list"]]],
+  ["Anywhere", [["⌘[", "Back to where you came from"], ["⌘]", "Forward again"], ["?", "This list"]]],
 ];
 function showKeys() {
   let el = $("#keysSheet");

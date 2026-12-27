@@ -100,6 +100,7 @@ function colOrder(lines, start, mid, W) {
   const sorted = order.map(i => pl[i]);
   for (let i = 0; i < sorted.length; i++) lines[start + i] = sorted[i];
 }
+const PARSE_V = 1;   // raise when the text gets better: a paper read before is then read again the next time it is opened
 async function parsePdf(file, prog) {
   const lib = await ensurePdfJs(); prog(0);
   const data = new Uint8Array(await file.arrayBuffer());
@@ -144,7 +145,8 @@ async function parsePdf(file, prog) {
       // a new line: another baseline, a jump back to the left, or a jump right across a column gutter (two columns
       // whose lines share a baseline, e.g. Neuron 2002: "...yet the" + "time-dependent performance gains...")
       if (cur && (Math.abs(y - cur.y) > Math.max(2, .55 * Math.min(h, cur.h)) || x < cur.xEnd - 4 * h || (it.str.trim() && cur.text.trim() && x > (cur.xInk ?? cur.xEnd) + 2.2 * h && (cur.xInk ?? cur.xEnd) < PW_MID + .03 * PW_SPAN && x > PW_MID - .03 * PW_SPAN && x < PW_MID + .1 * PW_SPAN && (cur.xInk ?? cur.xEnd) - cur.x > .35 * PW_SPAN))) push();
-      if (!cur) cur = { text: "", x, y, h, xEnd: x, page: p, bc: 0 };
+      if (!cur) cur = { text: "", x, y, h, xEnd: x, page: p, bc: 0, fc: {} };
+      if (it.fontName) cur.fc[it.fontName] = (cur.fc[it.fontName] || 0) + it.str.replace(/\s/g, "").length;
       if (it.fontName && isBold(it.fontName)) cur.bc += it.str.replace(/\s/g, "").length;
       if (cur.text && x > cur.xEnd + .18 * h && !/\s$/.test(cur.text)) cur.text += " ";
       cur.text += it.str; cur.xEnd = x + (it.width || 0); cur.h = Math.max(cur.h, h);
@@ -155,8 +157,12 @@ async function parsePdf(file, prog) {
     const vp1 = page.getViewport({ scale: 1 });
     colOrder(lines, pageStart, PW_MID, PW_SPAN);
     pageInfo[p] = { imgs, paths, chars, gArea: g.area, gBox: g.box, W: vp1.width, H: vp1.height };
+    // reading the drawing operations decodes the page's images and keeps them until the page is cleaned up:
+    // without this a first open held every page's images (155 MB more for a 72 MB paper) while it stayed open
+    try { page.cleanup(); } catch {}
     if (p % 3 === 0) prog(1, `Page ${p} of ${doc.numPages}`);
   }
+  try { doc.cleanup(); } catch {}
   prog(2);
   fixLigatures(lines);
   // drop running headers/footers
@@ -165,7 +171,12 @@ async function parsePdf(file, prog) {
   for (const l of lines) { const k = norm(l.text); if (!cnt.has(k)) cnt.set(k, new Set()); cnt.get(k).add(l.page); }
   const thr = Math.max(3, doc.numPages * .3);
   const CLUTTER = /downloaded from https?:|see the terms and conditions|wiley online library for rules of use|oa articles are governed by|applicable creative commons licen[cs]e|^\d{6,9}, \d{1,4}, downloaded|this article is protected by copyright|all rights reserved\.?$|^accepted article$/i;
-  const kept = lines.filter(l => !CLUTTER.test(l.text) && !(l.text.length < 140 && cnt.get(norm(l.text)).size >= thr && !CAP_LABEL_ONLY.test(l.text) && !HEAD_RE.test(l.text)) && !/^\d{1,4}$/.test(l.text));
+  // ...and lines that return at the same height in the top or bottom margin (left and right pages often differ, and a
+  // long supplement keeps the count under the share above): "2 Cell Reports 37, 110116, December 14, 2021"
+  const edge = new Map(), edgeKey = l => { const H = (pageInfo[l.page] || {}).H; return H && (l.y < .075 * H || l.y > .925 * H) && l.text.length < 140 ? norm(l.text) + "|" + Math.round(l.y / 4) : null; };
+  for (const l of lines) { const k = edgeKey(l); if (k) { if (!edge.has(k)) edge.set(k, new Set()); edge.get(k).add(l.page); } }
+  const margin = l => { const k = edgeKey(l); return !!k && edge.get(k).size >= 3 && !CAP_RE.test(l.text) && !HEAD_RE.test(l.text); };
+  const kept = lines.filter(l => !CLUTTER.test(l.text) && !margin(l) && !(l.text.length < 140 && cnt.get(norm(l.text)).size >= thr && !CAP_LABEL_ONLY.test(l.text) && !HEAD_RE.test(l.text)) && !/^\d{1,4}$/.test(l.text));
   const hs = kept.map(l => l.h).sort((a, b) => a - b); const medH = hs[Math.floor(hs.length / 2)] || 10;
   // title: biggest text on page 1
   const p1 = kept.filter(l => l.page === 1 && l.text.length > 3);
@@ -176,14 +187,34 @@ async function parsePdf(file, prog) {
   // typical baseline-to-baseline distance (handles double-spaced preprints)
   const gaps = []; for (let i = 1; i < kept.length; i++) { const a = kept[i - 1], b = kept[i]; const g = a.y - b.y; if (a.page === b.page && g > .5 * medH && g < 4 * medH) gaps.push(g); }
   gaps.sort((a, b) => a - b); const medGap = gaps[Math.floor(gaps.length / 2)] || medH * 1.2;
+  // the font most of the text is set in: a short line or two in another font, with space above and the text's own font
+  // below, is a subheading, also when the PDF doesn't say the font is bold (Cell Press)
+  const fontOf = l => { let f = null, n = 0; for (const [k, v] of Object.entries(l.fc || {})) if (v > n) { n = v; f = k; } return n > .85 * l.text.replace(/\s/g, "").length ? f : null; };
+  const fch = new Map(); for (const l of kept) if (Math.abs(l.h - medH) < .1 * medH) { const f = fontOf(l); if (f) fch.set(f, (fch.get(f) || 0) + l.text.length); }
+  const bodyF = [...fch].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const subAt = i => {
+    const a = kept[i], prev = kept[i - 1], f = fontOf(a);
+    if (!bodyF || !f || f === bodyF || Math.abs(a.h - medH) > .3 * medH || !/^[A-Z\u03B1-\u03C9\d]/.test(a.text) || CAP_RE.test(a.text) || HEAD_RE.test(a.text)) return 0;
+    if (prev && prev.page === a.page && prev.y > a.y && prev.y - a.y < 1.4 * medGap && !(HEAD_RE.test(prev.text) && prev.text.length < 60)) return 0;
+    let n = 1; while (n < 4 && kept[i + n] && kept[i + n].page === a.page && fontOf(kept[i + n]) === f && a.y - kept[i + n].y > 0 && kept[i + n - 1].y - kept[i + n].y < 1.4 * medGap) n++;
+    const b = kept[i + n], text = kept.slice(i, i + n).map(l => l.text).join(" ");
+    if (n > 3 || !b || b.page !== a.page || fontOf(b) !== bodyF || !/^[A-Z\d\u201C"(]/.test(b.text) || a.y - b.y < 0 || kept[i + n - 1].y - b.y > 2.2 * medGap || Math.abs(b.x - a.x) > 3 * medH) return 0;
+    return text.length > 11 && text.length < 220 && /[a-z]{3,}\S*\s+\S*[a-z]{2,}/.test(text) && !/[.:;,]$/.test(text) && !/@|\bet al\b|https?:|^(?:S\d+ |Extended Data |Supplementary )?(?:Fig|Table)\b/.test(text) ? n : 0;
+  };
   const paras = []; let cp = null;
   const startP = (l, kind) => { cp = { text: l.text, page: l.page, kind, h: l.h, x: l.x, y: l.y }; paras.push(cp); };
   for (let i = 0; i < kept.length; i++) {
     const l = kept[i], prev = kept[i - 1];
     if (HEAD_RE.test(l.text) && l.text.length < 60) { paras.push({ text: l.text, page: l.page, kind: "head" }); cp = null; continue; }
+    const sn = subAt(i);
+    if (sn) {
+      let t = l.text; for (let j = 1; j < sn; j++) t = /[A-Za-z]-$/.test(t) && /^[a-z]/.test(kept[i + j].text) ? t.slice(0, -1) + kept[i + j].text : t + " " + kept[i + j].text;
+      paras.push({ text: t, page: l.page, kind: "subhead", soft: true, h: l.h, x: l.x, y: l.y }); cp = null; i += sn - 1; continue;
+    }
     if (CAP_RE.test(l.text)) { startP(l, "cap"); cp.labelOnly = CAP_LABEL_ONLY.test(l.text); continue; }
     const next = kept[i + 1];
-    if (l.bold && l.text.length < 140 && /[A-Za-z]{3,}\S*\s+\S*[A-Za-z]{3,}/.test(l.text) && !/[.:;,]$/.test(l.text) && !(prev && prev.bold && prev.page === l.page) && !(next && next.bold)) {
+    if (l.bold && l.text.length < 140 && /[A-Za-z]{3,}\S*\s+\S*[A-Za-z]{3,}/.test(l.text) && !/[.:;,]$/.test(l.text) && !(prev && prev.bold && prev.page === l.page) && !(next && next.bold)
+      && !(next && next.page === l.page && /^[a-z]/.test(next.text) && l.y - next.y > 0 && l.y - next.y < 1.4 * medGap)) {   // (a heading that runs on into its paragraph stays in it, whole)
       paras.push({ text: l.text, page: l.page, kind: "subhead" }); cp = null; continue;   // a heading on its own line
     }
     if (/^\d+(?:\.\d+){1,2}\.?\s+[A-Z]/.test(l.text) && l.text.length < 220 && !/[.]$/.test(l.text)) { paras.push({ text: l.text, page: l.page, kind: "sub" }); cp = null; continue; }
@@ -208,9 +239,9 @@ async function parsePdf(file, prog) {
   for (const p of paras) {
     if (p.kind === "head") { sec = secOf(p.text); sawHead = true; continue; }
     if (p.kind === "sub") continue;
-    if (p.kind === "subhead") { if (sections[sec]) heads.push({ sec, i: sections[sec].length, text: p.text.trim() }); continue; }
+    if (p.kind === "subhead" && !(p.soft && !sections[sec])) { if (sections[sec]) heads.push({ sec, i: sections[sec].length, text: p.text.trim() }); continue; }
     if (p.kind === "cap") {
-      const n = +p.text.match(CAP_RE)[1];
+      const n = +(p.text.match(/^\D*(\d{1,2})/) || [])[1]; if (!n) continue;   // not CAP_RE: "Figure 1" alone on its line, joined with "(a) …", no longer fits it
       const prevCap = captions.get(n);
       if (!prevCap || p.text.length > prevCap.text.length) captions.set(n, { text: p.text.slice(0, 4000), page: p.page, x: p.x, y: p.y });
       continue;
@@ -329,6 +360,6 @@ async function parsePdf(file, prog) {
     pending.forEach((f, k) => { if (use[k]) { f.page = use[k]; f.pages = [use[k], ...f.pages.filter(x => x !== use[k])]; f.autoBox = pageInfo[use[k]].gBox || null; } });
   }
   prog(4);
-  return { id: `${file.name}:${file.size}`, title, sub: `${file.name} · ${doc.numPages} pages`, abstract, sections, figures, refList: refList.join(" ").slice(0, 200000), heads, doc };
+  return { id: `${file.name}:${file.size}`, title, sub: `${file.name} · ${doc.numPages} pages`, abstract, sections, figures, refList: refList.join(" ").slice(0, 200000), heads, pv: PARSE_V, doc };
 }
 

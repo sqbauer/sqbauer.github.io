@@ -39,8 +39,8 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 .rdm-prog{flex:1 1 auto;min-width:0;max-width:680px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;font:500 12px var(--f-mono);color:var(--muted);
   padding:10px 10px 2px;touch-action:none!important;cursor:pointer}   /* tall enough to grab with a thumb */
 .rdm-bar{width:100%;height:4px;border-radius:2px;background:var(--line);position:relative}
-.rdm-bar i{display:block;height:100%;background:var(--accent);width:0;border-radius:2px;position:relative}
-.rdm-bar i::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--accent);box-shadow:var(--sh-1);transition:transform .12s}
+.rdm-bar i{display:block;height:100%;background:var(--ink);width:0;border-radius:2px;position:relative}
+.rdm-bar i::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:2px;background:var(--here);box-shadow:0 0 0 1.5px var(--here-ink);transition:transform .12s}
 .rdm-prog.on .rdm-bar i::after{transform:scale(1.35)}
 .rdm-prog:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
 .rdm-prog.on #rmCount{color:var(--ink)}
@@ -48,8 +48,10 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 /* the text flows into screen-wide columns; turning a page scrolls the reading area sideways (set from JS) */
 .rdm-flow{box-sizing:border-box;column-fill:auto;line-height:1.6;margin:14px 0;
   border:0!important;background:transparent!important;padding-block:0!important;border-radius:0!important;box-shadow:none!important;max-width:none!important}
-.rdm-flow p{margin:0 0 .9em;orphans:2;widows:2;hyphens:auto;-webkit-hyphens:auto}
-.rdm-flow h2.rdm-title{font-size:1.25em;line-height:1.25;margin:0 0 .8em;font-family:var(--f-ui)}
+/* words are broken across lines only when the text is justified: on a ragged page a broken word costs more than the even edge gains */
+.rdm-flow p{margin:0 0 .9em;orphans:2;widows:2;hyphens:manual;-webkit-hyphens:manual}
+.rdm-flow.just p{hyphens:auto;-webkit-hyphens:auto}
+.rdm-flow h2.rdm-title{font:600 1.6em/1.14 var(--f-read);letter-spacing:-.018em;margin:0 0 .7em}
 .rdm-flow .ref{font-size:.82em;padding:3px 7px;margin:0 1px}
 
 /* Read button: in the header on wide screens, a floating pill opposite "Ask about the paper" on phones */
@@ -60,7 +62,7 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 }
 
 /* citations collapsed to a chip; tapping it opens a sheet listing them */
-.rdm-flow .rdm-cite{font:500 .7em var(--f-mono);letter-spacing:.02em;color:var(--muted);background:var(--sunk);border:1px solid var(--line);
+.rdm-flow .rdm-cite{font:500 .7em var(--f-mono);color:var(--muted);background:var(--sunk);border:1px solid var(--line);
   border-radius:var(--r-pill);padding:1px 7px;margin:0 1px;vertical-align:.12em;line-height:1.4;white-space:nowrap}
 .rdm-flow .rdm-cite:active{background:var(--line)}
 /* sheets: a bottom sheet on a phone (the page behind dims), a panel under the top bar on a wide window.
@@ -93,13 +95,14 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 .rdm-cite-ref.none{font-family:var(--f-ui);font-size:13px;color:var(--muted)}
 
 /* headings: bold, and each one opens a new page so a section always starts at the top */
-.rdm-flow h3{font:700 1.2em/1.3 var(--f-ui);color:var(--ink);letter-spacing:-.01em;margin:0 0 .7em;
+.rdm-flow h3{font:700 1.3em/1.25 var(--f-read);color:var(--ink);letter-spacing:-.01em;margin:0 0 .7em;
   break-before:column;-webkit-column-break-before:always;break-after:avoid;-webkit-column-break-after:avoid}
-.rdm-flow h4.rdm-sub{font:700 1.05em/1.35 var(--f-ui);color:var(--ink);margin:0 0 .6em;
+.rdm-flow h4.rdm-sub{font:italic 600 1.1em/1.35 var(--f-read);color:var(--ink);margin:0 0 .6em;
   break-before:column;-webkit-column-break-before:always;break-after:avoid;-webkit-column-break-after:avoid}
 /* no empty page between the title and the abstract, or between a section heading and its first subheading */
 .rdm-flow h2 + h3,.rdm-flow h3 + h4.rdm-sub{break-before:auto;-webkit-column-break-before:auto}
 .rdm-flow h3 + h4.rdm-sub{margin-top:.4em}
+.rdm-flow h4.rdm-sub.flow{break-before:auto;-webkit-column-break-before:auto;margin-top:1.5em}
 
 /* contents button: the section name at the top */
 .rdm-where{display:inline-flex;align-items:center;gap:var(--s-3);min-width:0;max-width:min(420px,100%);height:40px;margin:0;padding:0 var(--s-5) 0 var(--s-5);
@@ -115,13 +118,13 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 .rdm-toc-i:hover{background:var(--sunk)}
 .rdm-toc-i.sub{font-weight:400;font-size:15px;padding-left:18px;color:var(--ink)}
 .rdm-toc-i .pg{font:500 12px var(--f-mono);color:var(--muted);flex:0 0 auto}
-.rdm-toc-i.on{color:var(--accent)}
-.rdm-toc-i.on .pg{color:var(--accent)}
+.rdm-toc-i.on{background:var(--here);color:var(--here-ink);padding-inline:8px;margin-inline:-6px}
+.rdm-toc-i.on .pg{color:inherit}
 /* display settings: groups with a heading, each setting a labelled row (label beside it on a wide window, above it on a phone) */
 .rdm-look{padding:0 0 var(--s-4)}
 .rdm-grp{padding:var(--s-7) 0 var(--s-4);border-top:1px solid var(--line)}
 .rdm-grp:first-child{border-top:0;padding-top:var(--s-4)}
-.rdm-grp-h{margin:0 0 var(--s-3);font:600 var(--t-xs)/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rdm-grp-h{margin:0 0 var(--s-3);font:600 var(--t-xs)/1.3 var(--f-mono);color:var(--muted)}
 .rdm-row{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-3);padding:var(--s-4) 0}
 .rdm-row-l{font:500 var(--t-sm)/1.3 var(--f-ui);color:var(--ink)}
 .rdm-row-c{min-width:0}
@@ -137,8 +140,8 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 /* the segmented control (base.css .seg), sized for a thumb and filling its row */
 .rdm-opt{display:flex;flex-wrap:wrap;width:100%}
 .rdm-opt>button{flex:1 1 0;min-width:max-content;min-height:40px;padding:6px 10px;color:var(--muted)}
-.rdm-opt>button:hover{color:var(--ink)}
-.rdm-opt>button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--sh-1),inset 0 0 0 1px var(--line-strong)}
+.rdm-opt>button:not([aria-pressed="true"]):hover{color:var(--ink)}
+.rdm-opt>button[aria-pressed="true"]{background:var(--here);color:var(--here-ink);font-weight:600}
 .rdm-seg{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
 .rdm-seg .sz{font:500 14px var(--f-mono);min-width:40px;text-align:center;color:var(--muted)}
 .rdm-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -147,34 +150,33 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 .rdm-more{border:1px dashed var(--line);border-radius:var(--r);padding:14px;margin:.6em 0 1em;font-family:var(--f-ui);font-size:.85em;color:var(--muted)}
 .rdm-more p{margin:0 0 10px}
 /* a figure the first time it is mentioned */
-.rdm-figcard{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;margin:0 0 1em;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);
-  border-radius:var(--r-sm);background:var(--sunk);color:var(--ink);font-family:var(--f-ui);break-inside:avoid;-webkit-column-break-inside:avoid}
-.rdm-figcard .k{font:600 .7em var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.rdm-figcard{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;margin:0 0 1em;padding:10px 0;border:0;border-block:1px solid var(--line-strong);background:none;color:var(--ink);font-family:var(--f-ui);break-inside:avoid;-webkit-column-break-inside:avoid}
+.rdm-figcard .k{font:600 .7em var(--f-mono);color:var(--accent)}
 .rdm-figcard .t{font-size:.8em;line-height:1.35}
 .rdm-figcard .go{font-size:.72em;color:var(--accent);font-weight:600}
 /* terms and abbreviations with a meaning on tap */
 .rdm-flow .rdm-term{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;line-height:inherit;
-  text-decoration:underline dotted;text-decoration-color:var(--muted);text-underline-offset:.18em;cursor:pointer}
+  text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,var(--muted) 55%,transparent);text-underline-offset:.2em;text-decoration-thickness:1px;cursor:pointer}
 .rdm-def{padding:10px 0 14px}
 .rdm-def .note{font:13px var(--f-ui);color:var(--muted);margin:10px 0 0}
 /* long-pressed sentence */
-::highlight(rdm-sel){background-color:rgba(255,216,74,.55);color:inherit}
-.rdm-quote{margin:10px 0;padding:8px 12px;border-left:3px solid var(--accent);font-family:var(--f-read);font-size:15px;line-height:1.5;color:var(--ink)}
+::highlight(rdm-sel){background-color:rgba(240,205,90,.55);color:inherit}
+.rdm-quote{margin:10px 0;padding:10px 12px;background:var(--sunk);font-family:var(--f-read);font-size:15px;line-height:1.5;color:var(--ink)}
 .rdm-explain{font-family:var(--f-read);font-size:15px;line-height:1.55;padding-bottom:12px}
 .rdm-explain p{margin:.6em 0}
 .rdm-explain .note{font:13px var(--f-ui);color:var(--muted)}
 .rdm-explain .rdm-btn{margin-top:6px}
 /* a citation the viewer sent you back to */
-@keyframes rdmflash{0%,40%{background:rgba(255,216,74,.85)}100%{background:var(--sunk)}}
+@keyframes rdmflash{0%,40%{background:rgba(240,205,90,.85)}100%{background:var(--sunk)}}
 .rdm-flow .ref.flash{animation:rdmflash 2.2s ease-out}
 /* themes */
 /* each look sets its own accent and the ink on it, so a light page on a dark-mode device keeps readable links and buttons */
-.rdm[data-look=light]{--surface:#fff;--ink:#1c2230;--muted:#5d6779;--line:#dfe3ea;--sunk:#f4f6f9;--bg:#fff;--accent:#2347c5;--accent-weak:rgba(35,71,197,.09);--accent-ink:#fff;--line-strong:#808a9c;color-scheme:light}
-.rdm[data-look=sepia]{--surface:#f5ecd9;--ink:#3b2f22;--muted:#6f604c;--line:#e3d5bb;--sunk:#efe3cb;--bg:#f5ecd9;--accent:#8a5a1f;--accent-weak:rgba(138,90,31,.1);--accent-ink:#fff;--line-strong:#97845f;color-scheme:light}
-.rdm[data-look=dark]{--surface:#121418;--ink:#e3e5e9;--muted:#9aa1ad;--line:#2a2f38;--sunk:#1a1e24;--bg:#121418;--accent:#8aa5ff;--accent-weak:rgba(138,165,255,.13);--accent-ink:#121418;--line-strong:#5d6a80;color-scheme:dark}
+.rdm[data-look=light]{--surface:#fbfaf7;--ink:#22262b;--muted:#5a6068;--line:#dddcd6;--sunk:#f1f0eb;--bg:#fbfaf7;--accent:#1c4f82;--accent-weak:rgba(28,79,130,.08);--accent-ink:#fff;--line-strong:#7d8288;--here:#fbeeb0;--here-ink:#22262b;--here-line:#9c7a1e;--mark:#fbeeb0;--mark-pin:#f3dc82;--mark-ink:#22262b;color-scheme:light}
+.rdm[data-look=sepia]{--surface:#f5ecd9;--ink:#3b2f22;--muted:#6f604c;--line:#e3d5bb;--sunk:#efe3cb;--bg:#f5ecd9;--accent:#1c4f82;--accent-weak:rgba(28,79,130,.1);--here:#f3db8c;--here-ink:#3b2f22;--here-line:#8a6a1c;--mark:#f3db8c;--mark-pin:#e9c763;--mark-ink:#3b2f22;--accent-ink:#fff;--line-strong:#97845f;color-scheme:light}
+.rdm[data-look=dark]{--surface:#17191c;--ink:#dcdedf;--muted:#9da3aa;--line:#34383d;--sunk:#212529;--bg:#17191c;--accent:#8fbce6;--accent-weak:rgba(143,188,230,.13);--accent-ink:#10202f;--line-strong:#727981;--here:#4a431f;--here-ink:#f1ecd8;--here-line:#a8924a;--mark:#4a431f;--mark-pin:#6a5d24;--mark-ink:#f1ecd8;color-scheme:dark}
 
 /* brain regions: atlas sheet */
-.rdm-flow .rdm-term.reg{text-decoration-style:solid;text-decoration-color:color-mix(in srgb,var(--accent) 55%,transparent);text-decoration-thickness:1.5px}
+.rdm-flow .rdm-term.reg{text-decoration-style:solid;text-decoration-color:color-mix(in srgb,var(--accent) 40%,transparent);text-decoration-thickness:1px}
 .atl{padding:6px 0 14px}
 .atl-name{font:700 17px/1.3 var(--f-ui);color:var(--ink)}
 .atl-meta{margin-top:4px;font-size:12.5px;line-height:1.45;color:var(--muted)}
@@ -195,12 +197,12 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 .atl-hit path{fill:#e0533b;fill-opacity:.72;stroke:#b83a24;stroke-width:1}
 .atl-mark{stroke:var(--accent);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke;opacity:.7}
 .atl-wait{font:13px var(--f-ui);color:var(--muted)}
-.atl-cap{font:500 11.5px var(--f-mono);color:var(--muted);letter-spacing:.02em}
+.atl-cap{font:500 13px var(--f-mono);color:var(--muted);}
 .atl-hint{font:12px var(--f-ui);color:var(--muted);margin:8px 0 0}
 .atl-info{font:14.5px/1.55 var(--f-read);margin:12px 0 4px;color:var(--ink)}
 .atl .rdm-seg{margin-top:12px}
 .atl-link{display:inline-flex;align-items:center;text-decoration:none}
-.atl-cite{font:11.5px/1.4 var(--f-ui);color:var(--muted);margin:12px 0 0}
+.atl-cite{font:13px/1.4 var(--f-ui);color:var(--muted);margin:12px 0 0}
 .rdm-sheet.tall{max-height:86%}
 /* highlights */
 .rdm-flow mark{color:inherit;border-radius:2px;padding:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
@@ -225,7 +227,7 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 .rdm-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:var(--s-6) 0 var(--s-2)}
 .rdm-tabs>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 8px;color:var(--muted)}
 .rdm-tabs>button:hover{color:var(--ink)}
-.rdm-tabs>button[aria-selected="true"]{font-weight:600;box-shadow:var(--sh-1),inset 0 0 0 1px var(--line-strong)}
+.rdm-tabs>button[aria-selected="true"],.rdm-tabs>button[aria-selected="true"]:hover{font-weight:600;color:var(--here-ink)}
 .rdm-tabs .c{font:500 var(--t-2xs)/1 var(--f-mono);color:var(--muted)}
 .rdm-tabs .c:empty{display:none}
 .rdm-empty{font:var(--t-sm)/1.5 var(--f-ui);color:var(--muted);margin:var(--s-7) 2px}
@@ -234,7 +236,7 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 .rdm-hit b{background:var(--hit);font-weight:600;border-radius:2px}
 .rdm-sum{display:block;font:400 13.5px/1.45 var(--f-read);color:var(--muted);margin-top:4px}
 .rdm-sumbtn{margin:12px 0 4px;height:auto;min-height:40px;padding:8px 12px;text-align:left}
-.rdm-toc-h{font:600 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 2px 2px}
+.rdm-toc-h{font:600 12px var(--f-mono);color:var(--muted);margin:22px 2px 2px}
 .rdm-toc>.rdm-toc-h:first-child,.rdm-toc>div:first-child>.rdm-toc-h:first-child{margin-top:var(--s-4)}
 .rdm-toc-h span{color:var(--accent);margin-left:4px}
 .rdm-hlitem span:first-child{font:400 14px/1.45 var(--f-read);display:flex;align-items:baseline}
@@ -266,7 +268,7 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 }
 .rdm-side>*{flex:0 0 auto;min-width:0}   /* never squeezed: the panel scrolls instead (a tall figure spilled over its legend) */
 .rdm-side-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.rdm-side-h .k{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.rdm-side-h .k{font:600 12px var(--f-mono);color:var(--ink)}
 .rdm-side-h .k span{color:var(--muted);font-weight:500}
 .rdm-side-nav{display:flex;gap:6px}
 .rdm-side-img{display:flex;align-items:center;justify-content:center;min-height:180px;padding:8px;border:1px solid var(--line);border-radius:var(--r);background:#fff;cursor:zoom-in}
@@ -290,7 +292,7 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 .rdm-rsvp{position:absolute;left:0;top:0;bottom:0;z-index:6;background:var(--surface);color:var(--ink);display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:22px;padding:20px 16px;-webkit-user-select:none;user-select:none;cursor:pointer}
 .rdm-rsvp[hidden]{display:none}
-.rdm-rsvp-ctx{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rdm-rsvp-ctx{font:600 12px var(--f-mono);color:var(--muted)}
 .rdm-rsvp-word{position:relative;display:grid;grid-template-columns:1fr auto 1fr;width:100%;max-width:720px;padding:22px 0;
   font-size:clamp(34px,9vw,56px);line-height:1.2;font-weight:500;white-space:pre;border-block:1px solid var(--line)}
 .rdm-rsvp-word::before,.rdm-rsvp-word::after{content:"";position:absolute;left:50%;width:2px;height:10px;background:var(--muted);transform:translateX(-50%)}
@@ -311,3 +313,30 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 .rdm-hlnote .rdm-btn{align-self:flex-start}
 .rdm-hlitem span:first-child{flex-wrap:wrap}
 .rdm-hlc{flex-basis:100%;margin:3px 0 0 16px;font-style:italic;color:var(--muted);font-size:13px}
+
+/* a link and the punctuation that belongs to it */
+.rdm-glue{white-space:nowrap}
+.rdm-glue .rdm-term{white-space:normal}
+/* a citation names its first paper. The button's own text stays "refs" (saved highlights count it) */
+.rdm-flow .rdm-cite{font-size:0;background:none;border:0;border-radius:0;padding:0 1px;vertical-align:baseline}
+.rdm-flow .rdm-cite::after{content:attr(data-l);font:500 calc(var(--rdm-fs,18px)*.72)/1.2 var(--f-mono);color:var(--muted);border-bottom:1px solid var(--line-strong)}
+.rdm-flow .rdm-cite:hover::after{color:var(--accent);border-color:var(--accent)}
+.rdm-end{margin:1.6em 0;padding:16px 0 0;border-top:2px solid var(--rule);font-family:var(--f-ui);break-inside:avoid;-webkit-column-break-inside:avoid}
+.rdm-end b{display:block;font:600 21px/1.2 var(--f-read);margin-bottom:12px}
+.rdm-end>div{display:flex;flex-wrap:wrap;gap:8px}
+.rdm-end .rdm-btn{border:1px solid var(--line-strong);padding:0 14px;min-height:44px;font-size:15px}
+.rdm-end .rdm-btn.primary{border-color:var(--accent)}
+.rdm-end-next{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);margin-top:18px;padding:12px 0;font:500 17px/1.35 var(--f-read)}
+.rdm-end-next span{display:block;font:500 13px/1.6 var(--f-ui);color:var(--muted)}
+.rdm-open .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+/* one line from memory at the end of a section (js/recall.js): the look of a figure card, marked in the "this one" yellow */
+.rdm-recall{border-block-color:var(--here-line);padding-left:12px;border-left:3px solid var(--here)}
+.rdm-recall .k{color:var(--muted)}
+.rdm-recall .t{font-size:.86em;line-height:1.4}
+.rdm-recall.done .t{font-family:var(--f-read);font-size:.92em}
+.rdm-sr{padding:6px 0 14px;font-family:var(--f-ui)}
+.rdm-sr textarea{display:block;width:100%;box-sizing:border-box;min-height:84px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--sunk);color:var(--ink);font:16px/1.45 var(--f-read);resize:vertical}
+.rdm-sr .note{font:13px/1.45 var(--f-ui);color:var(--muted);margin:8px 0 12px}
+.rdm-sr .cmp{margin:0 0 12px}
+.rdm-sr .cmp .lbl{font:500 12px var(--f-mono);color:var(--muted);margin-bottom:2px}
+.rdm-sr .cmp p{margin:0;font:16px/1.5 var(--f-read)}

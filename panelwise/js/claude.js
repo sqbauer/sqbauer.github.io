@@ -27,7 +27,6 @@ function claudeOff(e) {
   if (["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(e.code)) { S.sample = null; render(); }
 }
 
-function cacheKey() { return "pw:" + (S.paper?.id || "none"); }
 function saveCache() { persistPaper(S.paper); }
 
 async function genPrimer(force) {
@@ -43,7 +42,7 @@ ABSTRACT: ${P.abstract}
 INTRODUCTION:
 ${intro}`;
   try {
-    const j = await S.sample.json(prompt, { cache: force ? { gcTime: 86400000, refresh: true } : { gcTime: 86400000 } });
+    const j = await S.sample.json(prompt, { check: j => !!j && Array.isArray(j.background), cache: force ? { gcTime: 86400000, refresh: true } : { gcTime: 86400000 } });
     if (!j || !Array.isArray(j.background)) throw { code: "invalid_json" };
     P.primer = j; persistPaper(P);
   } catch (e) { P.primerErr = errCopy(e); claudeOff(e); }
@@ -92,6 +91,7 @@ async function renderPage(pg, width = 1500) {
   const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
   const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
   await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  try { page.cleanup(); } catch {}                     // the canvas keeps the picture; free the page's decoded images
   return c;
 }
 // rendered pages of the open paper: each is a ~1500 px canvas (about 12 MB), so keep only the last few
@@ -162,11 +162,19 @@ const toPanels = (list, map) => (list || []).filter(p => p && Array.isArray(p.bo
   const px = Math.max(0, r.x), py = Math.max(0, r.y);
   return { label: String(p.label).trim().toUpperCase().slice(0, 2), x: px, y: py, w: Math.min(1 - px, r.w), h: Math.min(1 - py, r.h) };
 }).filter(p => p.w > .02 && p.h > .02);
-async function detectPanels(fig, redetect) {
+// the page helpers read the open paper's PDF (S.paper.doc): stop when another paper has been opened since this
+// started, instead of reading that paper's pages and saving the result to this one
+// a figure that missed panel detection because there was no connection: tried again when it's shown while online,
+// at most every 30 s (so a connection that is "online" but not working doesn't retry on every render)
+const figRetryDue = f => !!f.needsDetect && PW.online() && Date.now() - f.needsDetect > 30000;
+addEventListener("online", () => { if (S.view === "figures" && S.paper && !S.paper.demo) render(); });
+const stillOpen = P => { if (S.paper !== P) throw { code: "cancelled" }; };
+async function detectPanels(fig, redetect, P = S.paper) {
   const labels = fig.letters.join(", ");
   const cache = redetect ? false : { gcTime: 86400000 };
   let det = null;
   for (const pg of fig.pages.slice(0, 3)) {
+    stillOpen(P);
     const cv = await pageCanvas(pg);
     const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .88));
     const prompt = `This image is page ${pg} of a scientific paper. Locate Figure ${fig.n} on it.
@@ -177,17 +185,20 @@ Coordinates are fractions of the full page image: 0 = left/top edge, 1 = right/b
     let j;
     try { j = await S.sample.json(prompt, { images: [blob], cache }); }
     catch (e) { if (e.code === "images_unavailable") { S.imagesOK = false; return null; } throw e; }
+    stillOpen(P);
     if (j && j.found && Array.isArray(j.figure)) { det = { page: pg, raw: j }; break; }
   }
   if (!det) return null;
   const [a, b, c, d] = det.raw.figure.map(clamp01);
   const pad = .008, fx = Math.max(0, Math.min(a, c) - pad), fy = Math.max(0, Math.min(b, d) - pad), fx1 = Math.min(1, Math.max(a, c) + pad), fy1 = Math.min(1, Math.max(b, d) + pad);
+  stillOpen(P);
   const box = await growDown(det.page, { x: fx, y: fy, w: fx1 - fx, h: fy1 - fy });
   // step 1's boxes, mapped from page fractions to figure fractions: the fallback
   let panels = toPanels(det.raw.panels, (x, y, w, h) => ({ x: (x - fx) / box.w, y: (y - fy) / box.h, w: w / box.w, h: h / box.h }));
   // step 2: the figure on its own, larger
   let cv2 = null;
   try {
+    stillOpen(P);
     cv2 = await renderRegion(det.page, box);
     const blob2 = await new Promise(r => cv2.toBlob(r, "image/jpeg", .9));
     const prompt2 = `This image is Figure ${fig.n} of a scientific paper, cropped from its page.
@@ -199,8 +210,9 @@ Coordinates are fractions of this image: 0 = left/top edge, 1 = right/bottom edg
     const fine = toPanels(j2 && j2.panels, (x, y, w, h) => ({ x, y, w, h }));
     if (fine.length >= Math.max(1, panels.length * .6)) panels = fine;
   } catch (e) {
-    if (e && e.code && !["invalid_json", "refused"].includes(e.code)) throw e;   // network or key problems: report them
+    if (e && e.code && !["invalid_json", "truncated", "refused"].includes(e.code)) throw e;   // network or key problems: report them
   } finally { if (cv2) cv2.width = cv2.height = 0; }
+  stillOpen(P);
   return { page: det.page, box, panels, grown: 1 };
 }
 async function prepareFigure(fig, redetect) {
@@ -208,25 +220,47 @@ async function prepareFigure(fig, redetect) {
   fig.busy = true; fig.err = null; render();
   try {
     if (!fig.det || redetect) {
-      if (S.sample && S.imagesOK) {
-        const det = await detectPanels(fig, redetect);
+      // offline: no detection now (it would fail); the figure shows its known crop, and it's tried again when
+      // you're back online (fig.tried is left unset, see the catch below)
+      if (S.sample && S.imagesOK && !PW.online()) fig.needsDetect = Date.now() - 30001;   // due as soon as you're online
+      else if (S.sample && S.imagesOK) {
+        const det = await detectPanels(fig, redetect, P);
+        fig.needsDetect = 0;
+        // found, but no panels in it (a single-panel schematic): remembered with the figure, so opening it again
+        // doesn't ask again every session; "Re-detect panels" still does
+        if (det && !(det.panels || []).length) det.noPanelsAt = Date.now();
         if (det) fig.det = det;
         else if (!S.imagesOK) { fig.det = null; } else { fig.err = "Claude couldn't find this figure on its page; showing the full page."; }
       }
     }
     // boxes saved before growDown existed: extend them once, keeping the panel boxes where they were on the page
+    stillOpen(P);
     if (fig.det && !fig.det.grown) {
       const b = fig.det.box, g = await growDown(fig.det.page, b), k = b.h / g.h;
+      stillOpen(P);
       fig.det = { ...fig.det, box: g, grown: 1, panels: (fig.det.panels || []).map(q => ({ ...q, y: q.y * k, h: q.h * k })) };
     }
     const pg = fig.det?.page || fig.page;
+    stillOpen(P);
     const cv = await pageCanvas(pg);
     if (fig.det) { fig.img = cropTo(cv, fig.det.box); fig.panels = fig.det.panels; fig.cropped = true; }
     else if (fig.autoBox) { fig.img = cropTo(cv, fig.autoBox); fig.panels = null; fig.cropped = true; }
     else { fig.img = cv.toDataURL("image/jpeg", .9); fig.panels = null; fig.cropped = false; }
     fig.letters = [...new Set([...fig.letters, ...(fig.panels || []).map(p => p.label)])].sort();
     persistPaper(P);
-  } catch (e) { fig.err = errCopy(e); claudeOff(e); try { const cv = await pageCanvas(fig.page); fig.img = cv.toDataURL("image/jpeg", .9); } catch {} }
+  } catch (e) {
+    fig.busy = false;
+    if (e && e.code === "cancelled") return;           // another paper is open now: tried again when this one is
+    fig.err = errCopy(e); claudeOff(e);
+    if (e && ["offline", "network"].includes(e.code)) fig.needsDetect = Date.now();   // try again once back online
+    // show what is known: the saved crop, or the one found from the page's layout, before the whole page
+    try {
+      stillOpen(P);
+      const b = fig.det?.box || fig.autoBox, cv = await pageCanvas(fig.det?.page || fig.page);
+      fig.img = b ? cropTo(cv, b) : cv.toDataURL("image/jpeg", .9); fig.cropped = !!b;
+      if (fig.det) fig.panels = fig.det.panels;
+    } catch {}
+  }
   fig.busy = false; render();
 }
 

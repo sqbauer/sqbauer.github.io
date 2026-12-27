@@ -216,7 +216,7 @@ async function brClaude(id, btn) {
   try {
     const j = await S.sample.json(`For the mouse brain region "${s.n}" (${s.a}, Allen Mouse Brain Atlas): list its main established INPUT regions (that project to it) and OUTPUT regions (that it projects to), mouse first, rat where mouse data is lacking. For each connection give 1-3 key papers that show it (tracing or anatomy studies, or authoritative reviews), with DOI.
 Reply with only JSON: {"inputs": [{"acronym": "Allen acronym", "region": "Allen atlas name", "note": "under 12 words: cell type, pathway or what it carries", "refs": [{"doi": "10....", "title": "...", "first_author": "Surname", "year": 2015}]}], "outputs": [...]}
-Up to 12 of each, best established first. Only papers you are sure exist with the correct DOI: each one is checked and unmatched ones are dropped.`, { maxTokens: 4000 });
+Up to 12 of each, best established first. Only papers you are sure exist with the correct DOI: each one is checked and unmatched ones are dropped.`, { maxTokens: 12000 });
     if (!j || (!j.inputs && !j.outputs)) throw new Error("empty");
     btn.textContent = "Checking the papers in OpenAlex…";
     const all = [...(j.inputs || []), ...(j.outputs || [])], dropped = await brVerify(all);

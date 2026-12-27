@@ -1,0 +1,63 @@
+/* Moving around (js/goback.js): the main sections, Back, and the short motions between screens. */
+
+/* the main sections: in the top bar */
+.mainnav{display:flex;gap:2px;margin-right:auto;align-self:stretch}
+.mainnav>button{position:relative;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font:500 var(--t-base)/1 var(--f-ui);padding:0 11px;min-height:40px;cursor:pointer;white-space:nowrap}
+.mainnav svg{display:none}
+.mainnav>button:hover{color:var(--ink)}
+.mainnav .c{font:var(--t-2xs) var(--f-mono);color:var(--muted)}
+.mainnav .c:empty{display:none}
+.mainnav .c.due{background:var(--here);color:var(--here-ink);box-shadow:inset 0 0 0 1px var(--here-line);border-radius:var(--r-xs);padding:2px 5px}
+.mainnav>[aria-current]{color:var(--ink);font-weight:600}
+.mainnav>[aria-current]::after{content:"";position:absolute;left:8px;right:8px;bottom:-10px;height:4px;background:var(--here-line)}
+.has-nav .top-row{flex-wrap:nowrap}
+.has-nav .top .paper-id{display:none}
+
+/* Back: top left on every page but the library, always in view; beside it, the mark goes home */
+.top.sub .backlink,.top.paper .backlink{min-height:44px;padding-right:8px;flex:0 1 auto;min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-md)}
+.top.sub #backBtn,.top.paper #backBtn{order:-2}
+.top.sub .brand,.top.paper .brand{order:-1;font-size:0;gap:0;flex:none;min-width:36px;min-height:44px;justify-content:center}
+.libnav h3{margin:0;font-size:var(--t-lg)}
+.navret{margin:0 0 14px}
+.ph-tags .tchip button.tgo{width:auto;height:auto;border-radius:var(--r-xs);color:inherit;font:inherit;padding:2px 2px}
+.ph-tags .tchip button.tgo:hover{color:var(--accent);background:none;text-decoration:underline}
+
+/* the pill that follows a swipe from the left edge */
+.navpill{position:fixed;left:0;top:50%;z-index:45;display:flex;align-items:center;gap:4px;max-width:70vw;padding:12px 16px 12px 8px;background:var(--surface);color:var(--muted);border:1px solid var(--line-strong);border-left:0;border-radius:0 var(--r) var(--r) 0;font:600 var(--t-base)/1.2 var(--f-ui);box-shadow:var(--sh-2);pointer-events:none}
+.navpill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navpill.ready{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+
+@media (max-width:860px){
+  .top.sub{position:sticky}
+  .mainnav>button{padding:0 8px}.mainnav .c:not(.due){display:none}
+}
+/* a phone: the sections at the bottom, under the thumb; the bar holds Back and the page's title once that has scrolled away */
+@media (max-width:640px){
+  .mainnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0;
+    padding:0 max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px));background:var(--surface);border-top:1px solid var(--line-strong)}
+  .mainnav>button{flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:4px 0 2px;font-size:var(--t-xs)}
+  .mainnav svg{display:block}
+  .mainnav>[aria-current]::after{left:22%;right:22%;top:-1px;bottom:auto;height:3px}
+  .mainnav .c.due{position:absolute;top:4px;left:calc(50% + 7px);padding:2px 4px;font-size:11px}
+  .has-nav main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .has-nav .toast,.has-nav .selbar{bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  .top.sub .top-row{height:52px;min-height:52px;padding-block:0}
+  .top.sub .brand{display:none}
+  .has-nav .top.sub .paper-id{display:flex;opacity:0;transition:opacity .16s;pointer-events:none}
+  .has-nav .top.sub.scrolled .paper-id{opacity:1}
+  .top.sub .paper-id .s{display:none}
+  .top.sub #setBtn{margin-left:auto}
+  .top.sub .backlink,.top.paper .backlink{max-width:46vw}
+}
+
+/* things that open over the page fade in and out; nothing moves, so what they measure while opening stays right */
+.rdm,.fd,.ls,.fv,.cb-detail,.au-wrap,.brain-wrap,.toast{transition:opacity .16s ease,display .16s allow-discrete}
+.rdm[hidden],.fd[hidden],.ls[hidden],.fv[hidden],.cb-detail[hidden],.au-wrap[hidden],.brain-wrap[hidden],.toast[hidden]{opacity:0;pointer-events:none}
+@starting-style{.rdm:not([hidden]),.fd:not([hidden]),.ls:not([hidden]),.fv:not([hidden]),.cb-detail:not([hidden]),.au-wrap:not([hidden]),.brain-wrap:not([hidden]),.toast:not([hidden]){opacity:0}}
+/* a paper read before opens at once: the "Reading the PDF" window only appears when it takes longer */
+.progress{animation:progin .15s .25s both}
+@keyframes progin{from{opacity:0}to{opacity:1}}
+/* a row answers the tap at once, while its paper opens */
+.liblist .row:active,.pcard.go:active,.tcard:active,.lcont-row:active,.nb-ph:active{background:var(--sunk)}
+.app{overflow-x:clip}
+@media (prefers-reduced-motion:reduce){.progress{animation:none}}

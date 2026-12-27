@@ -8,9 +8,9 @@ function authorsFor(P) {
   const r = recOf(P.id), it = L.meta.items.find(x => x.id === P.id || normTitle(x.title) === normTitle(P.title));
   return [r?.authors, it?.authors, P.authorsPdf].filter(a => a && a.length).sort((a, b) => b.length - a.length)[0] || [];
 }
-// all cards of a paper: the first one (P.card, as before: Review, palace and sync read it) and any more (P.cards)
+// all cards of a paper: the first one (P.card, as before: Review and sync read it) and any more (P.cards)
 const cardList = P => [P.card, ...(P.cards || [])].filter(Boolean);
-const lastName = n => String(n || "").replace(/,.*$/, "").trim().split(/\s+/).pop() || "";
+const lastName = n => famName(String(n || "").replace(/,.*$/, ""));
 // which card the form is for: 0 = the first, k = P.cards[k-1], "new" = a new one
 function cardSelOf(P) {
   const n = cardList(P).length;
@@ -28,7 +28,7 @@ function viewCard(P) {
     ${cards.map((x, i) => `<div class="cardrow ${i === sel ? "on" : ""}">${onelinerHTML(x)}<div class="cardrow-a">${x.fig ? `<span class="note">Figure ${esc(x.fig)}${x.panel ? esc(x.panel) : ""}</span>` : ""}<button type="button" class="btn quiet" data-cardsel="${i}" ${i === sel ? "disabled" : ""}>${i === sel ? "Editing" : "Edit"}</button><button type="button" class="btn quiet" data-carddel="${i}">Delete</button></div></div>`).join("")}
     ${isNew ? "" : `<button type="button" class="btn" data-cardsel="new">+ Another card</button>`}</div>` : "";
   return `<section class="view"><div class="qwrap">
-   <div><div class="eyebrow">Step 4 · Your card${cards.length ? ` · ${isNew ? "new card" : `card ${idx + 1} of ${cards.length}`}` : ""}</div><h2>Put the paper in one line, in your own words</h2>
+   <div>${cards.length ? `<div class="eyebrow">${isNew ? "New card" : `Card ${idx + 1} of ${cards.length}`}</div>` : ""}<h2>Put the paper in one line, in your own words</h2>
    <p class="lede">Write it from memory first, then check it. A paper can have several cards, for example one per key figure.${PW.single ? "" : " Cards go into Review, where you'll be quizzed on the finding, the lab and the key panel."}</p></div>
    <div class="card"><div class="cform">
      <label>Lab · last author<input id="cLab" value="${esc(lab)}" placeholder="e.g. Romano" autocomplete="off"></label>
@@ -48,7 +48,7 @@ function viewCard(P) {
    ${P.cardCheck ? `<div class="verdict" style="margin-top:12px"><div class="v ${P.cardCheck.ok ? "v-match" : "v-partial"}">${P.cardCheck.ok ? "No factual errors found" : "Check these"}</div>${(P.cardCheck.issues || []).length ? `<ul style="margin:6px 0 0;padding-left:18px">${P.cardCheck.issues.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}</div>` : ""}
    </div>
    ${saved}
-   <div class="nextbar"><button class="btn" type="button" data-go="figures">${chev("l")}Figures</button>${P.card ? `<button class="btn primary" type="button" data-bar="lib">${PW.single ? "Done" : "Back to library"}${chev()}</button>` : ""}</div>
+   <div class="nextbar"><button class="btn" type="button" data-go="discussion">${chev("l")}Discussion</button>${P.card ? `<button class="btn primary" type="button" data-bar="lib">${PW.single ? "Done" : "Back to " + esc(navBackName())}${chev()}</button>` : ""}</div>
   </div></section>`;
 }
 const CARD_FIELDS = ["cLab", "cYear", "cPrep", "cFind", "cCav", "cFig", "cPanel"];
@@ -80,7 +80,11 @@ function deleteCard(i) {
     if (x.at) for (const k of Object.keys(P.srs)) if (k.startsWith("c" + x.at + ":")) delete P.srs[k];
   }
   S.cardSel = cardList(P).length ? 0 : "new"; persistPaper(P); render();
-  toastUndo("Card deleted.", () => { Object.assign(P, before); S.cardSel = i; persistPaper(P); render(); });
+  toastUndo("Card deleted.", () => {
+    Object.assign(P, before);
+    if (S.paper === P) { S.cardSel = i; persistPaper(P); render(); }
+    else patchRec(P.id, { card: before.card, cardImg: before.cardImg, cards: before.cards, srs: before.srs });   // you've opened another paper since
+  });
 }
 function readCardForm() {
   return { lab: $("#cLab").value.trim(), year: $("#cYear").value.trim(), prep: $("#cPrep").value.trim(), finding: $("#cFind").value.trim().replace(/\s+/g, " "), caveat: $("#cCav").value.trim(), fig: +$("#cFig")?.value || null, panel: $("#cPanel")?.value || "" };
@@ -89,6 +93,8 @@ function updateWC() { const t = $("#cFind"); if (!t) return; const n = (t.value.
 async function panelImage(P, figN, panel) {
   const f = P.figures.find(x => x.n === figN); if (!f) return null;
   for (let i = 0; i < 60 && f.busy; i++) await new Promise(r => setTimeout(r, 250));   // the figure is still being drawn (just opened)
+  // reopened from the paper cache, the PDF may still be loading: wait for it, or the card is saved without its image
+  if (!f.img && !P.demo && !P.doc && P.docReady) await P.docReady.catch(() => {});
   if (!f.img && !P.demo) { await prepareFigure(f); }
   if (!f.img) return null;
   const im = new Image(); im.src = f.img; await im.decode().catch(() => {});

@@ -129,7 +129,7 @@ async function renderWikiTab() {
     box.innerHTML = `<div class="thinking"><span class="dot"></span><span id="wkWait">Gathering terms from your papers…</span></div>`;
     await wkGather((k, n) => { const w = $("#wkWait"); if (w && n > 5) w.textContent = `Finding terms in your papers… ${k} / ${n}`; });
     if (!$("#wkBox") || L.tab !== "wiki" || S.view !== "library") return;
-    const c = document.querySelector('[role="tab"][data-ltab="wiki"] .c'); if (c) c.textContent = [...WKI.agg.values()].filter(a => a.show).length;
+    const c = document.querySelector('.lseg [data-ltab="wiki"] .c'); if (c) c.textContent = [...WKI.agg.values()].filter(a => a.show).length;
   }
   const miss = WKI.nLib - WKI.nPapers;
   box.innerHTML = `<div class="wk-top">
@@ -167,7 +167,6 @@ function renderWikiTerm() {
   $("#pTitle").textContent = "Wiki"; $("#pTags").innerHTML = "";
   if (!a) { S.view = "library"; L.tab = "wiki"; render(); return; }
   $("#pSub").textContent = a.name;
-  if (!S.wkHist || S.wkHist[S.wkPos ?? -1] !== a.k) { S.wkHist = [...(S.wkHist || []).slice(0, (S.wkPos ?? -1) + 1), a.k]; S.wkPos = S.wkHist.length - 1; }
   const lfs = wkTop(a.lfs).filter(l => wkNorm(l) !== wkNorm(a.name) && !/^[A-Z0-9]+$/.test(l));
   const clash = [...a.sfs.keys()].filter(sf => WKI.clash.has(sf)).map(sf => [sf, WKI.clash.get(sf).filter(x => x.a !== a)]);
   const defs = WKI.defs.get(a.k) || [], differ = defs.length > 1 && wkDiffer(defs);
@@ -181,19 +180,8 @@ function renderWikiTerm() {
   const rels = wkRelsOf(a), co = wkRelated(a);
   const seen = new Set();                              // link each term once on the page's descriptive text
   const relGroups = new Map(); for (const r of rels) { if (!relGroups.has(r.type)) relGroups.set(r.type, []); relGroups.get(r.type).push(r.k); }
-  const hist = S.wkHist || [], pos = S.wkPos ?? hist.length - 1;
-  const prev = pos > 0 ? WKI.agg.get(hist[pos - 1]) : null, next = pos < hist.length - 1 ? WKI.agg.get(hist[pos + 1]) : null;
-  const trail = hist.slice(Math.max(0, pos - 4), pos).map(k => WKI.agg.get(k)).filter(Boolean);
   $("#main").innerHTML = `<section class="view wk">
-    <div class="wk-nav">
-      <button class="backlink" type="button" data-ltab="wiki">Wiki</button>
-      <span class="wk-hist">
-        <button type="button" class="btn quiet icon" data-wkhist="-1" ${prev ? "" : "disabled"} aria-label="Back${prev ? ": " + esc(prev.name) : ""}" title="${prev ? "Back to " + esc(prev.name) : "Back"}">‹</button>
-        <button type="button" class="btn quiet icon" data-wkhist="1" ${next ? "" : "disabled"} aria-label="Forward${next ? ": " + esc(next.name) : ""}" title="${next ? "Forward to " + esc(next.name) : "Forward"}">›</button>
-      </span>
-      ${trail.length ? `<nav class="wk-trail" aria-label="Terms you came from">${trail.map((t, i) => `<button type="button" class="linkbtn" data-wkhist="${i - trail.length}">${esc(t.name)}</button>`).join(" › ")} › <span>${esc(a.name)}</span></nav>` : ""}
-    </div>
-    <div class="eyebrow" style="margin-top:10px">${esc(a.cat)}</div>
+    <div class="eyebrow">${esc(a.cat)}</div>
     <h2>${esc(a.name)}${a.sf ? ` <span class="wk-abbr big">${esc(a.sf)}</span>` : ""}</h2>
     <p class="lede">${a.papers.length ? `In ${a.papers.length} of your papers, ${a.n} mention${a.n === 1 ? "" : "s"}.` : "Not in your papers yet."}${lfs.length ? ` Also written as ${lfs.slice(0, 4).map(l => `<em>${esc(l)}</em>`).join(", ")}.` : ""}</p>
     ${clash.map(([sf, xs]) => `<div class="card wk-flag"><h3>${esc(sf)} means different things in your papers</h3><p class="note">Here it is ${esc(a.name)} (${a.sfs.get(sf)} paper${a.sfs.get(sf) === 1 ? "" : "s"}). Elsewhere: ${xs.map(x => `<button type="button" class="linkbtn" data-wk="${esc(x.a.k)}">${esc(x.a.name)}</button> (${x.c})`).join(", ")}.</p></div>`).join("")}
@@ -215,7 +203,7 @@ function renderWikiTerm() {
     ${a.papers.length ? `<div class="card"><h3>In your papers</h3><div class="wk-papers">${a.papers.slice(0, 60).map(p => `<div class="wk-paper">
         <div class="wk-ph"><button type="button" class="linkbtn" data-wkopen="${esc(p.L.id)}"><strong>${esc(p.L.label || p.L.title)}</strong></button><span class="note">${p.n} mention${p.n === 1 ? "" : "s"}${p.sf && p.lf && !a.k.startsWith("a:") ? ` · ${esc(p.sf)} = ${esc(p.lf)}` : ""}</span></div>
         <div class="wk-pt">${esc(p.L.title)}</div>
-        <div class="ls-hit wk-quote" role="button" tabindex="0" data-wkopen="${esc(p.L.id)}" data-q="${esc(p.q)}" aria-label="Open ${esc(p.L.label || p.L.title)} at this sentence"><span class="ls-sec">${esc({ ...SEC_NAMES, other: "Text" }[p.sec] || p.sec)}</span>${wkRich(p.q, a, null)}</div>
+        <div class="ls-hit wk-quote" role="button" tabindex="0" data-wkopen="${esc(p.L.id)}" data-q="${esc(p.q)}" aria-label="Open ${esc(p.L.label || p.L.title)} at this sentence"><span class="ls-sec">${esc(SEC_SHORT[p.sec] || p.sec)}</span>${wkRich(p.q, a, null)}</div>
       </div>`).join("")}${a.papers.length > 60 ? `<p class="note">And ${a.papers.length - 60} more.</p>` : ""}</div></div>` : ""}
   </section>`;
   const at = $("#wkAtlas"); if (at) atlasFill(at, { ids });
@@ -271,7 +259,7 @@ function wkSentenceCase(text) {
 const wkDefKey = k => "pwread:wkdef:" + k;
 function wkAbbrDef(k) {
   if (typeof WK_ABBR_DEFS !== "undefined" && WK_ABBR_DEFS[k]) return WK_ABBR_DEFS[k];
-  try { return JSON.parse(localStorage.getItem(wkDefKey(k)) || "null"); } catch { return null; }
+  return store.get(wkDefKey(k));
 }
 async function wkWriteDef(k) {
   const a = WKI.agg && WKI.agg.get(k), out = $("#wkWrite"); if (!a || !out) return;
@@ -286,10 +274,10 @@ ${a.papers.slice(0, 4).map(p => "- " + p.q).join("\n")}
 Reply with only JSON: {"title": "the long form in sentence case, singular, properly hyphenated", "d": "2-3 sentences (35-70 words): what it is and why it matters in neuroscience research, in the meaning the papers use; plain English, no citations", "rel": [["type", "target"]]}
 rel: 0-4 relations; type is one of: type of, part of, has part, made by, releases, acts on, measured with, used to study, involved in, disrupted in, projects to, receives from, opposite of, related to. target must be exactly one of these wiki terms: ${names.join("; ")}.`;
   try {
-    const j = await S.sample.json(prompt, { maxTokens: 600, cache: { gcTime: 864e5 * 365 } });
+    const j = await S.sample.json(prompt, { maxTokens: 2000, check: j => !!j && typeof j.d === "string", cache: { gcTime: 864e5 * 365 } });
     if (!j || typeof j.d !== "string") throw { code: "invalid_json" };
     const rel = (Array.isArray(j.rel) ? j.rel : []).filter(r => Array.isArray(r) && WK_INVERSE[r[0]] && names.includes(r[1])).slice(0, 4);
-    try { localStorage.setItem(wkDefKey(k), JSON.stringify({ t: Date.now(), title: typeof j.title === "string" ? j.title.trim() : "", d: j.d.trim(), rel, by: "app" })); } catch {}
+    lsSet(wkDefKey(k), JSON.stringify({ t: Date.now(), title: typeof j.title === "string" ? j.title.trim() : "", d: j.d.trim(), rel, by: "app" }));
     WKI.rels = null; WKI.agg = null; await wkReady();
     if (S.view === "wiki" && S.wk === k) render();
   } catch (e) { out.innerHTML = `<p class="note">${esc(errCopy(e))}</p><button type="button" class="btn" data-wkwrite="${esc(k)}">Try again</button>`; claudeOff(e); }
@@ -376,16 +364,7 @@ function wkMapSVG(a, rels, co) {
     ${pts.map(p => `<a href="#" data-wk="${esc(p.k)}" class="node ${p.kind}"><title>${esc(p.label)} · ${esc(p.type)}</title><rect x="${(p.x - 78).toFixed(1)}" y="${(p.y - 15).toFixed(1)}" width="156" height="30" rx="15"/><text x="${p.x.toFixed(1)}" y="${(p.y + 5).toFixed(1)}" text-anchor="middle">${esc(short(p.label))}</text></a>`).join("")}
   </svg>`;
 }
-/* ---- moving between terms: back and forward, like a browser ---- */
-function wkGo(k, fromHistory) {
-  if (!fromHistory) {
-    S.wkHist = (S.wkHist || []).slice(0, (S.wkPos ?? -1) + 1);
-    if (S.wkHist[S.wkHist.length - 1] !== k) S.wkHist.push(k);
-    if (S.wkHist.length > 50) S.wkHist.shift();
-    S.wkPos = S.wkHist.length - 1;
-  }
-  S.wk = k; S.view = "wiki"; render(); window.scrollTo(0, 0);
-}
+function wkGo(k) { S.wk = k; S.view = "wiki"; render(); window.scrollTo(0, 0); }
 function wkRelated(a) {
   const mine = new Set(a.papers.map(p => p.L.id)), out = [];
   for (const b of WKI.agg.values()) {
@@ -399,17 +378,15 @@ function wkRelated(a) {
 
 /* ---- events ---- */
 document.addEventListener("click", async e => {
-  const t = e.target.closest && e.target.closest("[data-wk], [data-wkwrite], [data-wkhist], [data-wkcat], [data-wkopen], [data-wk-read], .wk .atl-view");
+  const t = e.target.closest && e.target.closest("[data-wk], [data-wkwrite], [data-wkcat], [data-wkopen], [data-wk-read], .wk .atl-view");
   if (!t) return;
   if (t.matches(".atl-view")) { atlasZoom(t); return; }
   if (t.dataset.wk !== undefined) { e.preventDefault(); wkGo(t.dataset.wk); return; }
   if (t.dataset.wkwrite !== undefined) { e.preventDefault(); wkWriteDef(t.dataset.wkwrite); return; }
-  if (t.dataset.wkhist !== undefined) { const p = (S.wkPos ?? 0) + +t.dataset.wkhist; if (S.wkHist && S.wkHist[p]) { S.wkPos = p; wkGo(S.wkHist[p], true); } return; }
   if (t.dataset.wkcat !== undefined) { WKI.cat = t.dataset.wkcat; document.querySelectorAll("[data-wkcat]").forEach(b => b.setAttribute("aria-pressed", b.dataset.wkcat === WKI.cat)); wkList(); return; }
   if (t.dataset.wkopen !== undefined) {
     const L_ = ixPapers().find(x => x.id === t.dataset.wkopen); if (!L_) return;
-    const back = S.wk;
-    await ixOpen(L_, t.dataset.q || "", () => { S.wk = back; S.view = "wiki"; render(); window.scrollTo(0, 0); });
+    await ixOpen(L_, t.dataset.q || "", navReturn());
     return;
   }
   if (t.dataset.wkRead !== undefined) {

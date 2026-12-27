@@ -76,11 +76,6 @@ const fvClip = i => {
   const p = FV.panels[i], pad = FV.PAD, c = v => Math.max(0, Math.min(1, v)) * 100;
   return `inset(${c(p.y - pad)}% ${c(1 - p.x - p.w - pad)}% ${c(1 - p.y - p.h - pad)}% ${c(p.x - pad)}%)`;
 };
-/* resting place of panel i: scaled to fit and centred */
-function fvFitOf(i) {
-  const r = fvRect(i), vw = FV.vp.clientWidth, vh = FV.vp.clientHeight, s = Math.min(vw / r.w, vh / r.h);
-  return { s, x: (vw - r.w * s) / 2 - r.x * s, y: (vh - r.h * s) / 2 - r.y * s };
-}
 const fvPlace = (img, s, x, y) => { const st = img.style; st.width = FV.iw * s + "px"; st.height = FV.ih * s + "px"; st.left = x + "px"; st.top = y + "px"; };
 
 /* Swiping between panels, like a photo album. Each of three screen-sized canvases ("cards") holds one panel already
@@ -284,7 +279,7 @@ async function fvOpenFig(f, panelLabel, onClose) {
   // Panels are located by Claude from a page image. A figure prepared while Claude was off (no key yet) has an image
   // but no panels: locate them now, once, so a panel reference can open that panel.
   const noPanels = !f.det || !(f.det.panels || []).length;   // never located, or located earlier without any panels
-  const canDetect = !P.demo && P.doc && S.sample && S.imagesOK && noPanels && !f.detTried;
+  const canDetect = !P.demo && P.doc && S.sample && S.imagesOK && noPanels && !f.detTried && !(f.det && f.det.noPanelsAt);
   if ((!f.img || canDetect) && !P.demo && P.doc && typeof prepareFigure === "function") {
     if (canDetect) f.detTried = true;
     toast(canDetect ? `Finding the panels in Figure ${f.n}…` : `Preparing Figure ${f.n}…`, 30000);

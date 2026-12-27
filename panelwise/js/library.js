@@ -148,7 +148,6 @@ function parseAuthors(raw) {
   }
   return [...new Set(out)].slice(0, 60);
 }
-const libShortAuthors = a => !a || !a.length ? "" : a.length <= 3 ? a.join(", ") : `${a[0]}, ${a[1]} … ${a[a.length - 1]} (${a.length})`;
 async function runMetaQueue() {
   if (L.queue) return; L.queue = true;
   let n = 0;
@@ -180,17 +179,19 @@ function libItems() {
   const groups = buildGroups();
   const ids = new Set(L.meta.items.map(it => it.id)), titles = new Set(groups.map(g => normTitle(g.title)).filter(t => t.length >= 25));
   const extra = allRecs().filter(r => r.id && !ids.has(r.id) && !titles.has(normTitle(r.title))).map(r => ({ key: "r:" + r.id, id: r.id, members: [], name: r.name || r.id.split(":")[0], folders: [r.folder || ""], mtime: r.lastOpened || 0, title: r.title, year: r.year, authors: r.authors || [], copies: 0, versions: 0, file: false, notInFolder: true }));
-  let items = [...groups, ...extra].map(it => { const r = recOf(it.id) || (it.members || []).map(m => recOf(m.id)).find(Boolean); return { ...it, prog: progressOf(it.id), label: it.title || guessFromName(it.name).label, tags: r?.tags || [], nNotes: r?.nNotes || 0, nChat: r?.nChat || 0 }; });
-  if (L.status) items = items.filter(it => L.status === "none" ? !statusOf(it.id) : statusOf(it.id) === L.status);
+  let items = [...groups, ...extra].map(it => { const r = recOf(it.id) || (it.members || []).map(m => recOf(m.id)).find(Boolean); return { ...it, authors: libAuthors(it.authors), prog: progressOf(it.id), label: libTitle(it.title) || guessFromName(it.name).label, tags: r?.tags || [], nNotes: r?.nNotes || 0, nChat: r?.nChat || 0 }; });
+  if (L.status) items = items.filter(it => L.status === "fav" ? isFav(it.id) : L.status === "none" ? !statusOf(it.id) : statusOf(it.id) === L.status);
   if (L.folderSel === "~dup") items = items.filter(it => it.copies > 1);
   else if (L.folderSel !== "*") items = items.filter(it => it.folders.includes(L.folderSel));
   if (q) {
     const norm = x => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const nq = norm(q);
+    // word by word, in any order: "morton bastian" finds Morton & Bastian (each word somewhere in the paper's
+    // title, authors, year, folder or topics), not only papers containing that exact phrase
+    const words = libQueryWords(q);
     items = items.filter(it => {
       const au = (it.authors || []).join(" | ") + " | " + (it.head || "");
-      const hay = L.field === "authors" ? au : L.field === "title" ? it.label : [it.label, au, (it.members || []).map(m => m.name).join(" "), it.folders.join(" "), it.year || "", it.doi || "", it.tags.join(" ")].join(" ");
-      return norm(hay).includes(nq);
+      const hay = norm(L.field === "authors" ? au : L.field === "title" ? it.label : [it.label, au, (it.members || []).map(m => m.name).join(" "), it.folders.join(" "), it.year || "", it.doi || "", it.tags.join(" ")].join(" "));
+      return words.every(w => hay.includes(w));
     });
   }
   const by = { added: (a, b) => b.mtime - a.mtime, read: (a, b) => b.prog.last - a.prog.last || b.mtime - a.mtime, title: (a, b) => a.label.localeCompare(b.label), year: (a, b) => (b.year || 0) - (a.year || 0) }[L.sort];
@@ -223,10 +224,12 @@ function libWhere(r) {
   let step = 0, label = "Background";
   if (w && w.view === "question") { step = 1; label = "Goal & question"; }
   else if (w && w.view === "figures") { step = 2; const n = nums[w.fig || 0] || (w.fig || 0) + 1; label = `Figure ${n}${r.nfig ? ` of ${r.nfig}` : ""}`; }
-  else if (w && w.view === "card") { step = 3; label = "Your card"; }
+  else if (w && w.view === "discussion") { step = 3; label = "Discussion"; }
+  else if (w && w.view === "card") { step = 4; label = "Your card"; }
   const read = typeof rmProgressLabel === "function" ? rmProgressLabel(r.id) : "";
   const rm = typeof rmLoad === "function" ? rmLoad(r.id) : null;
-  return { step, label, read, t: Math.max(r.lastOpened || 0, (w && w.t) || 0, (rm && rm.t) || 0) };
+  const fig = step === 2 ? nums[w.fig || 0] || (w.fig || 0) + 1 : 0;
+  return { step, fig, label, read, t: Math.max(r.lastOpened || 0, (w && w.t) || 0, (rm && rm.t) || 0) };
 }
 // papers you've started and not finished (no card yet), most recent first
 function libInProgress() {
@@ -239,25 +242,36 @@ function libInProgress() {
     })
     .sort((a, b) => b.w.t - a.w.t);
 }
-const libMeter = step => `<span class="lmeter" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i class="${i < step ? "on" : i === step ? "cur" : ""}"></i>`).join("")}</span>`;
+// how far you got, drawn as the paper's figures: seen, where you are, still to come (at most 12; more would wrap)
+function figCells(n, seen, cur = 0, big = false) {
+  if (!n || n > 12) return "";
+  const s = new Set((seen || []).map(Number));
+  return `<span class="fcells${big ? " lg" : ""}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i + 1 === cur ? "cur" : s.has(i + 1) ? "on" : ""}"></i>`).join("")}</span>`;
+}
+const libMeter = step => `<span class="lmeter" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<i class="${i < step ? "on" : i === step ? "cur" : ""}"></i>`).join("")}</span>`;
 function continueCard(list) {
   if (!list.length) return "";
-  const [c, ...more] = list, r = c.r, g = c.g || {};
+  const c = list[0], r = c.r, g = c.g || {};
   const au = (g.authors && g.authors.length ? g.authors : r.authors) || [];
-  const sur = s => String(s || "").trim().split(/\s+/).pop();
+  const sur = famName;
   const who = au.length ? sur(au[0]) + (au.length > 2 ? " et al." : au.length === 2 ? " & " + sur(au[1]) : "") : "";
   const year = g.year || r.year;
   const openAttr = x => x.canOpen ? `data-open="${esc(x.g.key)}"` : `data-record="${esc(x.r.id)}"`;
   const btn = c.canOpen ? `<button type="button" class="btn primary" data-open="${esc(g.key)}">Continue reading <span aria-hidden="true">›</span></button>`
     : `<button type="button" class="btn" data-record="${esc(r.id)}">Your saved work</button>`;
-  return `<article class="card lcont" aria-labelledby="lcontT">
-    <div class="eyebrow">Continue where you left off</div>
-    <h3 class="lcont-t" id="lcontT">${esc(r.title || guessFromName(g.name || r.name || r.id).label)}</h3>
+  const fig = c.w.fig || 1, plate = c.canOpen && !(typeof PW !== "undefined" && PW.single);
+  return `<article class="card lcont${plate ? " has-plate" : ""}" aria-labelledby="lcontT"><div class="lcont-b">
+    <h3 class="lcont-t" id="lcontT">${esc(libTitle(r.title) || guessFromName(g.name || r.name || r.id).label)}</h3>
     <div class="lcont-m">${esc([who, year, relTime(c.w.t)].filter(Boolean).join(" · "))}</div>
-    <div class="lcont-w">${libMeter(c.w.step)}<span>You were on <b>${esc(c.w.label)}</b>${c.w.read ? ` · ${esc(c.w.read)}` : ""}</span></div>
-    <div class="lcont-a">${btn}</div>
-    ${more.length ? `<div class="lcont-more"><div class="eyebrow">Also in progress</div>${more.slice(0, 2).map(x => `<button type="button" class="lcont-row" ${openAttr(x)}><span class="t">${esc(x.r.title || x.r.name || x.r.id)}</span><span class="m">${esc(x.w.label)} · ${esc(relTime(x.w.t))}</span></button>`).join("")}</div>` : ""}
+    <div class="lcont-w">${figCells(r.nfig, r.seen, c.w.fig, true) || libMeter(c.w.step)}<span>You were on <b>${esc(c.w.label)}</b>${c.w.read ? ` · ${esc(c.w.read)}` : ""}</span></div>
+    <div class="lcont-a">${btn}</div></div>
+    ${plate ? `<button type="button" class="lcont-fig" data-platewrap data-open="${esc(g.key)}" tabindex="-1" aria-hidden="true">${plateBox(g.id, fig)}<span class="plate-n">Figure ${fig}</span></button>` : ""}
   </article>`;
+}
+// the other papers you're in the middle of, beside the Continue card
+function alsoInProgress(list) {
+  const openAttr = x => x.canOpen ? `data-open="${esc(x.g.key)}"` : `data-record="${esc(x.r.id)}"`, more = list.slice(1);
+  return more.length ? `<div class="lcont-more"><h3>Also in progress</h3>${more.slice(0, 2).map(x => `<button type="button" class="lcont-row" ${openAttr(x)}><span class="t">${esc(libTitle(x.r.title) || x.r.name || x.r.id)}</span><span class="m">${esc(x.w.label)} · ${esc(relTime(x.w.t))}</span></button>`).join("")}</div>` : "";
 }
 function libMoreMenu(btn) {
   const native = !!PW.native, folder = native && PW.files.folderName;
@@ -297,7 +311,7 @@ document.addEventListener("keydown", e => {
 function libSearchHTML(n) {
   return `<div class="lsearch-row"><div class="lfield">${LIB_SVG.search}
       <label for="libQ" class="sr-only">Search papers</label>
-      <input id="libQ" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" value="${esc(L.q)}" placeholder="${L.field === "authors" ? "Author name, e.g. Romano" : `Search ${n ? n + " papers" : "papers"} by title, author or topic`}">
+      <input id="libQ" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" value="${esc(L.q)}" placeholder="${L.field === "authors" ? "Author name, e.g. Romano" : n ? `Search ${n} papers` : "Search papers"}">
       <button type="button" class="chip lfield-all" data-act="lsearch" title="Search papers, wiki terms and the text of every paper">Everything${LIB_MAC ? ` <kbd>⌘K</kbd>` : matchMedia("(hover: hover)").matches ? ` <kbd>Ctrl K</kbd>` : ""}</button></div></div>`;
 }
 function libWelcome() {
@@ -308,7 +322,7 @@ function libWelcome() {
     <p class="lede">Panelwise lists every PDF in the folder and its subfolders, reads each title and author, and remembers how far you got in each paper.</p>
     <ol class="lsteps">
       <li><div>${tap} <strong>Choose Papers folder</strong>.</div></li>
-      <li><div>${PW.native ? "In Files, open iCloud Drive and select the folder where your PDFs end up, for example" : "Pick the folder where your PDFs end up, for example"}<span class="path">${PW.native ? "iCloud Drive / Papers" : "Documents / Papers"}</span></div></li>
+      <li><div>${PW.desktop ? "Select your Papers folder in iCloud Drive (iCloud for Windows puts it in your user folder), for example" : PW.native ? "In Files, open iCloud Drive and select the folder where your PDFs end up, for example" : "Pick the folder where your PDFs end up, for example"}<span class="path">${PW.desktop ? "iCloud Drive / Papers" : PW.native ? "iCloud Drive / Papers" : "Documents / Papers"}</span></div></li>
       <li><div>${PW.native ? "Panelwise keeps access and rescans it each time it opens. New PDFs simply appear." : "Your browser asks to “upload” the files. They are only read on this page; pick the folder again next time."}</div></li>
       <li><div><strong>Optional:</strong> add your Anthropic API key in <button type="button" class="linkbtn" data-act="tosettings">Settings</button> for figure briefs, panel detection, card checks and chat. Reading works without it.</div></li>
     </ol>
@@ -348,20 +362,21 @@ function renderLibrary() {
   const folders = new Map(); for (const gr of groups) for (const f of gr.folders) folders.set(f, (folders.get(f) || 0) + 1);
   const fl = [...folders.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const prog = libInProgress(), cont = continueCard(prog);
+  const next = lost ? "" : upNext();
   const rev = typeof reviewBanner === "function" ? reviewBanner({ primary: !cont && !lost }) : "";
   const sub = [M.folder || (M.items.length ? "" : "Saved work"), lost ? `last scan ${fmtDate(M.scannedAt)}` : M.scannedAt ? `scanned ${relTime(M.scannedAt)}` : ""].filter(Boolean).join(" · ");
   m.innerHTML = `<section class="view lib">
-    <div class="libhead"><div><div class="eyebrow">${esc(sub || "Library")}</div><h2>Library</h2></div>
-      <div class="libacts">${have && M.items.length ? `<button class="btn" type="button" data-act="feed">Feed</button>` : ""}<button class="btn quiet icon" type="button" data-act="libmore" aria-haspopup="menu" aria-expanded="false" aria-label="More" title="More">${LIB_SVG.more}</button></div></div>
-    ${libSearchHTML(nPapers)}
+    <div class="libhead"><div><h2>${L.tab === "papers" ? "Library" : PAGE_TABS[L.tab]}</h2>${sub && L.tab === "papers" ? `<div class="eyebrow">${esc(sub)}</div>` : ""}</div>
+      <div class="libacts">${have && M.items.length ? `<button class="btn" type="button" data-act="asklib" title="Ask a question, or check a statement, against your papers">Ask</button><button class="btn" type="button" data-act="feed">Feed</button>` : ""}<button class="btn quiet icon" type="button" data-act="libmore" aria-haspopup="menu" aria-expanded="false" aria-label="More" title="More">${LIB_SVG.more}</button></div>${libSearchHTML(nPapers)}</div>
     ${lost ? libLostCard() : ""}
     ${!have && !lost && M.items.length && !L.scanning ? `<div class="lnote note">Showing your last scan from ${fmtDate(M.scannedAt)}. To open a PDF, <button type="button" class="linkbtn" data-act="pickdir">re-select the folder</button> (browsers don't let pages keep folder access). Papers you've worked on open as a read-back of your notes and chat.</div>` : ""}
-    ${cont || rev ? `<div class="libtop ${cont && rev ? "two" : ""}">${cont}${rev}</div>` : ""}
-    <div class="libnav">${libTabs()}${L.tab === "papers" ? `<div class="lsorts"><select class="sort" id="libField" aria-label="Search in">${[["all", "All"], ["authors", "Authors"], ["title", "Titles"]].map(([v, l]) => `<option value="${v}" ${L.field === v ? "selected" : ""}>${l}</option>`).join("")}</select><select class="sort" id="libStatus" aria-label="Reading status"><option value="">Status</option>${Object.entries(STATUS_NAMES).map(([v, l]) => `<option value="${v}" ${L.status === v ? "selected" : ""}>${l}</option>`).join("")}<option value="none" ${L.status === "none" ? "selected" : ""}>No status</option></select><select class="sort" id="libSort" aria-label="Sort papers">${[["added", "Newest"], ["read", "Last read"], ["title", "A–Z"], ["year", "Year"]].map(([v, l]) => `<option value="${v}" ${L.sort === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>` : ""}</div>
+    ${L.tab === "papers" && (cont || rev || next) ? `<div class="libtop ${cont && (rev || next || prog.length > 1) ? "two" : ""}">${cont}<div class="libside">${rev}${next}${alsoInProgress(prog)}</div></div>` : ""}
+    ${L.tab === "papers" ? `<div class="libnav"><h3>Papers</h3><div class="lsorts"><button type="button" class="btn quiet lselbtn" data-act="selmode" aria-pressed="${!!L.sel}">${L.sel ? "Done" : "Select"}</button><select class="sort" id="libField" aria-label="Search in">${[["all", "All fields"], ["authors", "Authors only"], ["title", "Titles only"]].map(([v, l]) => `<option value="${v}" ${L.field === v ? "selected" : ""}>${l}</option>`).join("")}</select><select class="sort" id="libStatus" aria-label="Reading status"><option value="">Any status</option><option value="fav" ${L.status === "fav" ? "selected" : ""}>★ Favourites</option>${Object.entries(STATUS_NAMES).map(([v, l]) => `<option value="${v}" ${L.status === v ? "selected" : ""}>${l}</option>`).join("")}<option value="none" ${L.status === "none" ? "selected" : ""}>No status</option></select><select class="sort" id="libSort" aria-label="Sort papers">${[["added", "Newest"], ["read", "Last read"], ["title", "Title A–Z"], ["year", "By year"]].map(([v, l]) => `<option value="${v}" ${L.sort === v ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>` : ""}
     ${L.tab === "wiki" ? `<div id="wkBox" style="margin-top:16px"></div>` : L.tab === "topics" ? topicsTab() : L.tab === "notebook" ? `<div id="nbBox" style="margin-top:16px"><div class="thinking"><span class="dot"></span>Gathering your notes…</div></div>` : `
     ${fl.length > 1 || nDup ? `<div class="lchips" role="group" aria-label="Folders"><button class="chip" type="button" data-folder="*" aria-pressed="${L.folderSel === "*"}">All <span class="c">${groups.length}</span></button>${fl.length > 1 ? fl.map(([f, c]) => `<button class="chip" type="button" data-folder="${esc(f)}" aria-pressed="${L.folderSel === f}">${esc(f || "Top level")} <span class="c">${c}</span></button>`).join("") : ""}${nDup ? `<button class="chip" type="button" data-folder="~dup" aria-pressed="${L.folderSel === "~dup"}">Duplicates <span class="c">${nDup}</span></button>` : ""}</div>` : ""}
     <div id="libScan" class="lscan"></div>
     <div class="liblist ${lost ? "lost" : ""}" id="libList"></div>`}</section>`;
+  plateFill(m); NAV.tab = L.tab;
   if (L.tab === "notebook") renderNotebook(); else if (L.tab === "wiki") renderWikiTab(); else if (L.tab !== "topics") renderLibList();
 }
 // the status above the list: scanning, reading titles (with a count), or how many are shown
@@ -373,8 +388,56 @@ function libStatusHTML(shown) {
   if (pending) { const done = n - pending;
     return `<div class="card lstatus" role="status" aria-live="polite"><span class="lspin" aria-hidden="true"></span><div><b>Reading titles and authors</b><div class="note">${done} of ${n} PDFs · papers already listed can be opened now. Author search is complete when this finishes.</div></div><div class="lbar"><i style="width:${Math.round(done / Math.max(1, n) * 100)}%"></i></div></div>`; }
   if (unread && !libLost()) return `<p class="note lcount"><span class="pill p2">Authors not read for ${unread} of ${n} papers</span> Author search only covers file names for those. <button type="button" class="linkbtn" data-act="pickdir">Re-select the folder</button> to read them.</p>`;
-  return `<p class="note lcount" role="status">${shown} shown</p>`;
+  const on = (L.q || "").trim() || L.status || L.folderSel !== "*";
+  return !on ? "" : `<p class="note lcount" role="status">${shown} paper${shown === 1 ? "" : "s"}${shown ? ` <button type="button" class="linkbtn" data-act="tagall">Add ${shown === 1 ? "it" : `all ${shown}`} to a topic…</button>` : ""} <button type="button" class="linkbtn" data-act="clearfilter">Show all papers</button></p>${L.tagAll && shown ? libTagAllHTML(shown) : ""}`;
 }
+/* ---- add every paper a search found to a topic, in one go ---- */
+function libTagAllHTML(shown) {
+  const ts = allTopics();
+  return `<div class="card ltagall"><label for="libTagIn" class="eyebrow">Add the ${shown} paper${shown === 1 ? "" : "s"} found to a topic</label>
+    <div class="ltag-row"><input id="libTagIn" placeholder="A topic, new or existing, then Enter" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <button type="button" class="btn primary" data-act="tagall-go">Add</button><button type="button" class="btn quiet" data-act="tagall-cancel">Cancel</button></div>
+    ${ts.length ? `<div class="ltag-sug">${ts.map(t => `<button type="button" class="tchip" data-tagall-name="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}</div>`;
+}
+function libTagAll(name) { libTagItems(name, libItems()); }
+// put these papers in a topic (new or existing): from a search, or from a document's references (reftopic.js)
+function libTagItems(name, items, { quiet = false } = {}) {
+  name = String(name || "").trim(); if (!name) { toast("Type a topic name first."); return; }
+  const n = name.toLowerCase(), changes = [];
+  for (const it of items) {
+    const r = recOf(it.id), key = keyOf(it.id);
+    if (r) {
+      const tags = r.tags || []; if (tags.some(t => t.toLowerCase() === n)) continue;
+      changes.push({ id: it.id, before: tags }); patchRec(it.id, { tags: [...tags, name] });
+    } else {
+      // never opened: a small record that carries the topic (the paper's own file and title)
+      const rec = { kind: "paper", id: it.id, name: it.name || it.id.split(":")[0], title: it.title || it.label || "", year: it.year || null, folder: (it.folders || [])[0] || "", tags: [name], updated: Date.now() };
+      D.recs.set(key, rec); store.set("pw:" + it.id, localCopy(rec));
+      if (D.col) enqueue(key, () => D.col.doc(key).set(rec));
+      changes.push({ id: it.id, before: [] });
+    }
+  }
+  const k = topicKey(name);
+  if (D.col && !D.topics.has(k)) { const v = { kind: "topic", name, created: Date.now() }; D.topics.set(k, v); enqueue(k, () => D.col.doc(k).set(v)); }
+  L.tagAll = false; if (typeof BG_MEMO !== "undefined") BG_MEMO = null; if (quiet) return; renderLibrary();
+  if (!changes.length) { toast(`All of them were already in “${name}”.`); return; }
+  toastUndo(`Added ${changes.length} paper${changes.length === 1 ? "" : "s"} to “${name}”.`, () => {
+    for (const c of changes) patchRec(c.id, { tags: c.before });
+    if (typeof BG_MEMO !== "undefined") BG_MEMO = null; renderLibrary();
+  }, null);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("[data-act=tagall], [data-act=tagall-go], [data-act=tagall-cancel], [data-tagall-name]"); if (!t) return;
+  if (t.dataset.tagallName) libTagAll(t.dataset.tagallName);
+  else if (t.dataset.act === "tagall") { L.tagAll = true; renderLibList(); setTimeout(() => $("#libTagIn")?.focus(), 0); }
+  else if (t.dataset.act === "tagall-go") libTagAll($("#libTagIn")?.value);
+  else { L.tagAll = false; renderLibList(); }
+});
+document.addEventListener("click", e => {
+  if (!(e.target.closest && e.target.closest('[data-act="clearfilter"]'))) return;
+  L.q = ""; L.status = ""; L.folderSel = "*"; L.tagAll = false; renderLibrary(); $("#libQ")?.focus({ preventScroll: true });
+});
+document.addEventListener("keydown", e => { if (e.target.id === "libTagIn" && e.key === "Enter") { e.preventDefault(); libTagAll(e.target.value); } });
 // first and last author in bold (they usually did the work and led it); middle ones shortened
 // a name as read from a PDF, tidied for showing: no degrees ("PhD"), footnote marks or a stray capital in front ("X Lila Davachi")
 function libCleanName(n) {
@@ -394,19 +457,24 @@ function libAuthorsBold(a) {
 // the right side of a row: your status, how far you got (one line and a bar), when
 function libProgressHTML(it) {
   const c = recOf(it.id), p = it.prog, rm = typeof rmLoad === "function" ? rmLoad(it.id) : null;
-  const figF = c && c.nfig ? Math.min(1, (c.seen || []).length / c.nfig) : 0, readF = rm && rm.at != null ? Math.min(1, rm.at) : 0;
+  const readF = rm && rm.at != null ? Math.min(1, rm.at) : 0;
   let label = p.label === "New" ? "" : p.label;
   if ((p.label === "Started" || p.label === "Question done") && readF > 0) label = readF >= .99 ? "Read to the end" : `Read ${Math.round(readF * 100)}%`;
-  const f = p.label === "Card ✓" || p.label === "All figures" ? 1 : Math.max(figF, readF);
-  return `${statusPill(it.id)}${label ? `<span class="rp ${p.cls}">${esc(label)}</span>` : ""}${label && f > 0 ? `<span class="rbar" aria-hidden="true"><i style="width:${Math.max(6, Math.round(f * 100))}%"></i></span>` : ""}<span class="rd">${it.prog.last ? "read " + fmtDate(it.prog.last) : "added " + fmtDate(it.mtime)}</span>`;
+  // the paper's figures as panels; a paper only read (not stepped through) says how far in words
+  const cells = c && (c.seen || []).length ? figCells(c.nfig, p.label === "Card ✓" ? Array.from({ length: c.nfig || 0 }, (_, i) => i + 1) : c.seen) : "";
+  return `<span class="rs">${cells}${label ? `<span class="rp ${p.cls}">${esc(label)}</span>` : ""}${favBtn(it.id, "span")}${rowMenuBtn(it.id)}</span>${statusPill(it.id)}<span class="rd">${it.prog.last ? "read " + fmtDate(it.prog.last) : "added " + fmtDate(it.mtime)}</span>`;
+}
+// the words of a library search: lower case, accents off, split on spaces and punctuation ("Morton & Bastian")
+function libQueryWords(q) {
+  return (q || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[\s,;&+]+/).map(w => w.replace(/^[.()"']+|[.()"']+$/g, "")).filter(Boolean);
 }
 function authorsHTML(a) {
-  const q = (L.q || "").trim().toLowerCase(), norm = x => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  if (!q || L.field === "title") return libAuthorsBold(a);
-  const hit = a.filter(n => norm(n).includes(norm(q)));
+  const words = libQueryWords(L.q), norm = x => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (!words.length || L.field === "title") return libAuthorsBold(a);
+  // each author a search word names (up to three): "morton bastian" marks both
+  const hit = a.filter(n => words.some(w => w.length > 1 && norm(n).includes(w))).slice(0, 3);
   if (!hit.length) return libAuthorsBold(a);
-  const pos = a.indexOf(hit[0]) + 1;
-  return libAuthorsBold(a) + ` <span class="pill p2" style="margin-left:4px">${esc(hit[0])} · author ${pos} of ${a.length}${pos === a.length && a.length > 1 ? " (last)" : ""}</span>`;
+  return libAuthorsBold(a) + hit.map(h => { const pos = a.indexOf(h) + 1; return ` <span class="pill p2" style="margin-left:4px">${esc(h)} · author ${pos} of ${a.length}${pos === a.length && a.length > 1 ? " (last)" : ""}</span>`; }).join("");
 }
 function renderLibList() {
   if (S.view !== "library") return;
@@ -415,96 +483,162 @@ function renderLibList() {
   { const np = buildGroups().length, M = L.meta; if (M.items.length) $("#pSub").textContent = `${M.folder} · ${np} papers${np !== M.items.length ? ` in ${M.items.length} PDFs` : ""}`; }
   const sc = $("#libScan");
   if (sc) sc.innerHTML = libStatusHTML(items.length);
-  const lost = libLost();
-  box.innerHTML = items.length ? items.slice(0, 400).map(it => {
+  const lost = libLost(), nIn = new Map(); for (const it of items) { const f = it.folders[0]; nIn.set(f, (nIn.get(f) || 0) + 1); }
+  const common = f => L.folderSel !== "*" || nIn.get(f) > items.length * .5;   // the folder most rows share says nothing about a paper
+  libCounts(); selBar(items);
+  clearTimeout(L.moreT);
+  const rowHTML = it => {
     const g = guessFromName(it.name), off = !it.file && !it.synced, hasRec = it.prog.last > 0;
     const yr = it.year || g.year, isNew = !hasRec && it.prog.label === "New" && Date.now() - it.mtime < 14 * 864e5;
     const extras = [it.nNotes ? `${it.nNotes} note${it.nNotes > 1 ? "s" : ""}` : "", it.nChat ? `${it.nChat} chat` : "", it.notInFolder ? "not in folder" : ""].filter(Boolean).join(" · ");
-    const meta = [it.copies > 1 ? null : it.folders[0], extras].filter(Boolean).join(" · "), jn = typeof journalOf === "function" ? journalOf(it) : "";
+    const meta = [it.copies > 1 || common(it.folders[0]) ? null : it.folders[0], extras].filter(Boolean).join(" · "), jn = typeof journalOf === "function" ? journalOf(it) : "";
     const dup = it.copies > 1 ? `<div class="rm"><span class="pill p2">${it.copies} copies${it.versions > 1 ? " · files differ" : ""}</span> ${esc(it.members.map(m => (m.folder || "Top level") + " / " + m.name).join("  ·  "))}</div>` : "";
-    return `<button type="button" class="row ${off && (!hasRec || lost) ? "off" : ""}" ${off && hasRec ? `data-record="${esc(it.id)}"` : `data-open="${esc(it.key)}"`}><div style="min-width:0"><div class="rt">${isNew ? `<span class="rnew" title="Added recently, not opened yet"></span>` : ""}${esc(it.label)}</div>${it.authors && it.authors.length || yr ? `<div class="ra">${yr ? `<span class="ry">${esc(yr)}</span>` : ""}${it.authors && it.authors.length ? `<span>${authorsHTML(it.authors)}</span>` : ""}</div>` : ""}${jn || meta ? `<div class="rm">${jn ? `<i class="rj">${esc(jn)}</i>${meta ? " · " : ""}` : ""}${esc(meta)}</div>` : ""}${dup}${it.tags.length ? `<div class="tags" style="margin-top:5px">${it.tags.map(t => `<span class="tchip ro">${esc(t)}</span>`).join("")}</div>` : ""}</div>
+    return `<button type="button" class="row ${off && (!hasRec || lost) ? "off" : ""}" ${L.sel ? `data-selid="${esc(it.id)}" aria-pressed="${L.sel.has(it.id)}"` : ""} ${off && hasRec ? `data-record="${esc(it.id)}"` : `data-open="${esc(it.key)}"`}><span class="ry">${L.sel ? `<i class="selbox" aria-hidden="true">${L.sel.has(it.id) ? "✓" : ""}</i>` : ""}${esc(yr || "")}</span><div class="rmain"><div class="rt">${isNew ? `<span class="rnew" title="Added recently, not opened yet"></span>` : ""}${esc(it.label)}</div>${it.authors && it.authors.length ? `<div class="ra">${authorsHTML(it.authors)}</div>` : ""}${jn || meta ? `<div class="rm">${jn ? `<i class="rj">${esc(jn)}</i>${meta ? " · " : ""}` : ""}${esc(meta)}</div>` : ""}${dup}${it.tags.length ? `<div class="tags" style="margin-top:5px">${it.tags.map(t => `<span class="tchip ro">${esc(t)}</span>`).join("")}</div>` : ""}</div>
       <div class="rr">${lost && !it.synced ? `<span class="loff">${LIB_SVG.lock}Re-select to open</span>` : libProgressHTML(it)}</div></button>`;
-  }).join("") + (items.length > 400 ? `<div class="row note">Showing 400 of ${items.length}. Search to narrow down.</div>` : "") + (L.scanning ? libSkel(3) : "")
+  };
+  // while you type, the first rows come at once and the rest when you pause: drawing 400 rows for every letter is slow on a phone
+  const typing = document.activeElement === $("#libQ") && items.length > 60, tail = () => items.slice(typing ? 60 : 0, 400).map(rowHTML).join("") + (items.length > 400 ? `<div class="row note">Showing 400 of ${items.length}. Search to narrow down.</div>` : "") + (L.scanning ? libSkel(3) : "");
+  box.innerHTML = items.length ? (typing ? items.slice(0, 60).map(rowHTML).join("") : tail())
     : `<div class="row note lnone">No papers match${L.q.trim() ? ` “${esc(L.q.trim())}”` : ""}.${L.q.trim().length >= 2 ? ` <button type="button" class="linkbtn" data-act="lsearch">Search everything, including the text of every paper</button>` : ""}</div>`;
+  if (typing) L.moreT = setTimeout(() => { if (box.isConnected) box.insertAdjacentHTML("beforeend", tail()); }, 350);
 }
-function libTabs() {
-  const recs = allRecs(), nNotes = recs.reduce((a, r) => a + (r.nNotes || 0), 0);
-  const tabs = [["papers", "Papers", L.meta.items.length ? buildGroups().length : recs.length], ["topics", "Topics", allTopics().length], ["notebook", "Notebook", nNotes], ["wiki", "Wiki", WKI.agg ? [...WKI.agg.values()].filter(a => a.show).length : "…"]];
-  return `<div class="seg lseg" role="tablist" aria-label="Library sections">${tabs.map(([k, l, c]) => `<button type="button" role="tab" data-ltab="${k}" aria-selected="${L.tab === k}">${l} <span class="c">${c}</span></button>`).join("")}</div>`;
+// the counts in the tabs, chips and search field, while titles are still being read (copies of one paper merge then)
+function libCounts() {
+  if (!L.meta.items.length) return;
+  const n = buildGroups().length, set = (sel, t) => { const el = $(sel); if (el && el.textContent !== String(t)) el.textContent = t; };
+  set('.lseg [data-ltab="papers"] .c', n); set('.lchips [data-folder="*"] .c', n);
+  const q = $("#libQ"); if (q && L.field !== "authors") q.placeholder = `Search ${n} papers`;
 }
 function papersInTopic(name) {
   const n = name.toLowerCase(), sur = r => ((r.authors || [])[0] || r.title || "").trim().split(/\s+/).pop().toLowerCase();
   return allRecs().filter(r => (r.tags || []).some(t => t.toLowerCase() === n)).sort((a, b) => sur(a).localeCompare(sur(b)) || String(a.year || "").localeCompare(String(b.year || "")));
 }
 function topicsTab() {
-  const ts = allTopics();
-  if (!ts.length) return `<div class="card" style="margin-top:16px"><h3>No topics yet</h3><p class="note">Open a paper and click <strong>+ topic</strong> under its title to file it, for example under "whisker premotor circuits" or "cerebellar nuclei". Each topic gets an overview page that Claude writes from your saved work across its papers.</p></div>`;
-  return `<div class="tlist">${ts.map(t => { const ps = papersInTopic(t), tv = D.topics.get(topicKey(t)); const nn = ps.reduce((a, r) => a + (r.nNotes || 0), 0);
-    return `<button type="button" class="tcard" data-topic="${esc(t)}"><span class="tn">${esc(t)}</span><span class="tm">${ps.length} paper${ps.length === 1 ? "" : "s"} · ${nn} note${nn === 1 ? "" : "s"}</span><span class="tm">${tv?.synthAt ? "Overview written " + fmtDate(tv.synthAt) : "No overview yet"}</span></button>`; }).join("")}</div>`;
+  const ts = allTopics(), rt = `<div id="rtBox">${RT.stage ? rtHTML() : rtButtonHTML()}</div>`;
+  if (RT.stage) return rt;
+  if (!ts.length) return rt + `<div class="card" style="margin-top:16px"><h3>No topics yet</h3><p class="note">Open a paper and click <strong>+ topic</strong> under its title to file it, for example under "whisker premotor circuits" or "cerebellar nuclei". Each topic gets an overview page that Claude writes from your saved work across its papers.</p></div>`;
+  return rt + `<div class="tlist">${ts.map(t => { const ps = papersInTopic(t), tv = D.topics.get(topicKey(t)); const nn = ps.reduce((a, r) => a + (r.nNotes || 0), 0);
+    return `<button type="button" class="tcard" data-topic="${esc(t)}"><span class="tn">${esc(t)}</span><span class="tm">${ps.length} paper${ps.length === 1 ? "" : "s"} ${nn ? ` · ${nn} note${nn === 1 ? "" : "s"}` : ""}${(k => k ? ` · ${k} to read` : "")(ps.filter(r => statusOf(r.id) === "toread").length)}</span><span class="tm">${tv?.synthAt ? "Overview written " + fmtDate(tv.synthAt) : "No overview yet"}</span></button>`; }).join("")}</div>`;
 }
 // the papers side by side, from your cards and verdicts (no Claude needed)
 function topicTableHTML(ps) {
   const rows = ps.map((r, i) => {
+    if (!(r.card || (r.cards || []).length || Object.keys(r.judge || {}).length)) return "";   // nothing of yours to compare yet
     const cs = [r.card, ...(r.cards || [])].filter(c => c && c.finding), c = cs[0] || {};
     const j = Object.values(r.judge || {}), cnt = k => j.filter(x => x.v === k).length;
     const verdict = j.length ? Object.keys(JUDGE_NAMES).filter(cnt).map(k => `<span class="pill j-${k}">${cnt(k)} ${JUDGE_NAMES[k].toLowerCase()}</span>`).join(" ") : "";
-    return `<tr><td><button type="button" class="linkbtn" data-record="${esc(r.id)}">[${i + 1}]</button></td><td>${esc(c.lab || shortAuthors(r.authors || []) || "")}${r.year || c.year ? ` <span class="note">${esc(c.year || r.year)}</span>` : ""}</td>
+    return `<tr><td><button type="button" class="linkbtn" data-paperfrom="${esc(r.id)}">[${i + 1}]</button></td><td>${esc(c.lab || shortAuthors(r.authors || []) || "")}${r.year || c.year ? ` <span class="note">${esc(c.year || r.year)}</span>` : ""}</td>
       <td>${esc(c.prep || "")}</td><td>${cs.map(x => esc(x.finding)).join("<br>") || `<span class="note">${esc(r.primer?.coreQuestion || "")}</span>`}</td><td>${cs.map(x => esc(x.caveat || "")).filter(Boolean).join("<br>")}</td><td>${verdict}${statusPill(r.id)}</td></tr>`;
   }).join("");
   if (!ps.some(r => r.card || Object.keys(r.judge || {}).length)) return "";
   return `<div class="box" style="margin-top:18px"><h3><span>Side by side</span><span class="note">from your cards and verdicts</span></h3>
     <div class="ttable-wrap"><table class="ttable"><thead><tr><th></th><th>Lab · year</th><th>Preparation</th><th>Finding</th><th>Caveat</th><th>Your verdict</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
+/* Papers in an overview are named, not only numbered: "[3]" is saved as "[3] Bosman 2011", because the numbers move
+   when a paper is added to the topic later. Shown as "Bosman 2011", a link; a name that matches no paper stays text. */
+const topicWho = ps => { const gs = new Map(buildGroups().map(g => [g.id, g])); return ps.map(r => ({ ...thWho(r, gs.get(r.id)), id: r.id, title: r.title })); };
+function topicNamed(text, ps) {
+  const who = topicWho(ps);
+  return String(text).replace(/\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\](?!\s+[\p{L}][\p{L}'’-]*(?:\s+(?:et al\.?,?|(?:&|and)\s+[\p{L}'’-]+))?\s+\d{4})/gu, (m, list) => {
+    const ns = list.split(",").map(x => +x.trim()); if (!ns.every(n => who[n - 1] && who[n - 1].first && who[n - 1].year)) return m;
+    return ns.map(n => `[${n}] ${who[n - 1].first} ${who[n - 1].year}`).join(", ");
+  });
+}
+function topicCites(html, ps) {
+  const who = topicWho(ps);
+  return html.replace(/\[(\d{1,3})\]\s+([\p{L}][^\[\]<>\d]{0,60}?)\s+(\d{4})/gu, (m, n, name, yr) => {
+    const fits = w => w && w.year === yr && thNorm(name).startsWith(thNorm(w.first)), same = who.filter(fits), w = fits(who[n - 1]) ? who[n - 1] : same.length === 1 ? same[0] : null;
+    return w ? `<button type="button" class="linkbtn" data-paperfrom="${esc(w.id)}" title="${esc(libTitle(w.title))}">${name} ${yr}</button>` : `${name} ${yr}`;
+  });
+}
 function renderTopic() {
-  const name = S.topic, ps = papersInTopic(name), tv = D.topics.get(topicKey(name)) || {};
-  $("#pTitle").textContent = name; $("#pSub").textContent = `Topic · ${ps.length} paper${ps.length === 1 ? "" : "s"}`;
-  $("#main").innerHTML = `<section class="view" style="max-width:980px">
-    <button class="backlink" type="button" data-ltab="topics">All topics</button>
-    <div class="eyebrow" style="margin-top:12px">Topic</div><h2>${esc(name)}</h2>
-    <div class="box" style="margin-top:18px"><h3><span>Overview across papers</span>${tv.synthAt ? `<span class="savebadge">written ${fmtDate(tv.synthAt)}</span>` : ""}</h3>
-      <div id="synthBox" class="synth">${tv.synthesis ? md(tv.synthesis) : `<p class="note">Claude can compare these papers' questions, approaches and findings, and fold in your notes and saved answers: where they agree, where they conflict, and what's still open.</p>`}</div>
-      ${S.sample ? `<div style="margin-top:10px"><button class="btn ${tv.synthesis ? "" : "primary"}" type="button" data-act="synth" ${S.synthBusy ? "disabled" : ""}>${S.synthBusy ? "Writing…" : tv.synthesis ? "Rewrite overview" : "Write overview"}</button></div>` : `<p class="note">${NO_CLAUDE_HTML}</p>`}
-    </div>
-    ${topicTableHTML(ps)}
-    <div class="rec-tools" style="margin-top:14px"><button type="button" class="btn quiet" data-mdtopic="${esc(name)}">Export as Markdown</button><button type="button" class="btn quiet" data-bibtopic="${esc(name)}">Export BibTeX</button></div>
-    <h3 style="margin:24px 0 10px">Papers</h3>
-    <div class="plist">${ps.map((r, i) => `<div class="pcard"><span class="num">[${i + 1}]</span><div style="min-width:0;display:flex;flex-direction:column;gap:4px">
-      <button type="button" class="linkbtn" data-record="${esc(r.id)}" style="text-align:left;font-size:15px;font-weight:600;color:var(--ink)">${esc(r.title)}</button>
+  const name = S.topic, ps = papersInTopic(name), tv = D.topics.get(topicKey(name)) || {}, all = libItemsAll();
+  const st = k => ps.filter(r => statusOf(r.id) === k).length, n = ps.length;
+  const facts = [`${n} paper${n === 1 ? "" : "s"}`, st("read") ? `${st("read")} read` : "", st("reading") ? `${st("reading")} reading` : "", st("toread") ? `${st("toread")} to read` : ""].filter(Boolean).join(" · ");
+  $("#pTitle").textContent = name; $("#pSub").textContent = `Topic · ${n} paper${n === 1 ? "" : "s"}`;
+  const write = S.sample ? `<div style="margin-top:10px"><button class="btn ${tv.synthesis ? "" : "primary"}" type="button" data-act="synth" ${S.synthBusy || !n ? "disabled" : ""}>${S.synthBusy ? esc(S.synthStep || "Writing…") : tv.synthesis ? "Rewrite overview" : "Write overview"}</button></div>` : `<p class="note">${NO_CLAUDE_HTML}</p>`;
+  const papers = `<div class="tp-ph"><h3>Papers</h3><button type="button" class="btn" data-topicadd="1">Add papers</button></div>
+    ${n ? `<div class="plist">${ps.map((r, i) => { const it = all.find(x => x.id === r.id || (x.members || []).some(m => m.id === r.id)), jn = it && typeof journalOf === "function" ? journalOf(it) : "", pr = progressOf(r.id).label, au = (it && it.authors && it.authors.length ? it.authors : r.authors) || [];
+      const saved = r.nNotes || r.nChat || r.card || r.primer || r.restate;
+      return `<div class="pcard go" data-paperfrom="${esc(r.id)}"><span class="num">[${i + 1}]</span><div class="pc-m">
+      <button type="button" class="pt" data-paperfrom="${esc(r.id)}">${esc(it ? it.label : libTitle(r.title) || r.name || "")}</button>
+      <div class="pm">${[esc(shortAuthors(au)), esc(r.year || it && it.year || ""), jn ? `<i>${esc(jn)}</i>` : ""].filter(Boolean).join(" · ")}</div>
       ${r.primer?.coreQuestion ? `<div class="pq">${esc(r.primer.coreQuestion)}</div>` : ""}
       ${r.restate ? `<div class="pm">Your version: ${esc(r.restate)}</div>` : ""}
-      <div class="pm">${esc([r.year, progressOf(r.id).label, r.nNotes ? r.nNotes + " notes" : "", r.nChat ? r.nChat + " chat messages" : ""].filter(Boolean).join(" · "))}</div></div></div>`).join("")}</div>
+      ${saved || pr !== "New" ? `<div class="pm">${esc([pr !== "New" ? pr : "", r.nNotes ? `${r.nNotes} note${r.nNotes === 1 ? "" : "s"}` : "", r.nChat ? r.nChat + " chat messages" : ""].filter(Boolean).join(" · "))}${saved ? ` <button type="button" class="linkbtn" data-record="${esc(r.id)}">Your saved work</button>` : ""}</div>` : ""}</div>
+      <div class="pc-r">${statusPill(r.id)}${favBtn(r.id, "span")}${rowMenuBtn(r.id)}</div></div>`; }).join("")}</div>` : `<p class="note">No papers in this topic yet. Add some from your library, or tick this topic in a paper's ⋯ menu.</p>`}`;
+  $("#main").innerHTML = `<section class="view" style="max-width:980px">
+    <h2 class="tp-h" id="tpName">${esc(name)}</h2><p class="eyebrow">${esc(facts)}</p>
+    ${n ? `<div class="tp-acts"><button type="button" class="btn" data-topicask="1">Ask these papers</button>${ps.some(r => r.card && r.card.finding) ? `<button type="button" class="btn" data-topicprac="1">Practice your cards</button>` : ""}</div>` : ""}
+    ${tv.synthesis || S.synthBusy ? `<div class="box" style="margin-top:18px"><h3><span>Overview across papers</span>${tv.synthAt ? `<span class="savebadge">written ${fmtDate(tv.synthAt)}</span>` : ""}</h3>
+      <div id="synthBox" class="synth">${tv.synthesis ? topicCites(md(thSplit(tv.synthesis).rest), ps) : ""}</div>${write}</div>
+    ${theoryBoxHTML(tv, ps)}` : `<div class="box" style="margin-top:18px"><h3><span>Overview across papers</span></h3>
+      <div id="synthBox" class="synth"><p class="note">Claude can compare these papers' questions, approaches and findings with your notes: where they agree and conflict, what's still open, and which theories they are for or against.</p></div>${write}</div>`}
+    ${topicTableHTML(ps)}
+    ${papers}
+    <div class="rec-tools tp-tools"><button type="button" class="btn quiet" data-topicren="1">Rename topic</button><button type="button" class="btn quiet" data-mdtopic="${esc(name)}">Export as Markdown</button><button type="button" class="btn quiet" data-bibtopic="${esc(name)}">Export BibTeX</button><button type="button" class="btn quiet danger" data-deltopic="${esc(name)}" title="Takes the topic off its papers. The papers stay in your library.">Delete topic</button></div>
   </section>`;
 }
+// delete a topic: off every paper that has it, and its saved overview gone, on all devices; Undo puts both back
+function deleteTopic(name) {
+  const n = name.toLowerCase(), k = topicKey(name), tv = D.topics.get(k);
+  const before = papersInTopic(name).map(r => ({ id: r.id, tags: [...(r.tags || [])] }));
+  for (const r of before) patchRec(r.id, { tags: r.tags.filter(t => t.toLowerCase() !== n) });
+  if (tv) { D.topics.delete(k); if (D.col) enqueue(k, () => D.col.doc(k).delete()); }
+  if (typeof BG_MEMO !== "undefined") BG_MEMO = null;
+  S.view = "library"; L.tab = "topics"; render();
+  toastUndo(`Topic "${name}" deleted${before.length ? ` from ${before.length} paper${before.length === 1 ? "" : "s"}` : ""}.`, () => {
+    for (const r of before) patchRec(r.id, { tags: r.tags });
+    if (tv) { D.topics.set(k, tv); if (D.col) enqueue(k, () => D.col.doc(k).set(tv)); }
+    if (typeof BG_MEMO !== "undefined") BG_MEMO = null;
+    render();
+  });
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-deltopic]"); if (b) deleteTopic(b.dataset.deltopic); });
 async function synthTopic(name) {
   if (!S.sample || S.synthBusy) return;
   const ps = papersInTopic(name); if (!ps.length) return;
-  S.synthBusy = true; renderTopic();
-  const notes = await gatherNotes(ps);
+  const here = () => S.view === "topic" && S.topic === name;
+  const step = t => { S.synthStep = t; const b = here() && $('[data-act="synth"]'); if (b) b.textContent = t; };
+  S.synthBusy = true; S.synthStep = "Reading the papers…"; renderTopic();
+  let notes = [], texts = new Map();
+  try { notes = await gatherNotes(ps); }
+  catch (e) { S.synthBusy = false; toast("Couldn't read your notes for this topic. Try again."); if (S.view === "topic") renderTopic(); return; }
+  try { texts = await thTexts(ps, (k, n) => step(`Reading paper ${k} of ${n}…`)); } catch (e) { PW.log.error("topic texts", e); }
+  step("Writing…");
+  // every paper gets an equal share of the request, so a long topic doesn't lose its last papers
+  const share = Math.floor(190000 / ps.length), gs = new Map(buildGroups().map(g => [g.id, g]));
   const blocks = ps.map((r, i) => {
+    const w = thWho(r, gs.get(r.id)), said = thPassages(texts.get(r.id), Math.min(6000, Math.floor(share * .6)));
     const pn = notes.filter(n => n.paper.id === r.id).slice(0, 25).map(n => `- ${n.fig ? `(Fig. ${n.fig}${n.panel || ""}) ` : ""}${n.q ? "Q: " + n.q + " A: " : ""}${n.text}`.slice(0, 1200)).join("\n");
     const br = [...new Set([...Object.keys(r.briefs || {}), ...Object.keys(r.judge || {})])].map(k => { const b = (r.briefs || {})[k] || {}, j = (r.judge || {})[k]; return `- Fig. ${k}: ${b.claim || ""}${j ? ` (reader: ${JUDGE_NAMES[j.v] || j.v}${j.why ? ", " + j.why : ""})` : ""}`; }).join("\n");
     const cds = [r.card, ...(r.cards || [])].filter(c => c && c.finding).map(c => `- ${c.lab}${c.year ? " " + c.year : ""}: ${c.finding}${c.prep ? " | preparation: " + c.prep : ""}${c.caveat ? " | caveat: " + c.caveat : ""}`).join("\n");
-    return `[${i + 1}] ${r.title}${r.year ? " (" + r.year + ")" : ""}
+    return `[${i + 1}] ${w.cite}${w.group ? ` (senior author: ${w.group})` : ""}: ${r.title}
 Core question: ${r.primer?.coreQuestion || "unknown"}
 Approach: ${r.primer?.approach || "unknown"}
 Gap addressed: ${r.primer?.gap || "unknown"}
+Authors' hypothesis: ${r.primer?.hypothesis || "unknown"}
+What the authors say (excerpts from the paper):\n${said || "- text not available"}
 Figure claims:\n${br || "- none recorded"}
 Reader's cards (their one-line summaries):\n${cds || "- none"}
 Reader's own version of the question: ${r.restate || "none"}
-Reader's notes and saved answers:\n${pn || "- none"}`;
+Reader's notes and saved answers:\n${pn || "- none"}`.slice(0, share);
   }).join("\n\n");
   const prompt = `You are a rigorous, unsentimental academic collaborator. A neuroscience researcher has filed these papers under the topic "${name}". Using ONLY the material below, write an overview in Markdown with these headings (use ##):
 ## Shared question
+## ${TH_HEAD}
 ## How the approaches differ
 ## What the findings add up to
 ## Tensions and confounds
 ## Open questions and what to read or check next
-Cite papers as [1], [2]. Weave in the reader's own notes where they matter and say when a point comes from them. Keep it under 450 words. Do not invent results that are not in the material; say where the material is too thin to judge.
+Cite papers as [1], [2]. Weave in the reader's own notes where they matter and say when a point comes from them. Keep it under 450 words, not counting the theories section. Do not invent results that are not in the material; say where the material is too thin to judge.
 
-${blocks}`.slice(0, 200000);
+${TH_PROMPT}
+
+${blocks}`;
   try {
-    const { text } = await S.sample(prompt, { cache: false, onText: ({ text }) => { const b = $("#synthBox"); if (b) b.innerHTML = md(text); } });
-    const k = topicKey(name), v = { kind: "topic", name, ...(D.topics.get(k) || {}), synthesis: text, synthAt: Date.now() };
+    const { text } = await S.sample(prompt, { cache: false, onText: ({ text }) => { if (here()) topicPaint(text, ps); } });
+    const k = topicKey(name), v = { kind: "topic", name, ...(D.topics.get(k) || {}), synthesis: topicNamed(text, ps), synthAt: Date.now() };
     D.topics.set(k, v); if (D.col) enqueue(k, () => D.col.doc(k).set(v));
   } catch (e) { toast(errCopy(e)); claudeOff(e); }
   S.synthBusy = false; if (S.view === "topic") renderTopic();
@@ -515,12 +649,11 @@ async function renderRecord() {
   $("#pTitle").textContent = r.title; $("#pSub").textContent = "Your saved work";
   const pr = r.primer || {};
   $("#main").innerHTML = `<section class="view" style="max-width:980px">
-    <button class="backlink" type="button" data-act="tolib">Library</button>
-    <div class="libhead" style="margin-top:12px"><div style="min-width:0"><div class="eyebrow">Read-back · last opened ${fmtDate(r.lastOpened)}</div><h2>${esc(r.title)}</h2>
+    <div class="libhead"><div style="min-width:0"><h2>${esc(libTitle(r.title) || r.title)}</h2><p class="eyebrow">Your saved work · last opened ${fmtDate(r.lastOpened)}</p>
       ${(r.tags || []).length ? `<div class="tags" style="margin-top:8px">${r.tags.map(t => `<button type="button" class="tchip ro" data-topic="${esc(t)}" style="border:0">${esc(t)}</button>`).join("")}</div>` : ""}</div>
       ${canOpen ? `<button class="btn primary" type="button" data-act="openrec">Open the PDF</button>`
         : `<div style="text-align:right"><button class="btn" type="button" data-act="pickdir">${PW.native ? "Choose Papers folder" : "Re-select folder to open the PDF"}</button>${PW.native ? `<div class="note" style="margin-top:4px">The PDF isn't in your Papers folder.</div>` : ""}</div>`}</div>
-    <div class="rec-tools">${statusSelectHTML(r.id)}<button type="button" class="btn quiet" data-cite="${esc(r.id)}">Copy citation</button><button type="button" class="btn quiet" data-mdpaper="${esc(r.id)}">Export as Markdown</button></div>
+    <div class="rec-tools">${favBtn(r.id)}${statusSelectHTML(r.id)}<button type="button" class="btn quiet" data-cite="${esc(r.id)}">Copy citation</button><button type="button" class="btn quiet" data-mdpaper="${esc(r.id)}">Export as Markdown</button></div>
     <div class="reveal" style="margin-top:18px">
       <div class="card wide"><div class="eyebrow">Core question</div><div style="font-family:var(--f-read);font-size:19px;margin-top:4px">${esc(pr.coreQuestion || "Not generated")}</div></div>
       <div class="card"><div class="eyebrow">Your version</div><p style="margin:6px 0 0">${esc(r.restate || "Not written")}</p>${r.verdict ? `<p class="note" style="margin:6px 0 0">${esc(r.verdict.feedback)}</p>` : ""}</div>

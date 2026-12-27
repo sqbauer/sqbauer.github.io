@@ -19,11 +19,11 @@ const RM_IC = {
 const rmIc = (n, s = 20) => `<svg class="rdm-ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${RM_IC[n]}</svg>`;
 
 function rmKey(id) { return "pwread:" + id; }
-function rmLoad(id) { try { return JSON.parse(localStorage.getItem(rmKey(id)) || "null"); } catch { return null; } }
+function rmLoad(id) { return store.get(rmKey(id)); }
 function rmSave() {
   if (!RM.paperId || S.paper?.demo) return;
   let sec = ""; for (const hd of RM.heads || []) if (hd.page <= RM.page) sec = hd.name;
-  try { localStorage.setItem(rmKey(RM.paperId), JSON.stringify({ at: RM.pages > 1 ? RM.page / (RM.pages - 1) : 0, sec, t: Date.now() })); } catch {}
+  lsSet(rmKey(RM.paperId), JSON.stringify({ at: RM.pages > 1 ? RM.page / (RM.pages - 1) : 0, sec, t: Date.now() }));
 }
 
 /* ---- citations: collapsed to a small "refs" chip; tapping it lists them, with the matching reference-list entries ---- */
@@ -45,6 +45,41 @@ function rmCiteItems(m) {
   }
   return m[1].split(";").map(x => x.replace(/^\s*(?:e\.g\.|i\.e\.|see(?: also)?|reviewed (?:in|by)|cf\.)\s*,?\s*/i, "").trim()).filter(Boolean);
 }
+// what the chip says: "Marr 1969 +2", or for numbered papers "[12] +3". Drawn by CSS over the word "refs", because
+// saved highlights count characters in the paragraph and that text must not change.
+function rmCiteLabel(items, numbered) {
+  const more = items.length > 1 ? ` +${items.length - 1}` : ""; if (numbered) return `[${items[0]}]${more}`;
+  const y = (items[0].match(RM_YEAR) || [""])[0], who = (items[0].match(/^(?:(?:[Vv]an|[Vv]on|[Dd]en?|[Dd]er|[Dd]i|[Dd]a|[Ll]e|[Ll]a|[Tt]en)\s+)*\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]{2,})?/u) || [""])[0];
+  return who && who.length < 24 ? `${who} ${y}${more}` : `${items.length} ref${items.length > 1 ? "s" : ""}`;
+}
+// a bracket, comma or full stop next to a link stays on the link's line
+function rmGlue() {
+  for (const b of RM.flow.querySelectorAll("p .rdm-term, p .ref, p .rdm-cite")) {
+    const nx = b.nextSibling, pv = b.previousSibling;
+    const after = nx && nx.nodeType === 3 ? (/^[)\].,;:’”]+/.exec(nx.nodeValue) || [""])[0] : "", before = pv && pv.nodeType === 3 ? (/[([“‘]$/.exec(pv.nodeValue) || [""])[0] : "";
+    if (!after && !before) continue;
+    if (after) nx.splitText(after.length);
+    const open = before ? pv.splitText(pv.nodeValue.length - 1) : null, g = document.createElement("span"); g.className = "rdm-glue";
+    b.before(g); if (open) g.append(open); g.append(b); if (after) g.append(nx);
+  }
+}
+// the end of the main text: what to do with what you just read, instead of a blank page
+function rmEndHTML(P) {
+  if (!P.id || P.demo || (typeof PW !== "undefined" && PW.single)) return "";
+  const n = cardList(P).length, read = statusOf(P.id) === "read", next = rmNextPaper(P);
+  return `<div class="rdm-end"><b>You've read the main text</b><div><button type="button" class="rdm-btn primary" data-rm="end-card">${n ? "Your card" : "Write your card"}</button>${read ? "" : `<button type="button" class="rdm-btn" data-rm="end-read">Mark as read</button>`}<button type="button" class="rdm-btn" data-rm="end-figs">Go through the figures</button></div>${next ? `<button type="button" class="rdm-end-next" data-rm="end-next"><span>Next on your list</span>${esc(next.label)}</button>` : ""}</div>`;
+}
+function rmNextPaper(P) {
+  const st = [...(D.status || new Map())].filter(([id, v]) => v.s === "toread" && id !== P.id).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)); if (!st.length) return null;
+  const all = libItemsAll(); for (const [id] of st) { const it = all.find(x => x.id === id || (x.members || []).some(m => m.id === id)); if (it && it.file && it.id !== P.id) return it; }
+  return null;
+}
+function rmEndGo(a, b) {
+  const P = S.paper; if (!P) return;
+  if (a === "end-read") { setStatus(P.id, "read"); b.remove(); return; }
+  const next = a === "end-next" ? rmNextPaper(P) : null; RM.onClose = null; rmClose();
+  if (next) { NAV.replace = true; openFromLibrary(next.key); } else { S.view = a === "end-card" ? "card" : "figures"; render(); window.scrollTo(0, 0); }
+}
 function rmText(t) {
   let out = "", pos = 0; RM_CITE.lastIndex = 0; let m;
   while ((m = RM_CITE.exec(t))) {
@@ -52,7 +87,7 @@ function rmText(t) {
     const items = rmCiteItems(m); if (!items.length) continue;
     out += renderRefs(t.slice(pos, m.index).replace(/\s+$/, "")) + " ";
     RM.cites.push({ raw: m[0], items, numbered: !!m[2] });
-    out += `<button type="button" class="rdm-cite" data-ci="${RM.cites.length - 1}" aria-label="${items.length} reference${items.length > 1 ? "s" : ""}">refs</button>`;
+    out += `<button type="button" class="rdm-cite" data-ci="${RM.cites.length - 1}" data-l="${esc(rmCiteLabel(items, !!m[2]))}" aria-label="${items.length} reference${items.length > 1 ? "s" : ""}: ${esc(rmCiteLabel(items, !!m[2]))}">refs</button>`;
     pos = m.index + m[0].length;
     const sp = /^\s+(?=[.,;:)])/.exec(t.slice(pos)); if (sp) pos += sp[0].length;   // no gap between the chip and a following full stop
   }
@@ -151,11 +186,12 @@ function rmHTML(P) {
         return `<button type="button" class="rdm-figcard" data-fig="${n}"><span class="k">Figure ${n}</span><span class="t">${esc(title.length > 160 ? title.slice(0, 160).replace(/\s+\S*$/, "") + "…" : title)}</span><span class="go">View ›</span></button>`;
       }).join("");
       return subs.filter(x => x.i === i).map(x => `<h4 class="rdm-sub">${esc(x.text)}</h4>`).join("") + `<p data-k="${k}:${i}">${body}</p>` + cards;
-    }).join("");
+    }).join("") + (k === "methods" || k === "other" ? "" : srHTML(P, name[k])) + (k === "discussion" ? rmEndHTML(P) : "");
   }
   if (P.figures.length) {
-    h += `<h3 data-sec="Figure legends">Figure legends</h3>` + P.figures.map(f => `<p><button type="button" class="ref" data-fig="${f.n}" data-panel="">Figure ${f.n}</button> ${esc(f.legend)}</p>`).join("");
+    h += `<h3 data-sec="Figure legends">Figure legends</h3>` + P.figures.map(f => `<p><button type="button" class="ref" data-fig="${f.n}" data-panel="">Figure ${f.n}</button> ${esc(f.legend).replace(/^\s*(?:Figure|Fig\.?)\s*\d+\s*[.:|—–]?/i, m => `<span hidden>${m}</span>`)}</p>`).join("");
   }
+  if (!(P.sections.discussion || []).length) h += rmEndHTML(P);
   return h;
 }
 
@@ -195,6 +231,8 @@ function rmBuild() {
     if (RM.pressed) { RM.pressed = false; return; }   // the click that ends a long press
     const term = e.target.closest(".rdm-term");
     if (term) { rmShowTerm(term.dataset.g); return; }
+    const rc = e.target.closest(".rdm-recall");
+    if (rc) { srOpen(rc.dataset.recall); return; }
     const card = e.target.closest(".rdm-figcard");
     if (card) { if (rmSideOn()) rmSideShow(+card.dataset.fig); else rmOpenRef(+card.dataset.fig, null); return; }
     const ref = e.target.closest(".ref");
@@ -204,6 +242,7 @@ function rmBuild() {
       const a = b.dataset.rm;
       if (RM.rs && RM.rs.open && a !== "close") rmRsvpClose(a !== "prev" && a !== "next");   // leave the word guide first
       if (a === "close") rmClose();
+      else if (a.startsWith("end-")) rmEndGo(a, b);
       else if (a === "prev") rmGo(RM.page - 1);
       else if (a === "next") rmGo(RM.page + 1);
       else if (a === "toc") rmShowToc();
@@ -258,19 +297,37 @@ function rmBuild() {
   }).observe(RM.vp);
 }
 
+/* A subheading opens a new page, unless that would leave more than half of the page before it empty. Measured once with
+   every break in place, then worked out from there, so the text is laid out twice and not once per heading. */
+function rmSubBreaks(flow, w, h) {
+  const subs = [...flow.querySelectorAll("h4.rdm-sub")]; if (!subs.length) return;
+  subs.forEach(x => x.classList.remove("flow"));
+  const box = flow.getBoundingClientRect(), at = (r, y) => (Math.floor((r.left - box.left + 1) / w) * h + (y - box.top)) / h;   // in pages
+  const ends = subs.map(x => { const p = x.previousElementSibling; if (!p || /^H[23]$/.test(p.tagName)) return null; const rs = p.getClientRects(), r = rs[rs.length - 1]; return r ? at(r, r.bottom) : null; });
+  const starts = subs.map(x => { const r = x.getBoundingClientRect(); return at(r, r.top); });
+  let shift = 0; const cont = [];                       // how far the text has moved up by the breaks left out so far
+  subs.forEach((x, i) => {
+    if (ends[i] === null) { shift = 0; return; }
+    const pos = ends[i] - shift, used = pos - Math.floor(pos);
+    if (starts[i] - ends[i] > 0 && used < .5) { cont.push(x); shift = starts[i] - pos; } else shift = starts[i] - Math.ceil(pos);
+  });
+  cont.forEach(x => x.classList.add("flow"));
+}
 /* lay the text out in screen-wide columns and work out how many pages that makes */
 function rmLayout(at) {
   const vp = RM.vp, flow = RM.flow;
   RM.vw = vp.clientWidth; RM.vh = vp.clientHeight;
-  // on a wide window the text stays a readable width (about 70 characters a line): the margins grow instead
-  const m = Math.max(rmMargin(), Math.round((vp.clientWidth - 40 * RM.size) / 2)), w = vp.clientWidth, h = vp.clientHeight - 28;   // 14px breathing room above and below (see .rdm-flow margin)
+  // on a wide window the text stays a readable width: the margins grow instead. 31 em is about 70 characters a line
+  // in the reading serif (measured: 40 em gave about 95), inside the 50 to 75 that reads best
+  const m = Math.max(rmMargin(), Math.round((vp.clientWidth - 31 * RM.size) / 2)), w = vp.clientWidth, h = vp.clientHeight - 28;   // 14px breathing room above and below (see .rdm-flow margin)
   RM.step = w;
-  flow.style.fontSize = RM.size + "px";
+  flow.style.fontSize = RM.size + "px"; flow.style.setProperty("--rdm-fs", RM.size + "px");
   flow.style.height = h + "px";
   flow.style.width = w + "px";                     // fixed, so one column is exactly one screen even if the viewport settles later
   flow.style.columnWidth = (w - 2 * m) + "px"; flow.style.columnGap = (2 * m) + "px";
   flow.style.paddingInline = m + "px";
   vp.scrollLeft = 0; RM.slid = 0; flow.style.transition = "none"; flow.style.left = "0px";
+  rmSubBreaks(flow, w, h);
   RM.pages = Math.max(1, Math.round((flow.scrollWidth - 2 * m + 2 * m) / w));
   const left = flow.getBoundingClientRect().left;
   const pageOf = el => Math.max(0, Math.floor((el.getBoundingClientRect().left - left) / w));
@@ -323,7 +380,7 @@ function rmResize(d) {
   const i = Math.max(0, Math.min(RM_SIZES.length - 1, RM_SIZES.indexOf(RM.size) + d));
   if (RM_SIZES[i] === RM.size) return;
   const at = RM.pages > 1 ? RM.page / (RM.pages - 1) : 0;
-  RM.size = RM_SIZES[i]; try { localStorage.setItem("pwread:size", String(RM.size)); } catch {}
+  RM.size = RM_SIZES[i]; lsSet("pwread:size", String(RM.size));
   rmLayout(at); if (!RM.sheet.hidden && RM.sheetKind === "look") rmShowLook();
 }
 
@@ -336,12 +393,13 @@ function rmOpenRef(n, panel) {
 async function rmOpen() {
   if (typeof atlasLoad === "function") await atlasLoad();   // region names are linked while the text is decorated
   const P = S.paper; if (!P) return;
-  try { RM.marks = P.demo || !P.id ? [] : await listChildren(P.id, "marks"); } catch { RM.marks = []; }
+  // the paper's highlights, the same ones the step view shows (stephl.js)
+  try { RM.marks = P.marks && P.hydrated ? P.marks : P.demo || !P.id ? (P.marks || []) : await listChildren(P.id, "marks"); } catch { RM.marks = []; }
   if (!RM.el) rmBuild();
   if (typeof setChat === "function" && !$("#chat").hidden) setChat(false);
   RM.paperId = P.id || null; RM.showMethods = false; RM.sideFig = null;
   rmApplyLook();
-  RM.flow.innerHTML = rmHTML(P); rmDecorate(P); rmApplyMarks(); rmAids();
+  RM.flow.innerHTML = rmHTML(P); rmDecorate(P); rmApplyMarks(); rmGlue(); rmAids();
   if (RM.el.hidden) { PWZoomLock.set(true); const a = document.activeElement; RM.opener = a && a !== document.body && !RM.el.contains(a) ? a : null; }
   RM.el.hidden = false; document.documentElement.classList.add("rdm-open");
   $("#app").inert = true;                              // keyboard and screen readers stay in the reader
@@ -370,7 +428,7 @@ function rmClose() {
 /* ---- render (again) keeping the reader's place, or moving to a section ---- */
 function rmRender(at, toSection) {
   const P = S.paper; if (!P) return;
-  RM.flow.innerHTML = rmHTML(P); rmDecorate(P); rmApplyMarks(); rmAids();
+  RM.flow.innerHTML = rmHTML(P); rmDecorate(P); rmApplyMarks(); rmGlue(); rmAids();
   rmLayout(at != null ? at : (RM.pages > 1 ? RM.page / (RM.pages - 1) : 0));
   if (toSection) { const hd = (RM.heads || []).find(h => h.name === toSection); if (hd) rmGo(hd.page, true); rmSave(); }
 }
@@ -517,10 +575,12 @@ function rmApplyMarks() {
   const paras = [...RM.flow.querySelectorAll("p")];
   for (const mk of RM.marks) {
     if (!mk.text) continue;
-    const p = paras.find(x => mk.para && x.textContent.startsWith(mk.para) && x.textContent.includes(mk.text)) || paras.find(x => x.textContent.includes(mk.text));
+    let q = mk.text;
+    let p = paras.find(x => mk.para && x.textContent.startsWith(mk.para) && x.textContent.includes(q)) || paras.find(x => x.textContent.includes(q));
+    if (!p && S.paper && (q = markText(S.paper, mk.text))) p = paras.find(x => x.textContent.includes(q));
     if (!p) continue;                                  // e.g. in the collapsed Methods
-    const i = p.textContent.indexOf(mk.text);
-    rmWrap(p, i, i + mk.text.length, () => { const m = document.createElement("mark"); m.className = "rdm-hl c-" + (mk.color || "y"); m.dataset.m = mk._id; return m; });
+    const i = p.textContent.indexOf(q);
+    rmWrap(p, i, i + q.length, () => { const m = document.createElement("mark"); m.className = "rdm-hl c-" + (mk.color || "y"); m.dataset.m = mk._id; return m; });
   }
 }
 async function rmHighlight(color) {
@@ -530,7 +590,7 @@ async function rmHighlight(color) {
   try {
     if (ex) { await delChild(P, "marks", ex._id); RM.marks = RM.marks.filter(m => m !== ex); }
     const m = await addChild(P, "marks", { text: RM.sel.sentence, para: RM.sel.raw.slice(0, 80), color, ...(ex && ex.comment ? { comment: ex.comment } : {}) });
-    RM.marks = [...(RM.marks || []), m];
+    RM.marks = [...(RM.marks || []), m]; P.marks = RM.marks;      // the step view shows it too
     rmSheetClose(); rmRender(at);
     if (P.demo) toast("Highlighted (example paper: not saved)");
   } catch { toast("Couldn't save the highlight."); }
@@ -545,7 +605,7 @@ async function rmHlComment() {
 async function rmUnhighlight() {
   const P = S.paper, ex = RM.sel && (RM.marks || []).find(m => m.text === RM.sel.sentence); if (!P || !ex) return;
   const at = RM.pages > 1 ? RM.page / (RM.pages - 1) : 0;
-  try { await delChild(P, "marks", ex._id); RM.marks = RM.marks.filter(m => m !== ex); rmSheetClose(); rmRender(at); }
+  try { await delChild(P, "marks", ex._id); RM.marks = RM.marks.filter(m => m !== ex); P.marks = RM.marks; rmSheetClose(); rmRender(at); }
   catch { toast("Couldn't remove the highlight."); }
 }
 function rmMarkGo(id) {
@@ -554,7 +614,7 @@ function rmMarkGo(id) {
 }
 
 /* ---- one line per section, from Claude, kept with the reading state (and so in the backup) ---- */
-function rmSums() { try { const o = JSON.parse(localStorage.getItem("pwread:sum:" + RM.paperId) || "null"); return o && o.s; } catch { return null; } }
+function rmSums() { const o = store.get("pwread:sum:" + RM.paperId); return o && o.s; }
 async function rmSummarise() {
   const out = $("#rmSumOut"), P = S.paper, pid = RM.paperId; if (!out || !P) return;
   if (!claudeReady(out)) return;
@@ -568,10 +628,10 @@ async function rmSummarise() {
 Paper: ${P.title || ""}
 ${parts.map(([n, t]) => `### ${n}\n${t.slice(0, per)}`).join("\n\n")}`;
   try {
-    const j = await S.sample.json(prompt, { maxTokens: 900, cache: { gcTime: 864e5 * 30 } });
+    const j = await S.sample.json(prompt, { maxTokens: 2500, check: j => !!j && parts.some(([n]) => typeof j[n] === "string"), cache: { gcTime: 864e5 * 30 } });
     const s = {}; for (const [n] of parts) if (j && typeof j[n] === "string") s[n] = j[n].trim();
     if (!Object.keys(s).length) throw { code: "invalid_json" };
-    try { localStorage.setItem("pwread:sum:" + pid, JSON.stringify({ t: Date.now(), s })); } catch {}
+    lsSet("pwread:sum:" + pid, JSON.stringify({ t: Date.now(), s }));
     if (RM.paperId === pid && RM.sheetKind === "toc" && !RM.sheet.hidden) rmShowToc();
   } catch (e) {
     const o = $("#rmSumOut"); if (o) o.innerHTML = `<p class="note">${esc(typeof errCopy === "function" ? errCopy(e) : "Couldn't reach Claude.")}</p>`;
@@ -582,7 +642,7 @@ ${parts.map(([n, t]) => `### ${n}\n${t.slice(0, per)}`).join("\n\n")}`;
 const RM_LOOKS = [["auto", "Auto"], ["light", "Light"], ["sepia", "Sepia"], ["dark", "Dark"]];
 const RM_LH = [["1.45", "Compact"], ["1.6", "Normal"], ["1.85", "Relaxed"]];
 function rmPref(k, d) { try { return localStorage.getItem("pwread:" + k) || d; } catch { return d; } }
-function rmSetPref(k, v) { try { localStorage.setItem("pwread:" + k, v); } catch {} }
+function rmSetPref(k, v) { lsSet("pwread:" + k, v); }
 function rmApplyLook() {
   const look = rmPref("look", "auto");
   if (look === "auto") delete RM.el.dataset.look; else RM.el.dataset.look = look;
@@ -616,16 +676,18 @@ function rmSheetAction(b) {
   else if (k === "toc-tab") rmTocTab(v);
   else if (k === "lh") { rmSetPref("lh", v); const at = RM.pages > 1 ? RM.page / (RM.pages - 1) : 0; rmApplyLook(); rmLayout(at); rmShowLook(); }
   else if (k === "look") { rmSetPref("look", v); rmApplyLook(); rmShowLook(); }
-  else if (["font", "margin", "ls", "align", "focus", "keys", "spell"].includes(k)) rmAidPref(k, v);
+  else if (["font", "margin", "ls", "align", "focus", "keys", "spell", "recall"].includes(k)) rmAidPref(k, v);
   else if (["wpm", "rate"].includes(k)) rmWordsPref(k, v);
   else if (k === "abbr-ask") rmAskAbbr(+v);
   else if (k === "abbr-all") { $("#rmSheetList").querySelectorAll(".rdm-more-abbr").forEach(x => x.hidden = false); b.remove(); }
   else if (k === "explain") rmExplain();
+  else if (k === "recall-save") srSave(v);
   else if (k === "note") rmSaveNote(false);
   else if (k === "note-x") rmSaveNote(true);
   else if (k === "atl-zoom") atlasZoom(b);
   else if (k === "hl") rmHighlight(v);
   else if (k === "hl-x") rmUnhighlight();
+  else if (k === "quiz") hqFromReader();
   else if (k === "hl-note") rmHlComment();
   else if (k === "teach-para") rmTeach("para");
   else if (k === "teach-sec") rmTeach("sec");
@@ -710,17 +772,19 @@ function rmDecorate(P) {
   const order = RM.gloss.map((g, i) => i).sort((a, b) => RM.gloss[b].word.length - RM.gloss[a].word.length);
   const re = new RegExp(`(?<![\\p{L}\\p{N}])(${order.map(i => escRe(RM.gloss[i].word)).join("|")})(?:s|['’]s)?(?![\\p{L}\\p{N}])`, "giu");
   const find = w => { const lw = w.toLowerCase(); return RM.gloss.findIndex(g => g.ci ? g.word.toLowerCase() === lw : g.word === w); };
-  let seenRegion = new Set(), seenSpell = new Set();   // a region is linked once per section, a term once per paragraph
-  for (const p of RM.flow.querySelectorAll("h3, p")) {
-    if (p.tagName === "H3") { seenRegion = new Set(); seenSpell = new Set(); continue; }
-    const seen = new Set();
+  // a region is linked once per section, a term once per section or subsection: an underline under every mention
+  // pulls the eye to words the reader already knows
+  let seenRegion = new Set(), seenSpell = new Set(), seen = new Set();
+  for (const p of RM.flow.querySelectorAll("h3, h4.rdm-sub, p")) {
+    if (p.tagName === "H3") { seenRegion = new Set(); seenSpell = new Set(); seen = new Set(); continue; }
+    if (p.tagName === "H4") { seen = new Set(); continue; }
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest("button") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
     const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
     for (const node of nodes) {
       const t = node.nodeValue; re.lastIndex = 0; let m, pos = 0; const frag = document.createDocumentFragment(); let any = false;
       while ((m = re.exec(t))) {
         if (m[0].length > m[1].length && !/^(?:s|['’]s)$/.test(m[0].slice(m[1].length))) continue;   // "PNS" is not a plural of "PN"
-        const gi = find(m[1]); if (gi < 0 || seen.has(gi)) continue;   // first mention in each paragraph only
+        const gi = find(m[1]); if (gi < 0 || seen.has(gi)) continue;   // first mention under each heading only
         const g = RM.gloss[gi], rk = g.region ? g.regs[0].ids.join(",") : null;
         if (rk && seenRegion.has(rk)) continue;
         seen.add(gi); if (rk) seenRegion.add(rk); any = true;
@@ -771,7 +835,7 @@ Paper: ${P.title || ""}
 ${P.primer && P.primer.coreQuestion ? "Core question of the paper: " + P.primer.coreQuestion : ""}`;
   try {
     const fmt = t => esc(t).split(/\n{2,}/).map(x => `<p>${x.replace(/\n/g, " ").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</p>`).join("");
-    const res = await S.sample(prompt, { maxTokens: 700, signal: RM.explainCtl.signal, cache: { gcTime: 864e5 * 30 }, onText: ({ text }) => { const o = $("#rmExplain"); if (o) o.innerHTML = fmt(text); } });
+    const res = await S.sample(prompt, { maxTokens: 2000, signal: RM.explainCtl.signal, cache: { gcTime: 864e5 * 30 }, onText: ({ text }) => { const o = $("#rmExplain"); if (o) o.innerHTML = fmt(text); } });
     const o = $("#rmExplain"); if (o) o.innerHTML = fmt(res.text);
   } catch (e) {
     if (e && e.code === "cancelled") return;
@@ -801,7 +865,7 @@ function rmLongPress(x, y) {
   navigator.vibrate?.(10);
   RM.sheetKind = "sentence";
   rmSheet("Sentence", `<blockquote class="rdm-quote">${esc(RM.sel.quote)}</blockquote>
-    <div class="rdm-seg">${typeof teachLocked === "function" && teachLocked() ? "" : `<button type="button" class="rdm-btn primary" data-sheet="explain">Explain</button>`}<button type="button" class="rdm-btn" data-sheet="note">Save to notes</button>${S.paper && !S.paper.demo && typeof rmTeach === "function" ? `<button type="button" class="rdm-btn" data-sheet="teach-para">Teach this back</button>` : ""}</div>
+    <div class="rdm-seg">${typeof teachLocked === "function" && teachLocked() ? "" : `<button type="button" class="rdm-btn primary" data-sheet="explain">Explain</button>`}<button type="button" class="rdm-btn" data-sheet="note">Save to notes</button>${hqCan(S.paper) ? `<button type="button" class="rdm-btn" data-sheet="quiz">${hqLabel(!!mk && hqOn(S.paper.id, mk.text))}</button>` : ""}${S.paper && !S.paper.demo && typeof rmTeach === "function" ? `<button type="button" class="rdm-btn" data-sheet="teach-para">Teach this back</button>` : ""}</div>
     <div class="rdm-seg rdm-hlrow"><span class="lbl">Highlight</span>${RM_HL.map(([c, l]) => `<button type="button" class="rdm-sw c-${c}${mk && mk.color === c ? " on" : ""}" aria-pressed="${!!(mk && mk.color === c)}" data-sheet="hl" data-v="${c}" aria-label="Highlight ${l}"></button>`).join("")}${mk ? `<button type="button" class="rdm-btn" data-sheet="hl-x">Remove</button>` : ""}</div>
     ${mk && !S.paper?.demo ? `<div class="rdm-hlnote"><label for="rmHlNote" class="lbl">Your comment on this highlight</label><textarea id="rmHlNote" rows="2" placeholder="Why it matters, what to check…">${esc(mk.comment || "")}</textarea><button type="button" class="rdm-btn" data-sheet="hl-note">Save comment</button></div>` : ""}
     <div class="rdm-explain" id="rmExplain"></div>`);
@@ -817,7 +881,7 @@ ${P.primer && P.primer.coreQuestion ? "Core question of the paper: " + P.primer.
 Sentence to explain: ${RM.sel.quote}`;
   try {
     const fmt = t => esc(t).split(/\n{2,}/).map(x => `<p>${x.replace(/\n/g, " ").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</p>`).join("");
-    const r = await S.sample(prompt, { maxTokens: 700, signal: RM.explainCtl.signal, cache: { gcTime: 864e5 * 30 }, onText: ({ text }) => { const o = $("#rmExplain"); if (o) o.innerHTML = fmt(text); } });
+    const r = await S.sample(prompt, { maxTokens: 2000, signal: RM.explainCtl.signal, cache: { gcTime: 864e5 * 30 }, onText: ({ text }) => { const o = $("#rmExplain"); if (o) o.innerHTML = fmt(text); } });
     RM.sel.answer = r.text;
     const o = $("#rmExplain"); if (o) o.innerHTML = fmt(r.text) + `<button type="button" class="rdm-btn" data-sheet="note-x">Save sentence and explanation</button>`;
   } catch (e) {

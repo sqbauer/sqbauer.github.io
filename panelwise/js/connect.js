@@ -237,7 +237,7 @@ function lsBuild() {
     else if (a === "paper") {
       const L_ = ixPapers().find(x => x.id === b.dataset.id); if (!L_) return;
       lsClose(true);
-      if (!L_.g.file && recOf(L_.id)) { S.recId = L_.id; S.view = "record"; render(); window.scrollTo(0, 0); }
+      if (!L_.g.file && recOf(L_.id)) { openRecord(L_.id); }
       else openFromLibrary(L_.g.key);
     }
     else if (a === "brain") { lsClose(true); brainOpen(b.dataset.hash || ""); }
@@ -283,7 +283,7 @@ function lsClose(nav) {
   if (!LS.el) return;
   LS.open = false; LS.gen++; clearTimeout(LS.t); LS.texts.clear(); LS.prep = null; lsHide();
   if (nav) return;
-  if (LS.went && LS.from === "library" && S.view !== "library") { S.view = "library"; render(); window.scrollTo(0, 0); }
+  if (LS.went && LS.from === "library" && S.view !== "library") { S.view = "library"; render(); navScroll(NAV.tabY[L.tab]); }
   const r = LS.ret; LS.ret = null;
   if (r && r.isConnected && r !== document.body) r.focus({ preventScroll: true }); else { const i = $("#libQ"); if (i) i.focus({ preventScroll: true }); }
 }

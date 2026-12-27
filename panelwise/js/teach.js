@@ -40,7 +40,7 @@ const tbInterval = rounds => 7 * Math.pow(3, Math.max(0, rounds - 1)) * 864e5;
 const tbDue = () => tbList().filter(d => d.status === "explained" && d.due && d.due <= Date.now());
 
 /* ---- the parts of a paper you can teach back, and their text ---- */
-const TB_SECS = [["intro", "Introduction"], ["results", "Results"], ["discussion", "Discussion"], ["methods", "Methods"]];
+const TB_SECS = ["intro", "results", "discussion", "methods"].map(k => [k, SEC_NAMES[k]]);
 function tbScopes(P) {
   const out = [{ type: "paper", key: "paper", name: "The whole paper" }];
   for (const [k, n] of TB_SECS) if ((P.sections[k] || []).length) out.push({ type: "section", key: "sec:" + k, sec: k, name: n });
@@ -65,7 +65,7 @@ function tbPassages(P, sc) {
   }
   return cap([{ text: P.abstract || "", sec: "abstract", fig: null, panel: "" }, ...P.paras.filter(p => p.sec !== "methods" && p.sec !== "other").map(para)].filter(p => p.text), 60000);
 }
-const tbWhereLabel = w => !w ? "" : w.fig ? `Fig. ${w.fig}${w.panel || ""}${w.sec === "legend" ? " legend" : ""}` : (SEC_LABEL[w.sec] || "The text");
+const tbWhereLabel = w => !w ? "" : w.fig ? `Fig. ${w.fig}${w.panel || ""}${w.sec === "legend" ? " legend" : ""}` : (SEC_SHORT[w.sec] || "The text");
 
 /* ---- opening ---- */
 // from a paper: scope given, or the figure you're on, or the whole paper
@@ -139,7 +139,7 @@ ${earlier.length ? `EARLIER GAPS (in their previous version):\n${earlier.map((g,
 ${text}
 
 PASSAGES
-${ps.map((p, i) => `[${i + 1}] ${SEC_LABEL[p.sec] || "Text"}${p.fig ? ` · Fig. ${p.fig}${p.panel}` : ""}\n${p.text}`).join("\n\n")}`;
+${ps.map((p, i) => `[${i + 1}] ${SEC_SHORT[p.sec] || "Text"}${p.fig ? ` · Fig. ${p.fig}${p.panel}` : ""}\n${p.text}`).join("\n\n")}`;
     TB.ctl = new AbortController();
     const r = await S.sample.json(prompt, { maxTokens: 3500, effort: "medium", signal: TB.ctl.signal, cache: false });
     const paperText = ps.map(p => p.text).join("\n"), pg = tbGrams(ps.map(p => p.text)), mg = tbGrams([text]);
@@ -168,12 +168,11 @@ function tbPush(d, at) {
   tbSave(d);
 }
 function tbExplained(d) { d.status = "explained"; d.rounds = (d.rounds || 0) + 1; d.explainedAt = Date.now(); d.due = Date.now() + tbInterval(d.rounds); }
-function tbDraft(id, v) { try { if (v == null) return localStorage.getItem("pw:tbdraft:" + id) || ""; if (v) localStorage.setItem("pw:tbdraft:" + id, v); else localStorage.removeItem("pw:tbdraft:" + id); } catch {} return ""; }
+function tbDraft(id, v) { try { if (v == null) return localStorage.getItem("pw:tbdraft:" + id) || ""; if (v) lsSet("pw:tbdraft:" + id, v); else localStorage.removeItem("pw:tbdraft:" + id); } catch {} return ""; }
 
 /* ---- where to look ---- */
 async function teachGo(gi) {
   const d = TB.cur, g = tbLast(d)?.gaps[gi]; if (!g || !g.where) return;
-  TB.y = window.scrollY;
   const P = await tbEnsurePaper(d); if (!P) return;
   if (g.where.fig) {
     const k = P.figures.findIndex(f => f.n === +g.where.fig); if (k < 0) { toast(`Figure ${g.where.fig} wasn't found.`); return; }
@@ -182,21 +181,14 @@ async function teachGo(gi) {
     // reading mode, at the passage's first sentence (the Methods are shown if it's there)
     S.backTo = "teach"; S.view = TB.from && PAPER_VIEWS.includes(TB.from.view) ? TB.from.view : "background"; render();
     if (typeof rmClose === "function" && RM.el && !RM.el.hidden) { RM.onClose = null; rmClose(); }
-    await rmOpen(); RM.onClose = () => { if (S.backTo === "teach") teachBack(); };
+    await rmOpen(); RM.onClose = () => { if (S.backTo === "teach") teachBack(d); };
     const q = g.where.quote || "";
     if (q && !ixFindQuote(q) && !RM.showMethods && RM.flow.querySelector('[data-rm="methods"]')) {
       RM.showMethods = true; rmRender(null); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); ixFindQuote(q);
     }
   }
 }
-function teachBack() { S.backTo = null; S.view = "teach"; render(); requestAnimationFrame(() => window.scrollTo(0, TB.y || 0)); }
-// the back link on the teach screen
-function tbLeave() {
-  const f = TB.from;
-  if (f && f.view === "overview" && TB.cur) { teachOverview(); return; }
-  if (f && f.paper && S.paper && S.paper.id === f.paper && PAPER_VIEWS.includes(f.view)) { S.view = f.view; S.figIdx = f.figIdx || 0; TB.from = null; render(); window.scrollTo(0, 0); return; }
-  TB.from = null; $("#brandBtn").click();
-}
+function teachBack(d) { const to = [...NAV.stack].reverse().find(x => x.key === "teach:" + d.id); if (to) navTo(to, "back"); }
 
 /* ---- the core question step (Goal & question) counts too ---- */
 function teachRecordCore(P, text, v) {
@@ -289,11 +281,11 @@ function tbPeekHTML(d) {
 }
 function renderTeach() {
   $("#pTitle").textContent = "Teach it back"; $("#pSub").textContent = "";
-  const d = TB.cur, back = TB.from && TB.from.view === "overview" && d ? "Your understanding" : TB.from && TB.from.paper && S.paper && S.paper.id === TB.from.paper ? "Back to the paper" : "Library";
+  const d = TB.cur;
   let body;
   if (TB.pick && S.paper) {
     const P = S.paper;
-    body = `<div class="eyebrow" style="margin-top:12px">Teach it back</div><h2>What do you want to explain?</h2><p class="note">${esc(P.title)}</p>
+    body = `<h2>What do you want to explain?</h2><p class="note">${esc(P.title)}</p>
       <p class="tb-intro">Pick a part, then explain it from memory in plain words, as if to a smart colleague from another field. You don't need the whole paper: a figure or a section is often enough.</p>
       <div class="tags tb-scopes">${tbScopes(P).map(sc => { const ex = D.teach.get(tbId(P.id, sc.key)); return `<button type="button" class="chip" data-tbscope="${esc(sc.key)}">${esc(sc.name)}${ex ? ex.status === "explained" ? " ✓" : " ·" : ""}</button>`; }).join("")}</div>`;
   } else if (d) {
@@ -324,12 +316,12 @@ function renderTeach() {
       ${!d.isNew ? `<p><button type="button" class="linkbtn danger" data-tbdel="${esc(d.id)}">Delete this explanation</button></p>` : ""}`;
   } else {
     const due = tbDue(), list = tbList();
-    body = `<div class="eyebrow" style="margin-top:12px">Teach it back</div><h2>Your understanding</h2>
+    body = `<h2>Your understanding</h2>
       ${due.length ? `<div class="card"><h3>Explain again from memory · ${due.length}</h3><ul class="tb-list">${due.map(tbRow).join("")}</ul></div>` : ""}
       ${tbStatsHTML()}
       ${list.length ? `<h3 class="ask-h">Your explanations</h3><ul class="tb-list">${list.map(tbRow).join("")}</ul>` : ""}`;
   }
-  $("#main").innerHTML = `<section class="view tb-view" style="max-width:860px"><button class="backlink" type="button" data-tbleave="1">${esc(back)}</button>${body}</section>`;
+  $("#main").innerHTML = `<section class="view tb-view" style="max-width:860px">${body}</section>`;
 }
 const tbRow = d => { const a = tbLast(d); return `<li><button type="button" class="ask-past" data-tbopen="${esc(d.id)}"><span>${d.plabel ? `<b>${esc(d.plabel)}</b> · ` : ""}${esc(d.scope.name)}<span class="note"> ${esc(d.ptitle || "")}</span></span><span class="note">${d.status === "explained" ? "Explained ✓" : a ? `${a.self ? "self-check" : a.gaps.length + " gap" + (a.gaps.length === 1 ? "" : "s") + " open"}` : ""} · ${fmtDate(d.updated)}</span></button></li>`; };
 
@@ -339,7 +331,7 @@ document.addEventListener("click", e => {
   if (S.view !== "teach") return;
   const t = e.target.closest && e.target.closest("[data-tbscope], [data-tbopen], [data-tbgo], [data-tbstuck], [data-tbpeek], [data-tbstop], [data-tbagain], [data-tbdel], [data-tbleave], [data-tbself], [data-tbselfdone]"); if (!t) return;
   const d = TB.cur;
-  if (t.dataset.tbleave) tbLeave();
+  if (t.dataset.tbleave) navBack();
   else if (t.dataset.tbscope && S.paper) { const sc = tbScopes(S.paper).find(x => x.key === t.dataset.tbscope); if (sc) { TB.cur = tbDocFor(S.paper, sc); TB.pick = false; TB.again = false; renderTeach(); window.scrollTo(0, 0); } }
   else if (t.dataset.tbopen) { if (!TB.from) TB.from = { view: "overview" }; else if (!TB.cur) TB.from = { view: "overview" }; TB.again = false; teachOpenDoc(t.dataset.tbopen); }
   else if (t.dataset.tbgo) teachGo(+t.dataset.tbgo);
@@ -351,7 +343,8 @@ document.addEventListener("click", e => {
   else if (t.dataset.tbselfdone && d) { const a = tbLast(d); if (Object.values(a.self).every(v => v === "ok")) tbExplained(d); tbSave(d); TB.again = false; tbDraft(d.id, ""); renderTeach(); window.scrollTo(0, 0); }
   else if (t.dataset.tbdel) {
     const id = t.dataset.tbdel, old = D.teach.get(id); D.teach.delete(id); TB.cur = null; renderTeach();
-    toastUndo("Explanation deleted.", () => { if (old) { D.teach.set(id, old); TB.cur = old; renderTeach(); } }, () => { if (D.col) enqueue(id, () => D.col.doc(id).delete()); else { try { localStorage.removeItem("pw:" + id); } catch {} } });
+    if (D.col) enqueue(id, () => D.col.doc(id).delete()); else { try { localStorage.removeItem("pw:" + id); } catch {} }   // at once; Undo writes it back
+    toastUndo("Explanation deleted.", () => { if (old) { tbSave(old); TB.cur = old; renderTeach(); } }, null);
   }
 });
 

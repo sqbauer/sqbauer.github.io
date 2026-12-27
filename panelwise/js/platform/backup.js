@@ -55,7 +55,7 @@ PW.backup = {
         if (!k.startsWith("pwread:") || typeof v !== "string") continue;
         const cur = localStorage.getItem(k), tIn = tOf(v);
         // positions: the most recent wins; display settings: only fill in what isn't set here
-        if (cur == null || (tIn != null && tIn > (tOf(cur) || 0))) { localStorage.setItem(k, v); n++; }
+        if (cur == null || (tIn != null && tIn > (tOf(cur) || 0))) { if (lsSet(k, v)) n++; }
       }
     } catch {}
     return n;
@@ -76,7 +76,7 @@ PW.backup = {
   },
 
   async writeAuto() {
-    if (!PW.native || !PW.files.folderName) return;
+    if (!PW.native || !PW.files.folderName || PW.dbFallback) return;   // never back up the temporary store over a real backup
     try {
       const data = await this.exportData(), json = JSON.stringify(data);
       if (json === this._last) return;

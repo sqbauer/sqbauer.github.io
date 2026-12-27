@@ -10,6 +10,7 @@ function pwLazyFile(e) {
   return {
     name: e.name, size: e.size, lastModified: e.mtime, type: "application/pdf", webkitRelativePath: e.path,
     async arrayBuffer() {
+      if (PW.desktop) { const b = await PW.plugin.readBytes({ path: e.path }); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }
       const r = await PW.plugin.readFile({ path: e.path });          // copies the file into the app's temp folder
       const res = await fetch(window.PWDeps.Capacitor.convertFileSrc(r.url));
       if (!res.ok) throw new Error("read " + res.status);
@@ -64,4 +65,20 @@ PW.files = {
   async writeText(rel, text) { if (!PW.native) return false; await PW.plugin.writeText({ path: rel, text }); return true; },
 };
 
+// the original PDF of the open paper, as it is: in the app through Quick Look (from there: Preview, Books,
+// Files), in a browser in a new tab
+async function openOriginalPdf(P) {
+  const it = L.meta.items.find(x => x.id === P.id);
+  const f = (S.openFile && S.openFile.id === P.id && S.openFile.file) || (it && L.files.get(it.path)) || null;
+  if (!f) { toast("This paper's PDF isn't in your Papers folder (moved, renamed, or not downloaded from iCloud yet).", 6000); return; }
+  if (PW.native && f.webkitRelativePath && PW.plugin.openFile) {
+    toast("Opening the PDF…", 15000);
+    try { await PW.plugin.openFile({ path: f.webkitRelativePath }); $("#toast").hidden = true; }
+    catch (e) { toast("Couldn't open the PDF." + (e && e.message ? ` (${e.message})` : ""), 6000); }
+    return;
+  }
+  const url = URL.createObjectURL(f instanceof Blob ? f : new Blob([await f.arrayBuffer()], { type: "application/pdf" }));
+  const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 function pickFolderAction() { PW.files.pick(); }

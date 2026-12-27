@@ -15,7 +15,7 @@
   }
   window.pwTheme = {
     get: read,
-    set(v) { try { localStorage.setItem(KEY, v === "light" || v === "dark" ? v : "auto"); } catch {} apply(v); },
+    set(v) { lsSet(KEY, v === "light" || v === "dark" ? v : "auto"); apply(v); },
     apply: () => apply(read()),
   };
   apply(read());

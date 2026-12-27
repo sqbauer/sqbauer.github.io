@@ -1,14 +1,15 @@
 /* background */
 .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;margin-top:20px;align-items:start}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card{border:0;border-top:2px solid var(--rule);padding:14px 0 8px}
 .primer{display:flex;flex-direction:column;gap:18px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px)}
 .primer ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
-.primer .lbl{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.primer .lbl{font:600 var(--t-base)/1.4 var(--f-ui);color:var(--ink);margin-bottom:4px}
+.primer h3{font:400 17.5px/1.45 var(--f-read);letter-spacing:0}
 .terms{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:6px 0 0}
 .terms dt{font-weight:600}.terms dd{margin:0;color:var(--muted)}
-.reading{font-family:var(--f-read);font-size:17px;line-height:1.65;max-width:68ch}
+.reading{font-family:var(--f-read);font-size:17px;line-height:1.65;max-width:30em}
 .reading p{margin:0 0 1em}
-.reading h4{font-family:var(--f-ui);font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:1.6em 0 .6em;font-weight:600}
+.reading h4{font:600 1.12em/1.3 var(--f-read);color:var(--ink);margin:1.6em 0 .5em}
 .reading h4:first-child{margin-top:0}
 .note{font-size:13px;color:var(--muted)}
 .nextbar{display:flex;justify-content:flex-end;gap:10px;margin-top:28px;flex-wrap:wrap}
@@ -32,7 +33,7 @@ textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line-
 
 /* figures */
 .fighead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
-.fighead h2{font-size:22px;max-width:60ch;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.fighead h2{font-size:24px;line-height:1.2;max-width:60ch;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .fignav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .figbody{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px;margin-top:18px;align-items:start}
 .stage{position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);display:flex;flex-direction:column;gap:10px}
@@ -40,48 +41,51 @@ textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line-
 .frame img{width:100%;height:auto;display:block}
 /* panel hotspots: the letter is always shown; hover/linked = amber, selected = blue (fixed colours: the figure is always on white) */
 .hot{position:absolute;border:2px solid transparent;border-radius:var(--r-sm);cursor:pointer;transition:background .12s,border-color .12s,box-shadow .12s;background:transparent;padding:0}
-.hot .badge{position:absolute;left:3px;top:3px;font:600 12px/1 var(--f-mono);background:rgba(20,26,38,.78);color:#fff;padding:4px 6px;border-radius:var(--r-xs);transition:background .12s,color .12s;pointer-events:none}
-.frame.outlines .hot{border-color:rgba(35,71,197,.35);border-style:dashed}
-.hot.on,.hot:hover,.hot.lit{border-color:#e0a800;border-style:solid;background:rgba(255,216,74,.16)}
-.hot.on .badge,.hot:hover .badge,.hot.lit .badge{background:#ffd84a;color:#141a26}
-.hot.pin{border-color:#2347c5;border-style:solid;background:rgba(255,216,74,.14);box-shadow:inset 0 0 0 1px #2347c5}
-.hot.pin .badge{background:#2347c5;color:#fff}
+.hot .badge{position:absolute;left:3px;top:3px;font:600 12px/1 var(--f-mono);background:rgba(34,38,43,.78);color:#fff;padding:4px 6px;border-radius:var(--r-xs);transition:background .12s,color .12s;pointer-events:none}
+.frame.outlines .hot{border-color:rgba(34,38,43,.4);border-style:dashed}
+.hot.on,.hot:hover,.hot.lit{border-color:#c99700;border-style:solid;background:rgba(240,205,90,.16)}
+.hot.on .badge,.hot:hover .badge,.hot.lit .badge{background:#f3dc82;color:#22262b}
+.hot.pin{border-color:#22262b;border-style:solid;background:rgba(240,205,90,.14);box-shadow:inset 0 0 0 1px #22262b}
+.hot.pin .badge{background:#22262b;color:#f3dc82}
 .panelrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .panelrow .eyebrow{margin-right:4px}
 .chip.mono{font-family:var(--f-mono);font-weight:600;min-width:36px;min-height:32px;justify-content:center;padding-inline:10px}
-.pchip.on{border-color:var(--accent);color:var(--accent)}
+.pchip.on{background:var(--here);border-color:var(--here-line);color:var(--here-ink)}
+.pchip[aria-pressed="true"]{background:var(--mark-pin);border-color:var(--here-ink);color:var(--here-ink)}
 .pchip.lit{background:var(--mark);border-color:var(--mark);color:var(--mark-ink)}
-.fchip[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.fchip[aria-current="true"]{background:var(--here);border-color:var(--here-line);color:var(--here-ink);font-weight:600}
 .clearpin{min-height:32px;padding:4px 10px;font-size:var(--t-sm)}
 .stagebar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
 .linkbtn{border:0;background:none;color:var(--accent);padding:0;font-size:13px}
 .linkbtn:hover{text-decoration:underline}
 .pagewait{aspect-ratio:3/4;max-width:100%;display:grid;place-items:center;color:var(--muted);line-height:1.5;font-size:14px;background:var(--sunk)}
 
-.figtext{display:flex;flex-direction:column;gap:18px;min-width:0}
+.figtext{display:flex;flex-direction:column;gap:26px;min-width:0}
 .legend{font-family:var(--f-read);font-size:15.5px;line-height:1.6}
 .legend .ttl{font-weight:600}
 /* legend parts (span.seg): not the segmented control of the same class in base.css */
 .legend .seg{display:inline;padding:0;border:0;background:none;gap:0;border-radius:var(--r-xs);transition:background .12s;cursor:pointer}
 .sent{border-radius:var(--r-xs);transition:background .12s, box-shadow .12s}
-.sent.has{cursor:pointer;text-decoration:underline dotted var(--line-strong);text-underline-offset:4px;text-decoration-thickness:1px}
+/* no underline under these: nearly every sentence here cites a panel, and its Fig. chip already says so */
+.sent.has{cursor:pointer}
+.sent.has:hover{background:var(--mark)}
 .sent.has.hl,.sent.has.pin{text-decoration-color:transparent}
 .legend .seg.hl,.sent.hl{background:var(--mark);color:var(--mark-ink);box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.legend .seg.pin,.sent.pin{background:var(--mark-pin);color:var(--mark-ink);box-shadow:0 2px 0 var(--accent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.legend .seg.pin,.sent.pin{background:var(--mark-pin);color:var(--mark-ink);box-shadow:0 2px 0 var(--ink);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .sent.whole{text-decoration:underline dotted var(--muted);text-underline-offset:3px}
 .ref{font:500 .82em var(--f-mono);border:1px solid var(--line);background:var(--sunk);border-radius:var(--r-xs);padding:0 4px;color:var(--accent);vertical-align:1px;white-space:nowrap}
 .ref:hover{border-color:var(--accent)}
-.ptext{font-family:var(--f-read);font-size:16px;line-height:1.65}
+.ptext{font-family:var(--f-read);font-size:16px;line-height:1.65;max-width:30em}
 .ptext p{margin:0 0 .9em}
-.secl{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px;font-style:normal}
-.brief{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
-.brief summary{list-style:none;padding:12px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer;font-weight:600}
+.secl{font-family:var(--f-mono);font-size:13px;color:var(--muted);display:block;margin-bottom:2px;font-style:normal}
+.brief{border-block:1px solid var(--line)}
+.brief summary{list-style:none;padding:12px 0;display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer;font-weight:600}
 .brief summary::-webkit-details-marker{display:none}
-.brief .bd{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:14.5px}
+.brief .bd{padding:0 0 16px;display:flex;flex-direction:column;gap:12px;font-size:14.5px}
 .brief .bd ul{margin:4px 0 0;padding-left:18px}
-.brief .lbl{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
-.box h3{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:12px;font-family:var(--f-ui);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.brief .lbl{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.box{border-top:2px solid var(--rule);padding:12px 0 4px}
+.box h3{font:600 23px/1.2 var(--f-read);letter-spacing:-.012em;color:var(--ink);margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .box h3 .c{font:500 var(--t-xs)/1 var(--f-mono);letter-spacing:0;text-transform:none}
 .figfoot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
 
@@ -92,7 +96,7 @@ textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line-
 .chat-h .ctx{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
 .msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
 .msg{max-width:100%;font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
-.msg.u{align-self:flex-end;background:var(--accent-weak);border-radius:10px 10px 2px 10px;padding:8px 12px;max-width:88%}
+.msg.u{align-self:flex-end;background:var(--sunk);border-radius:var(--r);padding:8px 12px;max-width:88%}
 .msg.a p{margin:0 0 .6em}.msg.a ul{margin:0 0 .6em;padding-left:18px}.msg.a h5{margin:.6em 0 .3em;font-size:14px}
 .msg.a code{font-family:var(--f-mono);font-size:.9em;background:var(--sunk);padding:0 3px;border-radius:var(--r-xs)}
 .msg .err{color:var(--bad);font-size:13px}
@@ -120,8 +124,12 @@ textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line-
 .ph-in{max-width:1240px;margin:0 auto}
 .ph-meta{font-size:var(--t-sm);color:var(--muted);overflow-wrap:anywhere}
 .ph-meta .tag{vertical-align:1px}
-.ph-title{font:600 var(--t-2xl)/1.22 var(--f-read);letter-spacing:-.01em;margin:4px 0 0;max-width:860px;
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance}
+.ph-title{font:600 clamp(26px,3vw,38px)/1.12 var(--f-read);letter-spacing:-.02em;margin:6px 0 0;max-width:22em;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;text-wrap:balance}
+/* past the first step the paper's head gives way to the figures */
+.paperhead.ph-later{padding-top:14px}
+.paperhead.ph-later .ph-title{font-size:24px;line-height:1.2;letter-spacing:-.012em;max-width:none;-webkit-line-clamp:2;line-clamp:2}
+.paperhead.ph-later .steps{margin-top:10px;padding-top:8px}
 .ph-tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;min-height:32px}
 .ph-tags .tchip{font-size:var(--t-xs);padding:3px 4px 3px 10px;min-height:28px;background:var(--sunk);border:1px solid var(--line);color:var(--ink)}
 .ph-tags .tchip button{width:24px;height:24px;border-radius:50%;color:var(--muted)}
@@ -132,12 +140,12 @@ textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line-
 .paperhead .steps{display:flex;align-items:center;gap:0;margin-top:18px;overflow:visible;border-top:1px solid var(--line);padding-top:12px}
 .paperhead .sj{flex:0 1 28px;min-width:8px;height:2px;border-radius:1px;background:var(--line);margin:0 4px}
 .paperhead .step{border:0;background:none;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:var(--r-sm);color:var(--muted);font:500 var(--t-md)/1.2 var(--f-ui);min-height:40px;white-space:nowrap;transition:background .12s,color .12s}
-.paperhead .step:hover{background:var(--surface);color:var(--ink)}
-.paperhead .step .sd{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:500 var(--t-xs)/1 var(--f-mono);border:1.5px solid var(--line-strong);background:var(--surface);flex:0 0 auto;color:var(--muted)}
+.paperhead .step:hover{background:var(--sunk);color:var(--ink)}
+.paperhead .step .sd{width:26px;height:26px;border-radius:var(--r-xs);display:grid;place-items:center;font:500 var(--t-xs)/1 var(--f-mono);border:1.5px solid var(--line-strong);background:var(--surface);flex:0 0 auto;color:var(--muted)}
 .paperhead .step.done{color:var(--ink)}
-.paperhead .step.done .sd{color:var(--good);border-color:color-mix(in srgb,var(--good) 55%,var(--line))}
+.paperhead .step.done .sd{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .paperhead .step[aria-selected="true"]{color:var(--ink);font-weight:600}
-.paperhead .step[aria-selected="true"] .sd{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.paperhead .step[aria-selected="true"] .sd{background:var(--here);border-color:var(--here-line);color:var(--here-ink);font-weight:700}
 .paperhead .step .sx{font:500 var(--t-xs)/1 var(--f-mono);color:var(--muted)}
 .paperhead .step .short{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -146,8 +154,8 @@ textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line-
 .nextbar .btn,.figfoot .btn{min-height:40px}
 
 /* ---------- figures step: the selected panel ---------- */
-.pcard{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 14px;border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
-.pcard .pl{width:40px;height:40px;border-radius:var(--r-sm);display:grid;place-items:center;font:600 var(--t-read)/1 var(--f-mono);background:var(--accent);color:var(--accent-ink)}
+.pcard{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 14px}
+.pcard .pl{width:40px;height:40px;border-radius:var(--r-xs);display:grid;place-items:center;font:800 23px/1 var(--f-ui);background:var(--here);color:var(--here-ink)}
 .pcard .pl.none{background:var(--sunk);color:var(--muted);border:1px dashed var(--line-strong)}
 .pcard .pb{min-width:0}
 .pcard .pw{font:400 var(--t-base)/1.45 var(--f-read);margin:4px 0 0}
@@ -155,11 +163,11 @@ textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line-
 .pcard .pnav{display:flex;margin-right:-10px}
 .pcard .pnav .btn{min-height:40px;min-width:44px;padding:6px 10px;font-family:var(--f-mono);font-weight:600;color:var(--ink);justify-content:center}
 .pcard .pnav .btn[disabled]{opacity:.35}
-.brief-ask{padding:12px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.brief-ask{padding:12px 0;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 
 /* ---------- notes ---------- */
 .notesbox .notes{gap:12px}
-.notesbox .note-item{border:0;border-left:3px solid var(--mark-pin);border-radius:0;background:none;padding:2px 0 2px 12px}
+.notesbox .note-item{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0 0}
 .notesbox .note-item .nm{font-size:var(--t-2xs)}
 .notesbox .note-add{margin-top:14px;gap:10px}
 .notesbox .note-add textarea{min-height:72px}
@@ -192,9 +200,65 @@ textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line-
 .stagebar .figcard{flex:0 0 auto}
 /* your verdict on a figure, and the methods & statistics check (figjudge.js) */
 .judge{display:flex;flex-direction:column;gap:6px;margin-top:12px}
-.judge .lbl{font:500 11px var(--f-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.judge .lbl{font:500 13px var(--f-mono);color:var(--muted)}
 .judge .chip.j-yes[aria-pressed="true"]{background:var(--good);border-color:var(--good);color:var(--accent-ink)}
 .judge .chip.j-part[aria-pressed="true"]{background:var(--warn);border-color:var(--warn);color:var(--accent-ink)}
 .judge .chip.j-no[aria-pressed="true"]{background:var(--bad);border-color:var(--bad);color:var(--accent-ink)}
 .judge-why{font:inherit;border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 10px;background:var(--surface);color:var(--ink);width:100%}
 .brief.stats,.judge+.brief{margin-top:12px}
+.ph-pdf{font-size:12.5px;margin-left:6px;white-space:nowrap}
+/* highlights in the step view (stephl.js), the same colours as reading mode */
+#main mark.hl{color:inherit;border-radius:2px;padding:0 1px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#main mark.hl.c-y{background:var(--hl-y)}#main mark.hl.c-g{background:var(--hl-g)}#main mark.hl.c-p{background:var(--hl-p)}#main mark.hl.c-b{background:var(--hl-b)}
+.hlbar{position:fixed;z-index:75;display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);box-shadow:var(--sh-2,0 4px 16px rgba(0,0,0,.15))}
+.hlbar .sw{width:26px;height:26px;border-radius:50%;border:1px solid var(--line-strong);padding:0;cursor:pointer}
+.hlbar .sw.c-y{background:var(--hl-y)}.hlbar .sw.c-g{background:var(--hl-g)}.hlbar .sw.c-p{background:var(--hl-p)}.hlbar .sw.c-b{background:var(--hl-b)}
+.hlbar .hlx{border:0;background:none;color:var(--muted);font:500 13px var(--f-ui);padding:4px 6px;cursor:pointer}
+@media (hover:none){.hlbar .sw{width:34px;height:34px}}
+/* the Discussion step (discussion.js) */
+.dlist{margin:6px 0 0;padding-left:18px}.dlist li{margin:4px 0}
+.reveal.locked:empty,.reveal.locked:has(> .veil:only-child){position:relative;min-height:120px;border:1px dashed var(--line);border-radius:var(--r)}
+
+
+/* Background: the primer stays in view while you read the introduction beside it */
+.cols.solo{grid-template-columns:minmax(0,1fr);max-width:760px}
+@media (min-width:861px){
+  .bgside{position:sticky;top:calc(var(--top-h,68px) + 12px);max-height:calc(100vh - var(--top-h,68px) - 28px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+}
+.reading .subh{margin:1.3em 0 .35em;font:600 1em/1.35 var(--f-read);color:var(--ink)}
+
+/* the panel list, when no panel is selected */
+.pcard.index{display:block}
+.pi-h{margin-bottom:4px}
+.pi{display:flex;flex-direction:column}
+.pi-r{display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;align-items:baseline;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;padding:8px 0;min-height:44px}
+.pi-r:first-child{border-top:0}
+.pi-r b{font:700 15px/1.4 var(--f-mono)}
+.pi-r span{font:400 15.5px/1.4 var(--f-read);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pi-r:hover{background:var(--sunk)}
+.pi-r:hover b{background:var(--here);color:var(--here-ink);box-shadow:0 0 0 4px var(--here)}
+
+/* authors and topics share a line where there is room, so the figure starts higher */
+@media (min-width:861px){
+  .ph-in{display:flex;flex-wrap:wrap;column-gap:var(--s-6);align-items:center}
+  .ph-in>.ph-meta,.ph-in>.ph-title,.ph-in>.steps{flex:0 0 100%;min-width:0}
+  .ph-in>.ph-authors-wrap{flex:0 1 auto;min-width:0}
+  .ph-in>.ph-tags{margin-top:0}
+}
+
+/* what you expect of a figure (recall.js), and reading mode as the way into the long text */
+.xp-ask{border-top:2px solid var(--rule);padding-top:14px;display:flex;flex-direction:column;gap:8px;max-width:640px;margin-top:20px}
+.figtext .xp-ask{margin-top:0}
+.xp-ask label{font:600 var(--t-lg)/1.3 var(--f-read)}
+.xp-ask .note{margin:0}
+.xp-ask input{font:16px/1.4 var(--f-ui);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:9px 11px;min-height:44px;width:100%}
+.xp-was{border-top:2px solid var(--rule);padding-top:12px}
+.xp-was p{font:var(--t-read)/1.5 var(--f-read);margin:4px 0 10px;overflow-wrap:anywhere}
+.xp-res{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.readin{margin:0 0 18px}
+.readin .btn{font:600 var(--t-md)/1.2 var(--f-ui)}
+.reading .readin+h4{margin-top:0}
+.xp-res .seg{gap:8px;flex-wrap:wrap}
+.xp-res .seg button{border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);min-height:36px;padding:0 12px}
+.xp-res .seg button[aria-pressed="true"]{background:var(--here);border-color:var(--here-line);color:var(--here-ink)}
+@media (max-width:860px){.readin{display:none}.xp-res .seg button{min-height:44px;padding:0 10px}}

@@ -3,13 +3,17 @@
    PW is the one global the adapter adds. In the iOS app it talks to the Swift plugin
    PanelwiseNative (ios/App/App/PanelwiseNativePlugin.swift); in a desktop browser the same
    calls fall back to web APIs so the UI can be tested without a phone. */
+// the Windows app (desktop/, Electron): its preload exposes pwDesktop with the same calls as the iPhone's plugin
+const PW_DESK = window.pwDesktop || null;
 const PW = window.PW = {
-  native: !!(window.PWDeps && window.PWDeps.Capacitor.isNativePlatform()),
+  native: !!PW_DESK || !!(window.PWDeps && window.PWDeps.Capacitor.isNativePlatform()),
+  desktop: !!PW_DESK,
   plugin: null,
   // the web version on sqbauer.github.io/panelwise: one PDF at a time, no library, no Claude
   single: document.documentElement.dataset.pw === "single",
 };
-if (PW.native) PW.plugin = window.PWDeps.registerPlugin("PanelwiseNative");
+if (PW_DESK) PW.plugin = new Proxy({}, { get: (_, name) => typeof name === "string" ? arg => PW_DESK.call(name, arg) : undefined });
+else if (PW.native) PW.plugin = window.PWDeps.registerPlugin("PanelwiseNative");
 
 /* API key: iOS Keychain in the app. In a browser it is kept in memory only (dev/testing), except in the
    web version, where a visitor can choose to remember it in this browser's localStorage. */

@@ -10,7 +10,7 @@ function fig1SVG() {
     const x = 530 + (t + 400) / 800 * 330, y = 300 - fr * 3.2; psth += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); band += (i ? "L" : "M") + x.toFixed(1) + " " + (y - 9).toFixed(1); bandb = "L" + x.toFixed(1) + " " + (y + 9).toFixed(1) + bandb; }
   let sc = ""; const r2 = rng(19);
   for (let k = 0; k < 70; k++) { const a = r2(), xv = 60 + a * 260, yv = 80 + a * 230 + (r2() - .5) * 120; const x = 530 + (xv - 40) / 300 * 330, y = 600 - (yv - 40) / 360 * 240; if (y < 360 || y > 600) continue; sc += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4"/>`; }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" font-family="Helvetica,Arial,sans-serif" font-size="13">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="640" viewBox="0 0 900 640" font-family="Helvetica,Arial,sans-serif" font-size="13">
 <rect width="900" height="640" fill="#fff"/>
 <g font-weight="700" font-size="20" fill="#111"><text x="16" y="34">A</text><text x="476" y="34">B</text><text x="16" y="344" fill="none"></text></g>
 <g transform="translate(0,0)">
@@ -54,7 +54,7 @@ function fig2SVG() {
   const pw = [0, 2, 5, 10, 15], dA = [2, 12, 24, 36, 41], dC = [1, 2, 0, 3, 2];
   const px = p => 560 + p / 15 * 290, py = d => 590 - d / 50 * 220;
   const line = (arr, col) => `<path d="${arr.map((d, i) => (i ? "L" : "M") + px(pw[i]) + " " + py(d)).join("")}" fill="none" stroke="${col}" stroke-width="2.5"/>` + arr.map((d, i) => `<circle cx="${px(pw[i])}" cy="${py(d)}" r="5" fill="${col}"/>`).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" font-family="Helvetica,Arial,sans-serif" font-size="13">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="640" viewBox="0 0 900 640" font-family="Helvetica,Arial,sans-serif" font-size="13">
 <rect width="900" height="640" fill="#fff"/>
 <g font-weight="700" font-size="20" fill="#111"><text x="16" y="34">A</text><text x="476" y="34">B</text><text x="16" y="344">C</text><text x="476" y="344">D</text></g>
 <g fill="#333">

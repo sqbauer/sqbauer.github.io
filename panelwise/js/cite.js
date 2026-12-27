@@ -61,7 +61,10 @@ async function exportBib(recs, name) {
   const used = new Set(), out = [];
   for (const r of recs) out.push(bibEntry(await citeData(r.id), used));
   const text = out.join("\n\n") + "\n", file = `${mdSafe(name)}.bib`;
-  if (PW.native && PW.files.folderName) { await PW.files.writeText(`_panelwise/${file}`, text); toast(`Saved ${PW.files.folderName}/_panelwise/${file}`, 5000); }
+  if (PW.native && PW.files.folderName) {
+    try { await PW.files.writeText(`_panelwise/${file}`, text); toast(`Saved ${PW.files.folderName}/_panelwise/${file}`, 5000); }
+    catch (e) { console.warn("bib", e); toast("Couldn't save the BibTeX file to the Papers folder. Check that the folder is available."); }
+  }
   else { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/x-bibtex" })); a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 }
 

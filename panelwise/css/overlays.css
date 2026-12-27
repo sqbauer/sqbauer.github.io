@@ -1,7 +1,7 @@
 /* overlays */
 .drop{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--accent) 18%,transparent);display:grid;place-items:center;border:3px dashed var(--accent);font-weight:600;font-size:20px;color:var(--ink)}
 .progress{position:fixed;inset:0;z-index:60;background:color-mix(in srgb,var(--bg) 82%,transparent);display:grid;place-items:center;padding:16px}
-.progress .card{width:min(440px,100%);display:flex;flex-direction:column;gap:10px}
+.progress .card{background:var(--surface);padding:18px 20px 20px;box-shadow:var(--sh-3);width:min(440px,100%);display:flex;flex-direction:column;gap:10px}
 .progress li{list-style:none;display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
 .progress li.done{color:var(--ink)}.progress li.done::before{content:"✓";color:var(--good);width:12px}
 .progress li.run{color:var(--ink)}.progress li.run::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse .8s infinite alternate;margin:0 2px}
@@ -25,7 +25,7 @@
   .pchip{min-width:40px;height:36px}
   .fighead h2{font-size:18px}
   .reveal{grid-template-columns:minmax(0,1fr)}
-  h2{font-size:22px}
+  h2{font-size:26px}
   .reading{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

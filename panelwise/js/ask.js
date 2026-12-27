@@ -13,7 +13,10 @@ const askId = q => "ask~" + Array.from(askClean(q).toLowerCase()).reduce((h, c) 
 const askList = () => [...D.asks.values()].sort((a, b) => (b.at || 0) - (a.at || 0));
 const VERDICTS = { supported: ["Supported", "j-yes"], partly: ["Partly supported", "j-part"], contradicted: ["Contradicted", "j-no"], not_found: ["Not found in your library", "st-aside"] };
 
-function askOpen(q) {
+/* A question about one topic carries it in its words, "… (in Sleep)", so it is saved and synced like any other. */
+const askScope = q => { const m = /^(.*\S)\s+\(in ([^()]+)\)$/.exec(askClean(q)), t = m && allTopics().find(x => x.toLowerCase() === m[2].toLowerCase()); return t ? { q: m[1], topic: t } : { q: askClean(q), topic: "" }; };
+function askOpen(q, topic = "") {
+  ASK.topic = topic; if (topic) ASK.q = "";
   S.view = "ask"; ASK.cur = null; ASK.outside = null;
   if (q) { ASK.q = q; const saved = D.asks.get(askId(q)); if (saved) ASK.cur = saved; else { render(); askRun(q); return; } }
   render(); window.scrollTo(0, 0);
@@ -51,7 +54,7 @@ Rules:
 - No generic words (study, mice, show, effect).
 TEXT: ${q}`;
   try {
-    const p = await S.sample.json(prompt, { model: PW_MODEL_FAST, maxTokens: 1500, effort: "low", cache: { gcTime: 864e5 * 90 } });
+    const p = await S.sample.json(prompt, { model: PW_MODEL_FAST, maxTokens: 3000, effort: "low", signal: ASK.ctl?.signal, cache: { gcTime: 864e5 * 90 } });
     const concepts = (p.concepts || []).filter(c => c && Array.isArray(c.terms) && c.terms.length).map(c => ({ name: String(c.name || c.terms[0]), w: c.w === 0.5 ? 0.5 : 1, terms: c.terms.map(String).slice(0, 14) }));
     if (!concepts.length) return local;
     // the atlas' names join the concept they belong to (or come as their own)
@@ -66,8 +69,7 @@ TEXT: ${q}`;
 /* ---- 3. Claude reads the passages ---- */
 const askLabelOf = id => { const L_ = ixPapers().find(x => x.id === id); return L_ ? (L_.label || L_.title) : (recOf(id) || {}).title || "A paper"; };
 const askTitleOf = id => { const L_ = ixPapers().find(x => x.id === id); return L_ ? L_.title : (recOf(id) || {}).title || ""; };
-const SEC_LABEL = { abstract: "Abstract", intro: "Introduction", results: "Results", discussion: "Discussion", methods: "Methods", other: "Text", legend: "Figure legend" };
-function askWhere(p) { return [SEC_LABEL[p.sec] || "Text", p.fig ? `Fig. ${p.fig}${p.panels || ""}` : ""].filter(Boolean).join(" · "); }
+function askWhere(p) { return [SEC_SHORT[p.sec] || "Text", p.fig ? `Fig. ${p.fig}${p.panels || ""}` : ""].filter(Boolean).join(" · "); }
 async function askAnswer(q, plan, passages, refresh) {
   const list = passages.map((p, i) => `[${i + 1}] ${askLabelOf(p.paper)} — ${askTitleOf(p.paper)} · ${askWhere(p)}\n${p.text}`).join("\n\n");
   const prompt = `A neuroscience researcher ${plan.kind === "claim" ? "wants to check a STATEMENT they are writing" : "asks a QUESTION"}. Use ONLY the numbered passages below, from papers in their own library. Do not use outside knowledge for facts; if the passages don't settle it, say so.
@@ -83,7 +85,6 @@ ${plan.kind === "claim" ? "STATEMENT" : "QUESTION"}: ${q}
 
 PASSAGES
 ${list}`;
-  ASK.ctl = new AbortController();
   return S.sample.json(prompt, { maxTokens: 4000, effort: "medium", signal: ASK.ctl.signal, cache: { gcTime: 864e5 * 30, refresh: !!refresh } });
 }
 // keep only quotes that really are in the passage (whitespace, case and dashes aside)
@@ -104,25 +105,30 @@ function askVerify(ans, passages) {
   };
 }
 
+// the papers of a topic, under every id the library knows them by
+function askTopicIds(topic) { const ids = new Set(papersInTopic(topic).map(r => r.id)); for (const g of buildGroups()) if (ids.has(g.id) || g.members.some(m => ids.has(m.id))) { ids.add(g.id); g.members.forEach(m => ids.add(m.id)); } return ids; }
 /* ---- the whole run ---- */
 async function askRun(q, { refresh = false } = {}) {
   q = askClean(q); if (q.length < 3 || ASK.busy) return;
-  ASK.q = q; ASK.busy = true; ASK.outside = null; ASK.cur = null;
+  let sc = askScope(q); if (!sc.topic && ASK.topic && !refresh) { q = `${sc.q} (in ${ASK.topic})`; sc = { q: sc.q, topic: ASK.topic }; }
+  ASK.topic = sc.topic; ASK.q = q; ASK.busy = true; ASK.outside = null; ASK.cur = null;
+  ASK.ctl = new AbortController();                    // Stop works from the first step on, not only while reading
   const step = s => { ASK.stage = s; if (S.view === "ask") renderAsk(); };
   try {
     step(S.sample ? "Working out what to look for…" : "Looking for the words in your question…");
-    const plan = await askPlan(q);
-    step("Searching your library…");
+    const plan = await askPlan(sc.q);
+    if (ASK.ctl.signal.aborted) throw { code: "cancelled" };
+    step(sc.topic ? `Searching the papers in “${sc.topic}”…` : "Searching your library…");
     await aixInit();
     if (!AIX.done.size) { step("Building the search index (once)…"); await aixFill(); }
-    const ranked = await aixSearch(plan, { papers: 8, perPaper: 3 });
+    const ranked = await aixSearch(plan, { papers: 8, perPaper: 3, only: sc.topic ? askTopicIds(sc.topic) : null });
     const passages = ranked.flatMap(r => r.passages).slice(0, 24);
     const counts = aixCounts();
     const res = { id: askId(q), kind: "ask", q, at: Date.now(), plan, local: !!plan.local || !S.sample, lib: counts.done,
       passages: passages.map(p => ({ paper: p.paper, kind: p.kind, sec: p.sec, fig: p.fig, panels: p.panels, text: p.text, hits: p.hits })) };
     if (passages.length && S.sample) {
       step(`Reading ${passages.length} passages from ${ranked.length} papers…`);
-      try { Object.assign(res, askVerify(await askAnswer(q, plan, res.passages, refresh), res.passages)); }
+      try { Object.assign(res, askVerify(await askAnswer(sc.q, plan, res.passages, refresh), res.passages)); }
       catch (e) { if (e && e.code === "cancelled") throw e; res.err = errCopy(e); }
     } else if (!passages.length) res.verdict = plan.kind === "claim" ? "not_found" : null;
     ASK.cur = res;
@@ -189,11 +195,10 @@ function renderAsk() {
   }
   const busyIdx = AIX.busy && AIX.step ? ` · indexing ${AIX.step}` : "";
   $("#main").innerHTML = `<section class="view ask-view" style="max-width:900px">
-    <button class="backlink" type="button" data-act="tolib">Library</button>
-    <div class="eyebrow" style="margin-top:12px">Ask your library</div><h2>What do your papers say?</h2>
-    <form id="askForm" class="ask-form"><textarea id="askIn" rows="2" placeholder="A question or a statement you are writing" aria-label="Your question or statement" enterkeyhint="search">${esc(ASK.q)}</textarea>
+    <h2>What do your papers say?</h2>
+    <form id="askForm" class="ask-form"><textarea id="askIn" rows="2" placeholder="A question or a statement you are writing" aria-label="Your question or statement" enterkeyhint="search">${esc(ASK.topic ? askScope(ASK.q).q : ASK.q)}</textarea>
       <button class="btn primary" type="submit" ${ASK.busy ? "disabled" : ""}>Ask</button></form>
-    <p class="note ask-scope">Searches ${c.done} of ${c.total} papers${busyIdx}.${c.done < c.total && !AIX.busy ? ` <button type="button" class="linkbtn" data-act="tosettings">Make the rest searchable</button>` : ""}${S.sample ? "" : " Without an API key the best passages are shown, without an answer."}</p>
+    ${ASK.topic ? `<p class="ask-in"><span class="pill p2">Only in “${esc(ASK.topic)}”</span> <button type="button" class="linkbtn" data-askall="1">Ask the whole library</button></p>` : ""}<p class="note ask-scope">${ASK.topic ? "Your library: " : "Searches "}${c.done} of ${c.total} papers${busyIdx}.${c.done < c.total && !AIX.busy ? ` <button type="button" class="linkbtn" data-act="tosettings">Make the rest searchable</button>` : ""}${S.sample ? "" : " Without an API key the best passages are shown, without an answer."}</p>
     ${res}</section>`;
 }
 
@@ -201,21 +206,15 @@ function renderAsk() {
 async function askGo(i, mode) {
   const R = ASK.cur, p = R && R.passages[i - 1]; if (!p) return;
   const L_ = ixPapers().find(x => x.id === p.paper);
-  if (!L_ || !L_.g.file) { S.recId = p.paper; S.view = "record"; render(); window.scrollTo(0, 0); toast("The PDF isn't in your Papers folder, so here is your saved work."); return; }
-  ASK.y = window.scrollY;
+  if (!L_ || !L_.g.file) { openRecord(p.paper); toast("The PDF isn't in your Papers folder, so here is your saved work."); return; }
   if (mode === "fig" && p.fig) {
-    if (!S.paper || S.paper.id !== L_.id) await handleFile(fileForGroup(L_.g), L_.id);
-    const P = S.paper; if (!P || P.id !== L_.id) return;
-    const k = P.figures.findIndex(f => f.n === +p.fig); if (k < 0) { toast(`Figure ${p.fig} wasn't found in this paper.`); return; }
-    S.view = "figures"; S.figIdx = k; S.pinned = p.panels ? { fig: +p.fig, panel: p.panels[0] } : null; S.backTo = "ask"; render(); window.scrollTo(0, 0);
+    await openPaperAt(L_, "figures", p.fig, p.panels && p.panels[0]);
   } else {
     // the passage's first sentence finds the spot in reading mode
     const q = (askSentences(p.text)[0] || p.text).slice(0, 160);
-    await ixOpen(L_, q, () => { if (S.backTo === "ask") askBack(); });
-    S.backTo = "ask"; render();
+    await ixOpen(L_, q, navReturn());
   }
 }
-function askBack() { S.backTo = null; S.view = "ask"; render(); requestAnimationFrame(() => window.scrollTo(0, ASK.y || 0)); }
 
 // for writing: the statement (or the answer) with author-year citations and the references
 async function askCopy() {
@@ -241,7 +240,7 @@ async function askOutside() {
     const epq = core.slice(0, 4).map(c => "(" + c.terms.slice(0, 6).map(t => `"${String(t).replace(/["*]/g, "")}"`).join(" OR ") + ")").join(" AND ");
     const [oa, ep] = await Promise.all([
       oaJSON(`${OA_API}/works?search=${encodeURIComponent(core.map(first).join(" "))}&filter=type:article&per-page=8&select=${OA_FIELDS}`).catch(() => ({ results: [] })),
-      fetch(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(epq)}&format=json&pageSize=8&resultType=lite`).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+      fetch(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(epq)}&format=json&pageSize=8&resultType=lite`, { signal: timeoutSignal(20000) }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
     ]);
     const works = new Map((oa.results || []).filter(w => w.title).map(w => [w.id, w]));
     const dois = ((ep.resultList || {}).result || []).map(x => x.doi).filter(Boolean).slice(0, 8);
@@ -251,7 +250,7 @@ async function askOutside() {
     }
     const rows = [...works.values()].filter(w => !oaInLibrary(w)).slice(0, 12).map(w => ({ w, pdf: oaPdfOf(w) }));
     const save = PW.native && PW.files.folderName ? "Save to Papers" : "Open the PDF";
-    parts.push(`<div class="ask-outbox"><h3 class="ask-h">Not in your library</h3>${rows.length ? `<ul class="au-list" id="askOutList">${rows.map((r, k) => `<li class="oa-box" data-ao="${k}"><div class="oa-hit"><strong>${esc(r.w.title)}</strong><span class="note">${esc([oaAuthors(r.w), r.w.publication_year].filter(Boolean).join(" "))}${r.w._epmc ? " · found in the full text" : ""}${r.pdf ? " · open access" : ""}</span></div>${r.pdf ? `<button type="button" class="btn" data-oa="get">${save}</button>` : r.w.doi ? `<a class="note" href="${esc(r.w.doi)}" target="_blank" rel="noopener">Publisher page ↗</a>` : ""}</li>`).join("")}</ul><p class="note">After saving a PDF, ask again: it is searched too.</p>` : `<p class="note">OpenAlex and Europe PMC found nothing new.</p>`}</div>`);
+    parts.push(`<div class="ask-outbox"><h3 class="ask-h">Not in your library</h3>${rows.length ? `<ul class="au-list" id="askOutList">${rows.map((r, k) => `<li class="oa-box" data-ao="${k}"><div class="oa-hit"><strong>${esc(r.w.title)}</strong><span class="note">${esc([oaAuthors(r.w), r.w.publication_year].filter(Boolean).join(" "))}${r.w._epmc ? " · found in the full text" : ""}${r.pdf ? " · open access" : ""}</span></div>${r.pdf ? `<button type="button" class="btn" data-oa="get">${save}</button>` : r.w.doi ? `<a class="note" href="${esc(safeUrl(r.w.doi))}" target="_blank" rel="noopener">Publisher page ↗</a>` : ""}</li>`).join("")}</ul><p class="note">After saving a PDF, ask again: it is searched too.</p>` : `<p class="note">OpenAlex and Europe PMC found nothing new.</p>`}</div>`);
     ASK.outRows = rows;
   } catch (e) { PW.log.error("ask outside", e); parts.push(`<p class="note">Couldn't reach OpenAlex or Europe PMC.</p>`); }
   parts.unshift(await askKnownConnections(R.q));
@@ -286,16 +285,18 @@ async function askKnownConnections(q) {
 document.addEventListener("submit", e => { if (e.target.id !== "askForm") return; e.preventDefault(); const v = $("#askIn").value.trim(); if (v) askRun(v); });
 document.addEventListener("keydown", e => { if (e.target.id === "askIn" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); const v = e.target.value.trim(); if (v) askRun(v); } });
 document.addEventListener("click", e => {
-  const t = e.target.closest && e.target.closest("[data-askgo], [data-askev], [data-askcopy], [data-askout], [data-askagain], [data-askdel], [data-askpast], [data-askstop]"); if (!t || S.view !== "ask") return;
+  const t = e.target.closest && e.target.closest("[data-askgo], [data-askev], [data-askcopy], [data-askout], [data-askagain], [data-askdel], [data-askpast], [data-askstop], [data-askall]"); if (!t || S.view !== "ask") return;
   if (t.dataset.askgo) askGo(+t.dataset.askgo, t.dataset.mode);
   else if (t.dataset.askev) { e.preventDefault(); const el = $("#askev-" + t.dataset.askev); if (el) { el.closest("details")?.setAttribute("open", ""); el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); } }
+  else if (t.dataset.askall) { ASK.q = askScope($("#askIn")?.value || ASK.q).q; ASK.topic = ""; ASK.cur = null; renderAsk(); $("#askIn")?.focus(); }
   else if (t.dataset.askcopy) askCopy();
   else if (t.dataset.askout) askOutside();
   else if (t.dataset.askagain) askRun(ASK.q, { refresh: true });
   else if (t.dataset.askstop) { ASK.ctl?.abort(); }
-  else if (t.dataset.askpast) { const a = D.asks.get(t.dataset.askpast); if (a) { ASK.cur = a; ASK.q = a.q; ASK.outside = null; renderAsk(); window.scrollTo(0, 0); } }
+  else if (t.dataset.askpast) { const a = D.asks.get(t.dataset.askpast); if (a) { ASK.cur = a; ASK.q = a.q; ASK.topic = askScope(a.q).topic; ASK.outside = null; renderAsk(); window.scrollTo(0, 0); } }
   else if (t.dataset.askdel) {
     const id = t.dataset.askdel, a = D.asks.get(id); D.asks.delete(id); ASK.cur = null; renderAsk();
-    toastUndo("Question deleted.", () => { if (a) { D.asks.set(id, a); ASK.cur = a; renderAsk(); } }, () => { if (D.col) enqueue(id, () => D.col.doc(id).delete()); });
+    if (D.col) enqueue(id, () => D.col.doc(id).delete());          // at once; Undo writes it back
+    toastUndo("Question deleted.", () => { if (a) { D.asks.set(id, a); ASK.cur = a; if (D.col) enqueue(id, () => D.col.doc(id).set(a)); renderAsk(); } }, null);
   }
 });

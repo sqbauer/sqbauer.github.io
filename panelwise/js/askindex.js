@@ -76,7 +76,7 @@ async function aixSearch(plan, opts) {
   const q = askFtsQuery(plan); if (!q) return [];
   let rows;
   if (PW.sql) {
-    const r = await PW.sql.query("SELECT paper, kind, sec, fig, panels, text, bm25(pas) AS bm25 FROM pas WHERE pas MATCH ? ORDER BY bm25 LIMIT 400;", [q]);
+    const r = await PW.sql.query("SELECT paper, kind, sec, fig, panels, text, bm25(pas) AS bm25 FROM pas WHERE pas MATCH ? ORDER BY bm25 LIMIT ?;", [q, opts && opts.only ? 4000 : 400]);
     rows = (r.values || []).map(v => ({ ...v, fig: v.fig === "" || v.fig == null ? null : +v.fig }));
   } else {
     // stand-in (browser): every passage with any term, scored by how many term hits it has
@@ -86,5 +86,6 @@ async function aixSearch(plan, opts) {
       if (n) rows.push({ ...p, bm25: -n });
     }
   }
+  if (opts && opts.only) rows = rows.filter(r => opts.only.has(r.paper));
   return askRank(rows, plan, opts);
 }

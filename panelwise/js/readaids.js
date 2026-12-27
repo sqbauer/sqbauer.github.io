@@ -27,7 +27,9 @@ function rmApplyAids() {
   RM.flow.style.fontFamily = f[2];
   const wide = rmOn("ls");
   RM.flow.style.letterSpacing = wide ? ".035em" : ""; RM.flow.style.wordSpacing = wide ? ".12em" : "";
-  RM.flow.style.textAlign = rmPref("align", "left") === "justify" ? "justify" : "";
+  const just = rmPref("align", "left") === "justify";
+  RM.flow.style.textAlign = just ? "justify" : "";
+  RM.flow.classList.toggle("just", just);            // justified lines need hyphenation, ragged ones on a wide page do not
   const fm = rmPref("focus", "0");                       // "0" off, "1" sentence by sentence, "line" line by line
   RM.lineMode = fm === "line" || fm === "word"; RM.wordMode = fm === "word"; RM.focusOn = fm !== "0";   // word: the line guide marks the place
   RM.el.classList.toggle("focus", fm === "1"); RM.el.classList.toggle("lfocus", RM.lineMode);
@@ -48,7 +50,8 @@ function rmAidsGuideHTML(seg, row) {
       `Sentence and Line highlight where you are and dim the rest: tap to move on, the left edge to go back. Word shows the text one word at a time from the highlighted line: tap the page to start${matchMedia("(hover:hover)").matches ? ". On a keyboard: the arrow keys or the space bar" : ""}.`)
     + rmWordsWpmHTML(seg, row)
     + row("Key sentences in bold", onoff("keys"), `Claude picks the sentence that carries each paragraph's point, once per paper.${keysNote ? " " + keysNote : ""}`)
-    + row("Spell out abbreviations", onoff("spell"), "Shows the full name after an abbreviation the first time it appears in each section.");
+    + row("Spell out abbreviations", onoff("spell"), "Shows the full name after an abbreviation the first time it appears in each section.")
+    + row("One line after each section", seg("recall", [["0", "Off"], ["1", "On"]], rmPref("recall", "1")), "At the end of the Introduction, Results and Discussion: write from memory what it said. Kept with the paper's notes.");
 }
 // a setting changed in the Display sheet: those that change the layout lay the text out again, keeping the place
 function rmAidPref(k, v) {
@@ -165,7 +168,7 @@ function rmLineStep(d) {
 
 /* ---- key sentences: Claude picks the sentence carrying each paragraph's point; kept with the reading state ---- */
 function rmKeysKey() { return "pwread:key:" + RM.paperId; }
-function rmKeys() { try { const o = JSON.parse(localStorage.getItem(rmKeysKey()) || "null"); return o && o.k; } catch { return null; } }
+function rmKeys() { const o = store.get(rmKeysKey()); return o && o.k; }
 function rmKeysNote() {
   const P = S.paper;
   if (P && P.demo) return "Not for the example paper.";
@@ -211,7 +214,7 @@ Paper: ${P.title || ""}
 
 ${rows.map(r => r.line).join("\n")}`;
   try {
-    const j = await S.sample.json(prompt, { maxTokens: Math.min(8000, 400 + rows.length * 12), cache: { gcTime: 864e5 * 30 } });
+    const j = await S.sample.json(prompt, { maxTokens: Math.min(12000, 2000 + rows.length * 12), check: j => !!j && rows.some((r, i) => Array.isArray(j["P" + i]) && j["P" + i].length), cache: { gcTime: 864e5 * 30 } });
     const k = {};
     rows.forEach((r, i) => {
       const v = j && Array.isArray(j["P" + i]) ? j["P" + i] : [];
@@ -219,7 +222,7 @@ ${rows.map(r => r.line).join("\n")}`;
       if (picks.length) k[r.k] = picks.map(n => ({ i: n, f: r.sents[n].slice(0, 24) }));
     });
     if (!Object.keys(k).length) throw { code: "invalid_json" };
-    try { localStorage.setItem("pwread:key:" + id, JSON.stringify({ t: Date.now(), k })); } catch {}
+    lsSet("pwread:key:" + id, JSON.stringify({ t: Date.now(), k }));
     RM.keysBusy = null;
     if (RM.paperId === id && !RM.el.hidden) { rmRender(); toast("Key sentences are in bold"); }
   } catch (e) {
@@ -240,7 +243,7 @@ function rmUndefined(text, known) {
   }
   return [...n].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([w]) => w);
 }
-function rmAbbrCache(pid = RM.paperId) { try { return JSON.parse(localStorage.getItem("pwread:abbr:" + pid) || "null") || {}; } catch { return {}; } }
+function rmAbbrCache(pid = RM.paperId) { return store.get("pwread:abbr:" + pid) || {}; }
 async function rmAskAbbr(gi) {
   const out = $("#rmExplain"), P = S.paper, pid = RM.paperId; if (!out || !P) return;
   if (!claudeReady(out)) return;
@@ -254,10 +257,10 @@ Reply with only JSON: {"ABBR": {"full": "...", "what": "..."}, ...}
 Paper: ${P.title || ""}
 ${list.map(g => `${g.word}: …${ctx(g.word)}…`).join("\n")}`;
   try {
-    const j = await S.sample.json(prompt, { maxTokens: 300 + list.length * 60, cache: { gcTime: 864e5 * 30 } });
+    const j = await S.sample.json(prompt, { maxTokens: 1000 + list.length * 80, cache: { gcTime: 864e5 * 30 } });
     const cache = rmAbbrCache(pid);
     for (const g of list) { const v = j && j[g.word]; if (v && typeof v.full === "string") cache[g.word] = { full: v.full.trim(), what: String(v.what || "").trim() }; }
-    try { localStorage.setItem("pwread:abbr:" + pid, JSON.stringify(cache)); } catch {}
+    lsSet("pwread:abbr:" + pid, JSON.stringify(cache));
     if (RM.paperId !== pid) return;                   // another paper is open now: saved for when this one is back
     for (const g of RM.gloss) if (g.undef && cache[g.word]) { g.def = cache[g.word].full; g.what = cache[g.word].what; }
     rmShowTerm(gi);

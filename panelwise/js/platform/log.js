@@ -6,7 +6,8 @@
 PW.log = {
   items: [], ok: {}, _saveT: 0,
   error(where, e) {
-    const msg = String((e && (e.message || e.text || e.code)) || e || "unknown").slice(0, 300);
+    // a Claude error's text is the answer itself (it can contain the paper's text): log its code instead
+    const msg = String((e && (e.message || (e.code ? "code: " + e.code : e.text))) || e || "unknown").slice(0, 300);
     this.items.push({ t: Date.now(), where, msg });
     if (this.items.length > 50) this.items.splice(0, this.items.length - 50);
     console.warn(`[${where}]`, msg);

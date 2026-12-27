@@ -1,36 +1,46 @@
 /* Layout: sticky top bar + step tabs; figure view = sticky figure stage left, linked text right; chat as a sticky right column (overlay on narrow screens). */
+/* The look: a journal plate and one highlighter.
+   - warm white paper, soft black ink, and rules instead of boxes: a section opens with a heavy rule (--rule), rows are split by hairlines
+   - ink blue (--accent) is what you can act on: links and the primary button
+   - pale yellow (--here, edged with --here-line where it marks a control) only ever means "this one": the tab, step, figure or panel you are on, and linked text
+   - titles and reading in STIX Two (made for scientific publishing), controls in Archivo, labels and numbers in its narrow width
+   - progress is drawn as figure panels (.fcells), like the mark: ink = seen, yellow = where you are */
 :root{
-  --bg:#eef1f5; --surface:#ffffff; --sunk:#f6f8fb; --ink:#141a26; --muted:#5b6578; --line:#d9dfe8;
-  --accent:#2347c5; --accent-weak:rgba(35,71,197,.09); --accent-ink:#ffffff;
-  --mark:#ffec70; --mark-pin:#ffd84a; --mark-ink:#141a26;
-  --good:#1d7a4b; --warn:#a15c00; --bad:#b3261e;
-  --f-ui:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-read:"Source Serif 4",Georgia,"Times New Roman",serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
-  --r:10px;
-  --line-strong:#808a9c;  /* input boundaries: at least 3:1 on surface and sunk */
-  /* design tokens: the scales the app already uses (see AUDIT.md / CHANGES.md) */
+  --bg:#fbfaf7; --surface:#fbfaf7; --sunk:#f1f0eb; --ink:#22262b; --muted:#5a6068; --line:#dddcd6;
+  --accent:#1c4f82; --accent-weak:rgba(28,79,130,.08); --accent-ink:#ffffff;
+  --mark:#fbeeb0; --mark-pin:#f3dc82; --mark-ink:#22262b;
+  --here:#fbeeb0; --here-ink:#22262b; --here-line:#9c7a1e; --logo-y:#efd06a; --rule:var(--ink);
+  --good:#1d7a4b; --warn:#985300; --bad:#b3261e;
+  --f-ui:"PW Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-read:"STIX Two Text",Georgia,"Times New Roman",serif;
+  --f-mono:"PW Narrow","PW Sans",system-ui,sans-serif;      /* labels and numbers */
+  --f-code:ui-monospace,Menlo,Consolas,monospace;            /* keys, paths, the API key */
+  --r:3px;
+  --line-strong:#7d8288;  /* input boundaries: at least 3:1 on surface and sunk */
   --s-1:2px; --s-2:4px; --s-3:6px; --s-4:8px; --s-5:10px; --s-6:12px; --s-7:16px; --s-8:20px; --s-9:28px;
-  --r-xs:4px; --r-sm:8px; --r-lg:14px; --r-pill:999px;          /* --r (10px) stays the card radius */
-  --t-2xs:11px; --t-xs:12px; --t-sm:13px; --t-md:14.5px; --t-base:15px; --t-read:17px; --t-lg:20px; --t-xl:22px; --t-2xl:26px;
-  --sh-1:0 1px 4px rgba(0,0,0,.25); --sh-2:0 4px 14px rgba(0,0,0,.18); --sh-3:0 8px 24px rgba(0,0,0,.22);
+  --r-xs:2px; --r-sm:3px; --r-lg:5px; --r-pill:3px;
+  --t-2xs:12px; --t-xs:12.5px; --t-sm:13.5px; --t-md:14.5px; --t-base:15px; --t-read:17.5px; --t-lg:20px; --t-xl:25px; --t-2xl:32px;
+  --sh-1:0 1px 3px rgba(34,38,43,.22); --sh-2:0 4px 14px rgba(34,38,43,.16); --sh-3:0 10px 30px rgba(34,38,43,.22);
   --figure-bg:#fff;       /* figures and page images are always on white */
-  --amber:#e0a800; --amber-deep:#e0a400; --hot-fill:#ffd84a;
+  --amber:#c99700; --amber-deep:#e0b400; --hot-fill:#f0cd5a;
   --hl-y:rgba(255,212,0,.42); --hl-g:rgba(64,192,87,.32); --hl-p:rgba(240,101,149,.32); --hl-b:rgba(77,148,255,.32);
   --hit:rgba(255,212,0,.45);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0e1218; --surface:#161b24; --sunk:#11161e; --ink:#e5e9f0; --muted:#97a1b3; --line:#283141;
-  --accent:#8aa5ff; --accent-weak:rgba(138,165,255,.13); --accent-ink:#0e1218;
-  --mark:rgba(255,220,60,.30); --mark-pin:rgba(255,200,40,.48); --mark-ink:#fff8d6;
-  --good:#5fd39a; --warn:#f0b35a; --bad:#ff8a80; --line-strong:#5d6a80; color-scheme:dark;}}
+  --bg:#17191c; --surface:#1d2023; --sunk:#25292d; --ink:#dcdedf; --muted:#9da3aa; --line:#34383d;
+  --accent:#8fbce6; --accent-weak:rgba(143,188,230,.13); --accent-ink:#10202f;
+  --mark:#4a431f; --mark-pin:#6a5d24; --mark-ink:#f1ecd8; --rule:#7f868e;
+  --here:#4a431f; --here-ink:#f1ecd8; --here-line:#a8924a;
+  --good:#6fcf9b; --warn:#eab25f; --bad:#ff8f85; --line-strong:#727981; color-scheme:dark;}}
 :root[data-theme="dark"]{
-  --bg:#0e1218; --surface:#161b24; --sunk:#11161e; --ink:#e5e9f0; --muted:#97a1b3; --line:#283141;
-  --accent:#8aa5ff; --accent-weak:rgba(138,165,255,.13); --accent-ink:#0e1218;
-  --mark:rgba(255,220,60,.30); --mark-pin:rgba(255,200,40,.48); --mark-ink:#fff8d6;
-  --good:#5fd39a; --warn:#f0b35a; --bad:#ff8a80; --line-strong:#5d6a80; color-scheme:dark;}
+  --bg:#17191c; --surface:#1d2023; --sunk:#25292d; --ink:#dcdedf; --muted:#9da3aa; --line:#34383d;
+  --accent:#8fbce6; --accent-weak:rgba(143,188,230,.13); --accent-ink:#10202f;
+  --mark:#4a431f; --mark-pin:#6a5d24; --mark-ink:#f1ecd8; --rule:#7f868e;
+  --here:#4a431f; --here-ink:#f1ecd8; --here-line:#a8924a;
+  --good:#6fcf9b; --warn:#eab25f; --bad:#ff8f85; --line-strong:#727981; color-scheme:dark;}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+::selection{background:color-mix(in srgb,var(--here) 60%,transparent)}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -40,36 +50,39 @@ button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-vi
 .app.chat-open{grid-template-columns:minmax(0,1fr) 400px}
 
 /* top bar */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:2px solid var(--rule);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .top-row{display:flex;align-items:center;gap:14px;min-height:56px;flex-wrap:wrap;padding-block:8px}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.01em;font-size:16px}
+.brand{display:flex;align-items:center;gap:9px;font:700 17px/1 var(--f-ui);letter-spacing:-.015em}
 .brand-mark{width:22px;height:22px;border-radius:var(--r-xs);background:var(--ink);display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:3px}
-.brand-mark i{background:var(--surface);border-radius:1px}.brand-mark i:nth-child(2){background:var(--mark-pin)}
+.brand-mark i{background:var(--surface);border-radius:1px}.brand-mark i:nth-child(2){background:var(--logo-y)}
 .paper-id{min-width:0;flex:1;display:flex;flex-direction:column}
 .paper-id .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .paper-id .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tag{display:inline-block;font-family:var(--f-mono);font-size:11px;padding:1px 6px;border-radius:var(--r-xs);background:var(--accent-weak);color:var(--accent);margin-right:6px}
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-sm);padding:7px 12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.btn:hover{border-color:var(--accent)}
+.tag{display:inline-block;font-family:var(--f-mono);font-size:13px;padding:1px 6px;border-radius:var(--r-xs);background:var(--accent-weak);color:var(--accent);margin-right:6px}
+.btn{border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r-sm);padding:7px 12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--ink);background:var(--sunk)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.primary:hover{filter:brightness(1.08)}
+.btn.primary:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink));border-color:transparent}
+.btn:active{transform:translateY(1px)}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
-.btn.ghost:hover{color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{color:var(--ink);border-color:transparent;background:var(--sunk)}
 .btn[disabled]{opacity:.5;cursor:default}
 .steps{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .step{border:0;background:none;padding:10px 12px 11px;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;display:flex;gap:8px;align-items:center;white-space:nowrap}
-.step .n{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-radius:var(--r-xs);padding:0 5px}
+.step .n{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);border-radius:var(--r-xs);padding:0 5px}
 .step[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 .step[aria-selected="true"] .n{border-color:var(--accent);color:var(--accent)}
 .step .ok{color:var(--good);font-size:12px}
 
 main{min-width:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
 .view{max-width:1240px;margin:0 auto}
-.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.eyebrow{font:500 var(--t-sm)/1.35 var(--f-ui);color:var(--muted)}
 h1,h2,h3{text-wrap:balance;letter-spacing:-.015em;margin:0}
-h2{font-size:26px;line-height:1.2;font-weight:600}
-h3{font-size:17px;font-weight:600}
+h2{font:600 var(--t-2xl)/1.12 var(--f-read);letter-spacing:-.018em}
+/* the step's own heading, under the paper's title */
+.paperhead:not([hidden])+main h2{font-size:26px;letter-spacing:-.014em;line-height:1.18}
+h3{font:600 var(--t-lg)/1.25 var(--f-read);letter-spacing:-.008em}
 .lede{color:var(--muted);max-width:62ch;margin:6px 0 0}
 
 /* focus moved by the app (new view heading, feed list): no ring, it was not the user tabbing there */
@@ -81,17 +94,27 @@ h2[tabindex="-1"]:focus,.fd-list:focus{outline:none}
    quiet    .btn.quiet     low-emphasis actions (same as .btn.ghost)
    chip     .chip          filters and choices; selected = aria-pressed="true" (accent fill) */
 .btn.quiet{border-color:transparent;background:transparent;color:var(--muted)}
-.btn.quiet:hover{color:var(--ink);border-color:var(--line)}
+.btn.quiet:hover{color:var(--ink);border-color:transparent;background:var(--sunk)}
 .btn.icon{padding:7px;min-width:36px;justify-content:center}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--r-pill);padding:5px 12px;font:inherit;font-size:var(--t-sm);cursor:pointer;white-space:nowrap}
 .chip .c{color:var(--muted);font-size:var(--t-xs)}
-.chip[aria-pressed="true"],.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed="true"],.chip.on{background:var(--here);border-color:var(--here-line);color:var(--here-ink);font-weight:600}
 .chip[aria-pressed="true"] .c,.chip.on .c{color:inherit;opacity:.8}
-:not(span).seg{display:inline-flex;gap:2px;padding:3px;border-radius:var(--r-sm);background:var(--sunk);border:1px solid var(--line)}
-:not(span).seg>button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:var(--t-sm);font-weight:500;padding:6px 12px;border-radius:6px;cursor:pointer;white-space:nowrap}
-:not(span).seg>button[aria-selected="true"],:not(span).seg>button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--sh-1)}
+/* a choice of sections or modes: words on a line, the chosen one marked with the highlighter */
+:not(span).seg{display:inline-flex;gap:4px;padding:0;background:none;border:0}
+:not(span).seg>button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:var(--t-base);font-weight:500;padding:6px 10px;border-radius:var(--r-xs);cursor:pointer;white-space:nowrap}
+:not(span).seg>button:hover{color:var(--ink);background:var(--sunk)}
+:not(span).seg>button[aria-selected="true"],:not(span).seg>button[aria-pressed="true"]{background:var(--here);box-shadow:inset 0 0 0 1px var(--here-line);color:var(--here-ink);font-weight:600}
+:not(span).seg>button[aria-selected="true"] .c,:not(span).seg>button[aria-pressed="true"] .c{color:inherit}
+/* figures as panels: ink = seen, yellow = where you are, outline = still to come */
+.fcells{display:inline-flex;flex-wrap:wrap;gap:2px;vertical-align:middle}
+.fcells i{width:9px;height:9px;border-radius:1px;box-shadow:inset 0 0 0 1px var(--line-strong)}
+.fcells i.on{background:var(--ink);box-shadow:none}
+.fcells i.cur{background:var(--here);box-shadow:inset 0 0 0 1px var(--here-ink)}
+.fcells.lg{gap:3px}.fcells.lg i{width:24px;height:18px;border-radius:2px}
 .backlink{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--accent);font:inherit;font-size:var(--t-sm);font-weight:500;padding:4px 0;cursor:pointer}
-.backlink::before{content:"‹";font-size:1.3em;line-height:1;margin-top:-2px}
+.backlink::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 0 1.75px 1.75px;transform:rotate(45deg);margin:0 3px 0 2px}
 .backlink:hover{text-decoration:underline}
 /* the More menu (js/util.js openMenu): a popover by its button, a bottom sheet on a phone */
 .pwmenu-scrim{position:fixed;inset:0;z-index:80;background:transparent}
@@ -99,7 +122,8 @@ h2[tabindex="-1"]:focus,.fd-list:focus{outline:none}
 .pwmenu button{display:flex;align-items:center;justify-content:space-between;gap:16px;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-base);text-align:left;padding:10px 12px;border-radius:6px;cursor:pointer;min-height:40px}
 .pwmenu button:hover,.pwmenu button:focus-visible{background:var(--sunk);outline:none}
 .pwmenu button.danger{color:var(--bad)}
-.pwmenu .k{font:var(--t-xs) var(--f-mono);color:var(--muted)}
+.btn.quiet.danger{color:var(--bad)}
+.pwmenu .k{font:var(--t-xs) var(--f-code);color:var(--muted)}
 .pwmenu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 @media (max-width:640px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pwmenu-scrim{background:rgba(0,0,0,.6)!important}}
 @media (max-width:640px){

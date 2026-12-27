@@ -12,7 +12,10 @@ const PW_CACHE_COL = "_cache";
 PW.makeSample = function (apiKey, kv) {
   const { Anthropic } = window.PWDeps;
   // The key never leaves the device except in the request header to api.anthropic.com.
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
+  // timeout: how long to wait for an answer to start (the SDK's default is 10 minutes, per attempt)
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2, timeout: 120000 });
+  // and at most this long for a whole answer, so a stalled one can't keep a button busy for half an hour
+  const ANSWER_MAX_MS = 5 * 60 * 1000;
 
   const toB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
   async function sha(parts) {
@@ -64,7 +67,7 @@ PW.makeSample = function (apiKey, kv) {
       ck = await sha([opts.model || PW_MODEL, JSON.stringify(input), ...imgKeys]);
       if (!opts.cache.refresh) {
         const hit = await kv.get(PW_CACHE_COL, ck);
-        if (hit && Date.now() - hit.at < (opts.cache.gcTime || 864e5)) { opts.onText && opts.onText({ text: hit.text }); return { text: hit.text }; }
+        if (hit && Date.now() - hit.at < (opts.cache.gcTime || 864e5)) { opts.onText && opts.onText({ text: hit.text }); return { text: hit.text, store() {} }; }
       }
     }
     const params = {
@@ -76,16 +79,23 @@ PW.makeSample = function (apiKey, kv) {
       // (Haiku has no server-side fallback: the parameter is left out for it)
       ...((opts.model || PW_MODEL) === PW_MODEL_FAST ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
     };
-    let text = "";
+    let text = "", truncated = false, timedOut = false;
+    const ctl = new AbortController(), stop = () => ctl.abort();
+    if (opts.signal) { if (opts.signal.aborted) stop(); else opts.signal.addEventListener("abort", stop, { once: true }); }
+    const limit = setTimeout(() => { timedOut = true; stop(); }, opts.maxMs || ANSWER_MAX_MS);
     try {
-      const stream = client.beta.messages.stream(params, { signal: opts.signal });
+      const stream = client.beta.messages.stream(params, { signal: ctl.signal });
       stream.on("text", d => { text += d; opts.onText && opts.onText({ text }); });
       const msg = await stream.finalMessage();
       if (msg.stop_reason === "refusal") throw { code: "refused", text };
       text = msg.content.filter(b => b.type === "text").map(b => b.text).join("");
-    } catch (e) { throw mapError(e, text); }
-    if (ck) kv.put(PW_CACHE_COL, ck, { text, at: Date.now() }).catch(() => {});
-    return { text };
+      truncated = msg.stop_reason === "max_tokens";
+    } catch (e) { throw timedOut ? { code: "timeout", text } : mapError(e, text); }
+    finally { clearTimeout(limit); if (opts.signal) opts.signal.removeEventListener("abort", stop); }
+    // kept only once the caller has accepted the answer (s.json: it parsed and passed its check), and never
+    // when it was cut off: a cached bad answer would make every "Try again" fail the same way for days
+    const store = () => { if (ck && !truncated) kv.put(PW_CACHE_COL, ck, { text, at: Date.now() }).catch(() => {}); };
+    return { text, truncated, store };
   }
 
   function parseJSON(text) {
@@ -96,8 +106,20 @@ PW.makeSample = function (apiKey, kv) {
     throw { code: "invalid_json", text };
   }
 
-  const s = (input, opts) => run(input, opts);
-  s.json = async (prompt, opts = {}) => parseJSON((await run(prompt, { ...opts, effort: opts.effort || "medium" })).text);
+  // prose: an answer cut off at the length limit says so at the end
+  const s = async (input, opts = {}) => {
+    const r = await run(input, opts);
+    if (r.truncated) return { text: r.text.trimEnd() + "\n\n(Cut off: the answer reached its length limit.)", truncated: true };
+    r.store(); return { text: r.text };
+  };
+  // JSON: opts.check(j) can reject a parsed answer of the wrong shape; only an accepted answer is cached
+  s.json = async (prompt, opts = {}) => {
+    const r = await run(prompt, { ...opts, effort: opts.effort || "medium" });
+    if (r.truncated) throw { code: "truncated", text: r.text };
+    const j = parseJSON(r.text);
+    if (opts.check && !opts.check(j)) throw { code: "invalid_json", text: r.text };
+    r.store(); return j;
+  };
   s.limits = async () => ({ images: true });
   return s;
 };

@@ -1,6 +1,8 @@
 "use strict";
 /* ---------- events ---------- */
 document.addEventListener("click", e => {
+  // the end of a drag that selected text to highlight is not a tap on that sentence (which would pin its panel)
+  if (e.target.closest && e.target.closest(".hlp") && !getSelection().isCollapsed) return;
   const t = e.target.closest("button, .seg, .sent.has, [data-record]"); if (!t) return;
   if (t.dataset.open) { openFromLibrary(t.dataset.open); return; }
   if (t.dataset.untag) {
@@ -11,22 +13,20 @@ document.addEventListener("click", e => {
   }
   if (t.dataset.ltab) { S.view = "library"; L.tab = t.dataset.ltab; render(); return; }
   if (t.dataset.topic) { S.topic = t.dataset.topic; S.view = "topic"; render(); window.scrollTo(0, 0); return; }
-  if (t.dataset.record) { S.recId = t.dataset.record; S.view = "record"; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.record) { openRecord(t.dataset.record); return; }
   if (t.dataset.delnote) {
     const P = S.paper; if (!P) return;
     const id = t.dataset.delnote, note = P.notes.find(n => n._id === id); if (!note) return;
-    P.notes = P.notes.filter(n => n !== note); render();
-    // gone from the screen at once; deleted for good only when the Undo toast goes
-    toastUndo("Note deleted.", () => { P.notes = [...P.notes, note].sort((a, b) => (a.at || 0) - (b.at || 0)); if (S.paper === P) render(); },
-      () => { delChild(P, "notes", id); persistPaper(P); });
+    // deleted at once (so closing the app can't lose it); Undo writes it back
+    P.notes = P.notes.filter(n => n !== note); delChild(P, "notes", id); persistPaper(P); render();
+    toastUndo("Note deleted.", () => {
+      P.notes = [...P.notes, note].sort((a, b) => (a.at || 0) - (b.at || 0)); restoreChild(P.id, "notes", note); persistPaper(P);
+      if (S.paper === P) render();
+    }, null);
     return;
   }
   if (t.dataset.savemsg !== undefined) { saveMsg(+t.dataset.savemsg); return; }
   if (t.dataset.grade) { gradeCard(+t.dataset.grade); return; }
-  if (t.dataset.place) { placePaper(t.dataset.place); return; }
-  if (t.dataset.unpin) { const w = pal().wings[S.wing]; for (const [k, v] of Object.entries(w.place || {})) if (v === t.dataset.unpin) delete w.place[k]; savePalace(); renderPalace(); return; }
-  if (t.dataset.wing !== undefined) { S.wing = +t.dataset.wing; S.room = 0; S.locus = null; S.walk = null; renderPalace(); window.scrollTo(0, 0); return; }
-  if (t.dataset.walk !== undefined) { walkGrade(+t.dataset.walk); return; }
   if (t.dataset.folder !== undefined) { L.folderSel = t.dataset.folder; renderLibrary(); return; }
   if (t.matches(".step")) { S.view = t.dataset.view; render(); window.scrollTo(0, 0); viewFocus(); return; }
   if (t.dataset.go) { S.view = t.dataset.go; render(); window.scrollTo(0, 0); viewFocus(); return; }
@@ -51,53 +51,29 @@ document.addEventListener("click", e => {
   else if (act === "redetect") prepareFigure(S.paper.figures[S.figIdx], true);
   else if (act === "openchat") setChat(true);
   else if (act === "pickdir") pickFolderAction();
-  else if (["key-test", "key-remove", "rescan", "export", "import", "sync-now", "copylog"].includes(act)) settingsAction(act).catch(e => { console.warn(e); toast("That didn't work" + (e && e.message ? `: ${e.message}` : "."), 6000); });
+  else if (["key-test", "key-remove", "rescan", "export", "import", "sync-now", "copylog", "upd-check", "upd-install", "upd-tokdel"].includes(act)) settingsAction(act).catch(e => { console.warn(e); toast("That didn't work" + (e && e.message ? `: ${e.message}` : "."), 6000); });
   else if (act === "pickfile") $("#fileIn").click();
   else if (act === "tosettings") { S.view = "settings"; render(); window.scrollTo(0, 0); }
   else if (act === "tostart") { S.view = "upload"; render(); window.scrollTo(0, 0); }
   else if (act === "demo") openPaper(DEMO);
   else if (act === "addtag") { S.tagEdit = true; renderTags(); }
+  else if (act === "openpdf") { if (S.paper) openOriginalPdf(S.paper); }
+  else if (act === "disccheck") checkDiscussion();
+  else if (act === "discreveal") { const v = ($("#discIn")?.value || "").trim(); discSave(S.paper, { ...(v ? { take: v } : {}), revealed: true }); render(); if (!S.paper.disc.guide && S.sample) discGuide(S.paper); }
+  else if (act === "discguide") discGuide(S.paper);
   else if (act === "savecard") saveCard();
   else if (act === "figcard") cardFromFigure();
   else if (act === "teachdue") teachOverview();
   else if (act === "checkcard") checkCard();
   else if (act === "review") startReview(false);
   else if (act === "cards") { S.view = "cards"; CB.open = -1; render(); window.scrollTo(0, 0); }
-  else if (act === "palace") { S.view = "palace"; S.walk = null; S.wing = null; render(); window.scrollTo(0, 0); }
-  else if (act === "palhome") { S.wing = null; S.walk = null; renderPalace(); }
-  else if (act === "newwing") newWing();
-  else if (act === "unlockroom") unlockNext();
-  else if (act === "walk") startWalk();
-  else if (act === "walk-reveal") { S.walk.shown = true; renderPalace(); }
-  else if (act === "walk-stop") { S.walk = null; renderPalace(); }
   else if (act === "practice") startReview(true);
   else if (act === "reveal-card") { S.rv.typed = $("#rvIn")?.value || ""; S.rv.shown = true; renderReview(); }
   else if (act === "addnote") addNote(t.dataset.fig ? +t.dataset.fig : null);
   else if (act === "synth") synthTopic(S.topic);
   else if (act === "tolib") { S.view = "library"; render(); window.scrollTo(0, 0); }
-  else if (act === "openrec") openFromLibrary(S.recId);
+  else if (act === "openrec") openPaperFrom(S.recId);
   else if (act === "sug") sendChat(t.dataset.q);
-});
-document.addEventListener("click", e => {
-  if (S.view !== "palace" || S.wing == null) return;
-  const go = e.target.closest && e.target.closest("[data-go-room]");
-  if (go && !go.matches("button")) { const w = pal().wings[S.wing], r = +go.dataset.goRoom; if (S.walk) return; if (r < w.unlocked) { S.room = r; S.locus = null; renderPalace(); } else if (r === w.unlocked) unlockNext(); return; }
-  if (go) { if (S.walk) return; S.room = +go.dataset.goRoom; S.locus = null; renderPalace(); return; }
-  const lc = e.target.closest && e.target.closest("#roomview [data-locus]");
-  if (lc && !S.walk) { const li = +lc.dataset.locus; S.locus = S.locus === li ? null : li; renderPalace(); }
-});
-document.addEventListener("keydown", e => {
-  if (S.view !== "palace" || S.wing == null || /TEXTAREA|INPUT|SELECT/.test(e.target.tagName) && !(S.walk && e.target.id === "walkIn" && e.key === "Enter")) return;
-  const w = pal().wings[S.wing];
-  if (S.walk) {
-    if (!S.walk.shown && e.key === "Enter") { e.preventDefault(); S.walk.shown = true; renderPalace(); }
-    else if (S.walk.shown && (e.key === "1" || e.key === "2")) { e.preventDefault(); walkGrade(e.key === "2" ? 1 : 0); }
-    return;
-  }
-  if (e.key === "ArrowRight" && S.room < w.unlocked - 1) { e.preventDefault(); S.room++; S.locus = null; renderPalace(); }
-  else if (e.key === "ArrowLeft" && S.room > 0) { e.preventDefault(); S.room--; S.locus = null; renderPalace(); }
-  else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const d = e.key === "ArrowDown" ? 1 : 4; S.locus = S.locus == null ? 0 : (S.locus + d) % 5; renderPalace(); }
-  else if (e.key === "Escape") { S.locus = null; renderPalace(); }
 });
 const PW_TOUCH = matchMedia("(hover: none)").matches; // phone: taps pin panels; no hover highlight
 document.addEventListener("mouseover", e => {

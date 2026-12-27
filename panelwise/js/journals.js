@@ -2,7 +2,8 @@
 /* ---------- Journals for the library list ----------
    The journal each paper appeared in, looked up once on OpenAlex (by DOI, 40 at a time; otherwise by exact
    title) and kept on this device ("_journal", not synced). Filled in the background; the list shows what's
-   known so far. A paper that can't be found is remembered as "" so it isn't asked again. */
+   known so far. A paper that can't be found is remembered as "" so it isn't asked again. Sent to OpenAlex: only
+   DOIs and titles, nothing about you. Settings → Papers folder can switch it off. */
 const JR = { map: null, busy: false };
 const JR_COL = "_journal";
 async function jrLoad() {
@@ -15,12 +16,26 @@ const jrSave = () => PW.be.put(JR_COL, "all", Object.fromEntries(JR.map)).catch(
 // the journal for a library item: from its saved citation, else from the lookup
 function journalOf(it) {
   const r = recOf(it.id);
-  if (r && r.cite && r.cite.journal) return r.cite.journal;
-  return (JR.map && JR.map.get(it.id)) || "";
+  return jrShow((r && r.cite && r.cite.journal) || (JR.map && JR.map.get(it.id)) || "");
 }
+// catalogue names as readers write them: "Nature reviews. Neuroscience" -> "Nature Reviews Neuroscience" (only for showing)
+function jrShow(s) {
+  if (/^Proceedings of the National Academy of Sciences/i.test(s)) return "PNAS";
+  s = s.replace(/\. (?=\p{Lu})/gu, " ");
+  return /^\p{Lu}\S* (?:.* )?\p{Ll}{4,}/u.test(s) ? s.replace(/(?<=\s)\p{Ll}(?=\p{L}{3,})/gu, (c, i) => /^(?:from|with|into)\b/.test(s.slice(i)) ? c : c.toUpperCase()) : s;
+}
+// the lookup can be switched off in Settings (on by default; a setting of this device)
+const jrEnabled = () => { try { return localStorage.getItem("pw:journals") !== "off"; } catch { return true; } };
+document.addEventListener("change", e => {
+  if (e.target.id !== "jrOn") return;
+  lsSet("pw:journals", e.target.checked ? "on" : "off");
+  if (e.target.checked) jrFill().catch(err => PW.log.error("journals", err));
+});
 const jrName = s => String(s || "").replace(/\s*\(.*?\)\s*$/, "").trim();   // "Neuron (Cambridge, Mass.)" -> "Neuron"
 async function jrFill() {
-  if (JR.busy || PW.single || !PW.online()) return;
+  if (JR.busy || PW.single || !PW.online() || !jrEnabled()) return;
+  // only papers not looked up before (one found "not on OpenAlex" is remembered as ""), so a launch sends only
+  // what's new in the library, never the whole list again
   JR.busy = true;
   try {
     await jrLoad();

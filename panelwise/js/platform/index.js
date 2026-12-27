@@ -17,8 +17,7 @@ window.claude = {
 
 // re-read saved work after an import or a key change
 PW.reloadSaved = async function () {
-  D.recs.clear(); D.topics.clear(); D.status.clear(); D.asks && D.asks.clear(); D.teach && D.teach.clear(); D.palace = null;
-  await initDb();
+  await initDb();                                       // swaps in freshly loaded maps when done
 };
 PW.reloadClaude = async function () { S.claudeChecked = false; await initClaude(); };
 
@@ -55,6 +54,7 @@ PW.boot = async function () {
 /* housekeeping, at most once a week: parsed text from older parser versions (each version re-reads the
    library under new keys) and Claude responses older than six months */
 PW.tidy = async function () {
+  await PW.dropBadAnswers();
   const last = await PW.kv.get("_meta", "tidied");
   if (last && Date.now() - last.t < 7 * 864e5) return;
   const raw = PW.be.raw || PW.be;
@@ -64,10 +64,24 @@ PW.tidy = async function () {
   for (const r of await raw.all("_cache")) if (!r.data || (r.data.at || 0) < old) { await raw.del("_cache", r.id); n++; }
   await PW.kv.put("_meta", "tidied", { t: Date.now(), n });
 };
+// once: until Dec 2026 Claude's answers were cached before they were checked, so a malformed one made "Try again"
+// fail the same way for days. Drop cached answers that look like JSON but don't parse (prose answers are kept).
+PW.dropBadAnswers = async function () {
+  if (await PW.kv.get("_meta", "bad-answers-dropped")) return;
+  const raw = PW.be.raw || PW.be;
+  const parses = t => { t = String(t).trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, ""); try { JSON.parse(t); return true; } catch {} const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a >= 0 && b > a) { try { JSON.parse(t.slice(a, b + 1)); return true; } catch {} } return false; };
+  let n = 0;
+  for (const r of await raw.all("_cache")) {
+    const t = r.data && typeof r.data.text === "string" ? r.data.text : null;
+    if (t === null || (/^\s*(```|\{|\[)/.test(t) && !parses(t))) { await raw.del("_cache", r.id); n++; }
+  }
+  await PW.kv.put("_meta", "bad-answers-dropped", { t: Date.now(), n });
+  if (n) console.info("cache: dropped", n, "malformed answers");
+};
 // the sync device id lives in local storage, which iOS may clear: keep a copy in the database too
 PW.keepDeviceId = async function () {
   let ls = null; try { ls = localStorage.getItem("pw:device"); } catch {}
   const db = await PW.kv.get("_meta", "device");
-  if (!ls && db && db.id) { try { localStorage.setItem("pw:device", db.id); } catch {} }
+  if (!ls && db && db.id) { lsSet("pw:device", db.id); }
   else if (ls && (!db || db.id !== ls)) await PW.kv.put("_meta", "device", { id: ls });
 };

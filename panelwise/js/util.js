@@ -5,9 +5,14 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // a saved key-panel image (from synced or imported files) goes into src="" only if it is an inline picture
 const safeImg = u => typeof u === "string" && /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : "";
+// a fetch signal that gives up after ms (older iOS has no AbortSignal.timeout: then no limit)
+const timeoutSignal = ms => (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
+// a link from another service (OpenAlex) goes into href="" only if it is a web address
+const safeUrl = u => typeof u === "string" && /^https?:\/\//i.test(u.trim()) ? u.trim() : "";
 const clamp01 = v => Math.max(0, Math.min(1, +v || 0));
 function toast(msg, ms = 3200) { toastDone(); const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, ms); }
-/* a toast with an Undo button: undo() runs if it's tapped, done() when the toast goes (time up, or another toast) */
+/* a toast with an Undo button: undo() runs if it's tapped, done() when the toast goes (time up, another toast, or
+   the app going to the background or closing). Deletes happen at once, before the toast; Undo writes them back. */
 function toastUndo(msg, undo, done, ms = 6000) {
   toastDone();
   const t = $("#toast"); t.textContent = msg + " "; t.hidden = false;
@@ -48,10 +53,26 @@ function closeMenu() {
   c.m.remove(); c.scrim.remove(); c.anchor.setAttribute("aria-expanded", "false");
   if (c.anchor.isConnected) c.anchor.focus({ preventScroll: true });
 }
+/* every write to local storage goes through here: when it's full (about 5 MB), say so once instead of failing
+   silently (reading positions, step positions, drafts and the library list live there) */
+function lsSet(k, v) {
+  try { localStorage.setItem(k, v); return true; }
+  catch (e) {
+    const full = e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014);
+    if (full && !lsSet.warned) {
+      lsSet.warned = true;
+      try { PW.log?.error("storage", "local storage full: " + k); } catch {}
+      if (typeof toast === "function") setTimeout(() => toast("This device's storage for Panelwise settings is full, so some reading positions and drafts couldn't be saved. Your papers, notes and cards are safe in the database.", 9000), 0);
+    }
+    return false;
+  }
+}
 function toastDone() { const p = toast._pending; if (p) p(); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") toastDone(); });
+addEventListener("pagehide", () => toastDone());
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  set(k, v) { return lsSet(k, JSON.stringify(v)); }
 };
 function errCopy(e) {
   const c = e && e.code;
@@ -63,6 +84,8 @@ function errCopy(e) {
     prompt_too_large: "The paper is too long to send in one go.",
     image_rejected: "Claude couldn't read the page image.",
     invalid_json: "Claude's answer came back malformed. Try again.",
+    truncated: "Claude's answer was cut off at its length limit. Try again.",
+    timeout: "Claude didn't finish answering in time. Try again.",
     refused: "Claude declined this request.",
     cancelled: "Stopped.",
     // codes from the on-device adapter (js/platform/sample.js)
@@ -76,6 +99,8 @@ function errCopy(e) {
 
 // the paper's sections by their key, as shown everywhere (the figure view's in-text list says "Text" for "other")
 const SEC_NAMES = { abstract: "Abstract", intro: "Introduction", results: "Results", discussion: "Discussion", methods: "Methods", other: "Other text" };
+// the short form, for a passage's "where": the text outside the named sections is just "Text"
+const SEC_SHORT = { ...SEC_NAMES, other: "Text", legend: "Figure legend" };
 const NO_CLAUDE = PW.single ? "Claude is off. To turn it on, add your own Anthropic API key in Settings." : "Claude is off until you add your API key in Settings.";
 // the same, with a button that goes there (for places that show it inside the page)
 const ADD_KEY_BTN = `<button type="button" class="btn sm" data-act="tosettings">Add API key</button>`;
@@ -88,4 +113,9 @@ const S = {
   sample: null, imagesOK: false, claudeChecked: false,
   chat: [], chatBusy: false, outlines: false
 };
-
+// the family name with its particle: "Chris I. De Zeeuw" -> "De Zeeuw", "Ludwig van Beethoven" -> "van Beethoven"
+function famName(n) {
+  const w = String(n || "").trim().split(/\s+/); let i = w.length - 1;
+  while (i > 1 && /^(?:de|den|der|van|von|vom|zu|ten|ter|te|la|le|du|di|da|del|della|dos|das|el|al|bin|ibn|st\.?)$/i.test(w[i - 1])) i--;
+  return w.slice(i).join(" ");
+}

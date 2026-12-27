@@ -11,8 +11,8 @@ async function nbLoad() {
     const out = [], recs = allRecs();
     await Promise.all(recs.map(async r => {
       const [ns, ms] = await Promise.all([r.nNotes > 0 || !D.col ? listChildren(r.id, "notes") : [], listChildren(r.id, "marks")]);
-      for (const n of ns) out.push({ ...n, sub: "notes", kind: n.kind === "saved" ? "saved" : "note", paper: r });
-      for (const m of ms) out.push({ ...m, sub: "marks", kind: "mark", paper: r });
+      for (const n of ns) out.push({ ...n, sub: "notes", kind: n.kind === "saved" ? "saved" : "note", paper: r, orig: n });
+      for (const m of ms) out.push({ ...m, sub: "marks", kind: "mark", paper: r, orig: m });
     }));
     for (const d of (D.teach ? D.teach.values() : [])) {
       const a = d.attempts && d.attempts[d.attempts.length - 1]; if (!a || a.core) continue;
@@ -82,6 +82,7 @@ function nbItemHTML(it, withPaper) {
     ${main}${editor}
     ${editing ? "" : `<div class="nb-acts">${canGo ? `<button type="button" class="linkbtn" data-nbgo="${esc(it._id)}">${it.fig ? `Open Fig. ${esc(it.fig)}${esc(it.panel || "")}` : "Open at this sentence"}</button>` : `<button type="button" class="linkbtn" data-record="${esc(it.paper.id)}">Open saved work</button>`}
       <button type="button" class="linkbtn" data-nbedit="${esc(it._id)}">${it.kind === "mark" ? (it.comment ? "Edit comment" : "Add comment") : "Edit"}</button>
+      ${it.kind === "mark" && !PW.single ? `<button type="button" class="linkbtn" data-nbquiz="${esc(it._id)}">${hqLabel(hqOn(it.paper.id, it.text))}</button>` : ""}
       <button type="button" class="linkbtn danger" data-nbdel="${esc(it._id)}">Delete</button></div>`}
   </article>`;
 }
@@ -90,32 +91,33 @@ const nbFind = id => (NB.items || []).find(x => x._id === id);
 // open an item where it belongs: its figure (and panel), else the sentence it quotes, else the saved work
 async function nbGo(it) {
   const L_ = ixPapers().find(x => x.id === it.paper.id);
-  if (!L_ || !L_.g.file) { S.recId = it.paper.id; S.view = "record"; render(); window.scrollTo(0, 0); toast("The PDF isn't in your Papers folder, so here is your saved work."); return; }
+  if (!L_ || !L_.g.file) { openRecord(it.paper.id); toast("The PDF isn't in your Papers folder, so here is your saved work."); return; }
   if (it.fig) {
-    const file = fileForGroup(L_.g); if (!S.paper || S.paper.id !== L_.id) await handleFile(file, L_.id);
-    const P = S.paper; if (!P || P.id !== L_.id) return;
-    const i = P.figures.findIndex(f => f.n === +it.fig); if (i < 0) return;
-    S.view = "figures"; S.figIdx = i; S.pinned = it.panel ? { fig: +it.fig, panel: it.panel } : null; render(); window.scrollTo(0, 0);
-  } else await ixOpen(L_, nbQuote(it));
+    await openPaperAt(L_, "figures", it.fig, it.panel);
+  } else await ixOpen(L_, nbQuote(it), navReturn());
 }
 async function nbSave(it, val) {
   const patch = it.kind === "mark" ? { comment: val } : { text: val };
   if (it.kind !== "mark" && !val.trim()) { toast("A note can't be empty. Use Delete to remove it."); return; }
-  await updChild(it.paper.id, it.sub, it._id, patch);
-  Object.assign(it, patch); NB.edit = null; renderNotebook();
+  try { await updChild(it.paper.id, it.sub, it._id, patch); }
+  catch (e) { console.warn("note edit", e); toast("Couldn't save this edit. It's still open: try again."); return; }
+  Object.assign(it, patch); if (it.orig) Object.assign(it.orig, patch); NB.edit = null; renderNotebook();
   if (S.paper && S.paper.id === it.paper.id && it.sub === "notes") S.paper.notes = (S.paper.notes || []).map(n => n._id === it._id ? { ...n, ...patch } : n);
   toast("Saved");
 }
 function nbDelete(it) {
+  // deleted at once (so closing the app can't lose it); Undo writes it back
   NB.items = NB.items.filter(x => x !== it); renderNotebook();
-  toastUndo(it.kind === "mark" ? "Highlight deleted." : "Note deleted.", () => { NB.items = [...NB.items, it].sort((a, b) => (b.at || 0) - (a.at || 0)); renderNotebook(); },
-    async () => {
-      await delChild({ id: it.paper.id }, it.sub, it._id);
-      if (it.sub === "notes") {
-        const n = Math.max(0, (recOf(it.paper.id)?.nNotes || 1) - 1); patchRec(it.paper.id, { nNotes: n });
-        if (S.paper && S.paper.id === it.paper.id) S.paper.notes = (S.paper.notes || []).filter(x => x._id !== it._id);
-      }
-    });
+  delChild({ id: it.paper.id }, it.sub, it._id);
+  const count = d => { if (it.sub !== "notes") return; patchRec(it.paper.id, { nNotes: Math.max(0, (recOf(it.paper.id)?.nNotes || 0) + d) }); };
+  count(-1);
+  if (it.sub === "notes" && S.paper && S.paper.id === it.paper.id) S.paper.notes = (S.paper.notes || []).filter(x => x._id !== it._id);
+  toastUndo(it.kind === "mark" ? "Highlight deleted." : "Note deleted.", () => {
+    NB.items = [...NB.items, it].sort((a, b) => (b.at || 0) - (a.at || 0)); renderNotebook();
+    restoreChild(it.paper.id, it.sub, it.orig);              // the stored document exactly as it was
+    count(+1);
+    if (it.sub === "notes" && S.paper && S.paper.id === it.paper.id) S.paper.notes = [...(S.paper.notes || []), it.orig].sort((a, b) => (a.at || 0) - (b.at || 0));
+  }, null);
 }
 
 document.addEventListener("click", e => {

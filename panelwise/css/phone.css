@@ -11,9 +11,11 @@ body{margin:0;padding-top:env(safe-area-inset-top,0px)}
 
 /* settings */
 .settings .card{margin-top:16px}
-.settings p{margin:8px 0 0}
+.settings p{margin:8px 0 0;max-width:80ch}
+.settings .card h3+*{margin-top:10px}
+.settings>.eyebrow{display:none}
 .setrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
-.setrow input{flex:1 1 200px;min-width:0;padding:9px 10px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--sunk);color:var(--ink);font:15px var(--f-mono)}
+.setrow input{flex:1 1 200px;min-width:0;padding:9px 10px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--sunk);color:var(--ink);font:14px var(--f-code)}
 .iconbtn{padding:7px 9px}
 
 /* offline pill */
@@ -22,7 +24,7 @@ body{margin:0;padding-top:env(safe-area-inset-top,0px)}
 
 /* touch screens: no hover styling, iOS doesn't zoom into inputs of 16px+ */
 @media (hover:none){
-  .btn:hover{border-color:var(--line)}
+  .btn:hover{border-color:var(--line-strong)}
   .btn.primary:hover{filter:none;border-color:var(--accent)}
   input,textarea,select{font-size:16px!important}
 }
@@ -39,7 +41,7 @@ body{margin:0;padding-top:env(safe-area-inset-top,0px)}
   .brand{font-size:0;gap:0}
   .brand-mark{width:26px;height:26px}
   .paper-id .t{font-size:15px}
-  .paper-id .s{font-size:11.5px}
+  .paper-id .s{font-size:13px}
   #openBtn{display:none}
   .top .btn{padding:6px 10px}
 
@@ -75,8 +77,8 @@ body{margin:0;padding-top:env(safe-area-inset-top,0px)}
   .actbar .bl{overflow:hidden;text-overflow:ellipsis}
   .actbar [data-bar="ask"][aria-expanded="true"]{background:var(--accent-weak);color:var(--accent)}
 
-  /* the steps: four equal columns, number (or check) over a short label, no sideways scrolling */
-  .paperhead .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px -8px 0;padding-top:6px}
+  /* the steps: five equal columns, number (or check) over a short label, no sideways scrolling */
+  .paperhead .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:14px -8px 0;padding-top:6px}
   .paperhead .sj{display:none}
   .paperhead .step{position:relative;flex-direction:column;gap:4px;width:100%;min-height:56px;padding:4px 2px;font-size:var(--t-xs);justify-content:center}
   .paperhead .step:not(:first-of-type)::before{content:"";position:absolute;top:16px;right:calc(50% + 17px);width:calc(100% - 34px);height:2px;border-radius:1px;background:var(--line)}
@@ -92,7 +94,6 @@ body{margin:0;padding-top:env(safe-area-inset-top,0px)}
   .pcard .pl{width:36px;height:36px}
   .pcard .pm{grid-column:1/-1}
   .libhead .btn{padding:8px 12px}
-  h2{font-size:21px}
 }
 
 /* touch screens: small controls get a 44 px tall tappable area (an invisible layer), without changing their look */
@@ -102,7 +103,32 @@ body{margin:0;padding-top:env(safe-area-inset-top,0px)}
     content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;min-height:100%;transform:translateY(-50%)}
   .tchip button::after{left:-10px;right:-10px}
   /* added later: authors, the author sheet, brain sections */
-  .ph-authors .au,.au-row,.br-ref,.br-paper.mini,.br-reg{position:relative}
-  .ph-authors .au::after,.au-row::after,.br-ref::after,.br-paper.mini::after,.br-reg::after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:44px;min-height:100%;transform:translateY(-50%)}
+  .ph-authors .au,.au-row,.br-ref,.br-reg{position:relative}
+  .ph-authors .au::after,.au-row::after,.br-ref::after,.br-reg::after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:44px;min-height:100%;transform:translateY(-50%)}
   .ph-authors{font-size:var(--t-base,15px);line-height:1.9}
+}
+
+/* phones, from the UX review (2026-12-09) */
+@media (max-width:860px){
+  /* after the Background step the paper's head is short: title and steps only, so the figure or text starts
+     high on the screen (authors and topics stay on the Background step and in the ⋯ menu) */
+  .paperhead.ph-later .ph-authors-wrap,.paperhead.ph-later .ph-tags{display:none}
+  .paperhead.ph-later .ph-title{font-size:20px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  /* the compact bar once the title has scrolled away: one line each, in the UI font, never wrapping */
+  .top.paper .paper-id .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 var(--t-xs)/1.3 var(--f-ui)}
+}
+@media (hover:none) and (pointer:coarse){
+  /* a drag on the library or a paper's controls scrolls; it no longer starts selecting the page's labels
+     (which then swallowed the next taps). Reading text, notes and fields stay selectable. */
+  .lib,.top,.paperhead,.actbar,.steps,.libnav,.row,.tcard,.btn,.chip,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .lib input,.lib textarea,.lib .nb-text,.lib .wk-def,.lib .wk-defs,.lib .topic-synth{-webkit-user-select:text;user-select:text}
+  /* the favourite star: a full 44 px target, so a near miss doesn't open the paper */
+  .favbtn{position:relative;min-width:30px;min-height:30px}
+  .favbtn::after{content:"";position:absolute;left:-8px;right:-8px;top:50%;height:44px;transform:translateY(-50%)}
+}
+
+/* the card form: lab and year on one line */
+@media (max-width:600px){
+  .cform{grid-template-columns:minmax(0,1fr) 92px!important}
+  .cform>*:not(:nth-child(-n+2)){grid-column:1/-1}
 }

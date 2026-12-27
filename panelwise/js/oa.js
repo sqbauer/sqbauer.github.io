@@ -18,7 +18,7 @@ function oaQueryFrom(text) {
   return doi ? { doi: doi.replace(/[.,;)\]]+$/, "") } : { text: t.replace(/\s+/g, " ").slice(0, 800) };
 }
 async function oaJSON(url) {
-  const r = await fetch(url, { headers: { Accept: "application/json" } });
+  const r = await fetch(url, { headers: { Accept: "application/json" }, signal: timeoutSignal(20000) });   // never hang a button
   if (!r.ok) throw { code: r.status === 404 ? "not_found" : "http", text: "OpenAlex answered " + r.status };
   return r.json();
 }
@@ -97,7 +97,7 @@ const oaWhere = pdf => [pdf.source, oaLicense(pdf.license), pdf.version === "acc
 async function oaGet(found, onStep) {
   const { w, pdf } = found; if (!pdf) return { ok: false, why: "none" };
   const have = oaInLibrary(w); if (have) return { ok: true, have };
-  if (!PW.native || !PW.files.folderName) { window.open(pdf.url, "_blank", "noopener"); return { ok: true, opened: true }; }
+  if (!PW.native || !PW.files.folderName) { window.open(safeUrl(pdf.url) || "about:blank", "_blank", "noopener"); return { ok: true, opened: true }; }
   const res = await oaGetFile(w, pdf, onStep);
   if (!res.entry) return res;
   onStep && onStep("Adding it to your library…");
@@ -125,7 +125,7 @@ async function oaGetFile(w, pdf, onStep) {
   }
   if (!e) { console.warn("open-access download failed", why); return { ok: false, why: "failed", detail: why }; }
   const pdfUsed = used || pdf;
-  try { localStorage.setItem("pwread:oa:" + e.name, JSON.stringify({ t: Date.now(), title: w.title, doi: w.doi, url: pdfUsed.url, landing: pdfUsed.landing, source: pdfUsed.source, license: pdfUsed.license, version: pdfUsed.version })); } catch {}
+  lsSet("pwread:oa:" + e.name, JSON.stringify({ t: Date.now(), title: w.title, doi: w.doi, url: pdfUsed.url, landing: pdfUsed.landing, source: pdfUsed.source, license: pdfUsed.license, version: pdfUsed.version }));
   return { ok: true, entry: e };
 }
 // open what oaGet produced
@@ -137,7 +137,7 @@ async function oaOpen(res) {
   }
 }
 // the provenance of a downloaded file, for the paper's header ("Open access · PubMed Central · CC BY")
-function oaInfo(fileName) { try { return JSON.parse(localStorage.getItem("pwread:oa:" + fileName) || "null"); } catch { return null; } }
+function oaInfo(fileName) { return store.get("pwread:oa:" + fileName); }
 
 /* ---- a box that finds and gets one paper: used by the reference sheet and the universal search ---- */
 async function oaRun(box, q) {
@@ -149,7 +149,7 @@ async function oaRun(box, q) {
   const { w, pdf } = found, have = oaInLibrary(w);
   const head = `<div class="oa-hit"><strong>${esc(w.title)}</strong><span class="note">${esc([oaAuthors(w), w.publication_year].filter(Boolean).join(" "))}</span></div>`;
   if (have) { box.innerHTML = head + `<p class="note">Already in your library.</p><button type="button" class="btn" data-oa="open-lib" data-id="${esc(have.id)}">Open it</button>`; return; }
-  if (!pdf) { box.innerHTML = head + `<p class="note">No legal open-access copy is known for this paper.${w.doi ? ` <a href="${esc(w.doi)}" target="_blank" rel="noopener">Publisher page ↗</a>` : ""}</p>`; return; }
+  if (!pdf) { box.innerHTML = head + `<p class="note">No legal open-access copy is known for this paper.${w.doi ? ` <a href="${esc(safeUrl(w.doi))}" target="_blank" rel="noopener">Publisher page ↗</a>` : ""}</p>`; return; }
   box._found = found;
   box.innerHTML = head + `<p class="note">Open access: ${esc(oaWhere(pdf))}</p>
     <button type="button" class="btn primary" data-oa="get">${PW.native && PW.files.folderName ? "Save to Papers and open" : "Open the PDF"}</button>`;
@@ -162,11 +162,13 @@ document.addEventListener("click", async e => {
   if (b.dataset.oa === "open-lib") { const L_ = ixPapers().find(x => x.id === b.dataset.id); if (L_) { if (RM.el && !RM.el.hidden) { RM.onClose = null; rmClose(); } await ixOpen(L_, ""); } return; }
   if (b.dataset.oa === "get" && box && box._found) {
     b.disabled = true;
-    const res = await oaGet(box._found, t => { b.textContent = t; });
+    let res;
+    try { res = await oaGet(box._found, t => { b.textContent = t; }); }
+    catch (e) { console.warn("oaGet", e); res = { ok: false, why: "error" }; }
     if (!res.ok) {
       const pdf = box._found.pdf;
       box.querySelector(".oa-fail")?.remove();
-      if (res.why !== "cancelled") box.insertAdjacentHTML("beforeend", `<p class="note oa-fail">None of the legal copies could be downloaded. <a href="${esc(pdf.landing || pdf.url)}" target="_blank" rel="noopener">Open its page ↗</a>${res.detail && res.detail.length ? `<br><small>${res.detail.map(esc).join("<br>")}</small>` : ""}</p>`);
+      if (res.why !== "cancelled") box.insertAdjacentHTML("beforeend", `<p class="note oa-fail">None of the legal copies could be downloaded. <a href="${esc(safeUrl(pdf.landing || pdf.url))}" target="_blank" rel="noopener">Open its page ↗</a>${res.detail && res.detail.length ? `<br><small>${res.detail.map(esc).join("<br>")}</small>` : ""}</p>`);
       b.disabled = false; b.textContent = "Try again"; return;
     }
     if (res.opened) { b.textContent = "Opened in a new tab"; return; }
@@ -174,7 +176,7 @@ document.addEventListener("click", async e => {
     if (RM.el && !RM.el.hidden) { RM.onClose = null; rmClose(); }
     if (typeof lsClose === "function" && LS.el && !LS.el.hidden) lsClose();
     if (typeof auClose === "function") auClose();
-    await oaOpen(res);
+    try { await oaOpen(res); } catch (e) { console.warn("oaOpen", e); toast("Saved, but couldn't open it. Find it in your library."); b.disabled = false; }
   }
 }, true);
 
@@ -200,12 +202,12 @@ document.addEventListener("click", async e => {
   if (b.dataset.oamine === "find") {
     const v = ($("#orcidIn")?.value || "").trim().replace(/^https?:\/\/orcid\.org\//, "");
     if (!/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(v)) { toast("That doesn't look like an ORCID iD (0000-0000-0000-0000)."); return; }
-    try { localStorage.setItem("pw:orcid", v); } catch {}
+    lsSet("pw:orcid", v);
     oaMyPapers(v, box.querySelector(".oa-mine-out")); return;
   }
   if (b.dataset.oamine === "all") {
     const out = b.closest(".oa-mine-out"), todo = out._todo || []; b.disabled = true;
-    if (!PW.native || !PW.files.folderName) { for (const r of todo.slice(0, 10)) window.open(r.pdf.url, "_blank", "noopener"); return; }
+    if (!PW.native || !PW.files.folderName) { for (const r of todo.slice(0, 10)) window.open(safeUrl(r.pdf.url) || "about:blank", "_blank", "noopener"); return; }
     let ok = 0, fail = [];
     for (let i = 0; i < todo.length; i++) {
       b.textContent = `Saving ${i + 1} of ${todo.length}…`;
@@ -214,8 +216,8 @@ document.addEventListener("click", async e => {
       if (res && res.entry) ok++; else fail.push(todo[i]);
     }
     b.textContent = `Saved ${ok}`;
-    if (ok) await PW.files.scan();
-    out.insertAdjacentHTML("afterbegin", `<p class="note">${ok} saved to ${esc(PW.files.folderName)}/${OA_DIR}.${fail.length ? ` ${fail.length} couldn't be downloaded directly: ${fail.map(r => `<a href="${esc(r.pdf.landing || r.pdf.url)}" target="_blank" rel="noopener">${esc(r.w.title.slice(0, 60))}…</a>`).join(", ")}` : ""}</p>`);
+    if (ok) await PW.files.scan().catch(e => console.warn("scan", e));   // the files are saved either way
+    out.insertAdjacentHTML("afterbegin", `<p class="note">${ok} saved to ${esc(PW.files.folderName)}/${OA_DIR}.${fail.length ? ` ${fail.length} couldn't be downloaded directly: ${fail.map(r => `<a href="${esc(safeUrl(r.pdf.landing || r.pdf.url))}" target="_blank" rel="noopener">${esc(r.w.title.slice(0, 60))}…</a>`).join(", ")}` : ""}</p>`);
   }
 });
 function oaMineHTML() {

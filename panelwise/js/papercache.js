@@ -33,7 +33,8 @@ async function pwLoadDoc(file) {
     const key = pwTextKey(file);
     let hit = null;
     try { hit = PW.be && await PW.be.get(PW_TEXT_COL, key); } catch {}
-    if (hit && hit.title !== undefined && Array.isArray(hit.figures)) {
+    // (a copy from an older version of the reader still serves the search; opening the paper reads it again, once)
+    if (hit && hit.title !== undefined && Array.isArray(hit.figures) && (hit.pv || 0) >= PARSE_V) {
       const raw = { ...hit, doc: null };
       // the PDF is still needed to draw figures: load it in the background and attach it when ready
       raw.docReady = pwLoadDoc(file).then(doc => {
