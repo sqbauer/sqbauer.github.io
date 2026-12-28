@@ -194,7 +194,34 @@ function taList() {
   $("#taList").innerHTML = hit.slice(0, 80).map(it => { const on = tpHas(it, TA.name); return `<button type="button" role="checkbox" aria-checked="${on}" data-ta="${esc(it.id)}"><i aria-hidden="true">${on ? "✓" : ""}</i><span>${esc(it.label)}<small>${esc([shortAuthors(it.authors || []), it.year].filter(Boolean).join(" · "))}</small></span></button>`; }).join("")
     + (hit.length > 80 ? `<p class="note">80 of ${hit.length} shown. Type to narrow down.</p>` : hit.length ? "" : `<p class="note">No paper matches.</p>`);
 }
-function topicAddEnd() { const el = TA.el; if (!el || el.hidden) return; el.hidden = true; document.documentElement.classList.remove("tp-open"); pwModalEnd(el); if (S.view === "topic") renderTopic(); $('[data-topicadd]')?.focus({ preventScroll: true }); }
+function topicAddEnd() {
+  const el = TA.el; if (!el || el.hidden) return; el.hidden = true; document.documentElement.classList.remove("tp-open"); pwModalEnd(el);
+  if (S.view === "topic") renderTopic();
+  else if (S.view === "library") {                    // a topic started on the Topics page: show it in the list, or say why it isn't there
+    const n = papersInTopic(TA.name).length; BG_MEMO = null; renderLibrary();
+    toast(n ? `“${TA.name}” has ${n} paper${n === 1 ? "" : "s"}.` : `No paper ticked, so “${TA.name}” wasn't made.`, 4000);
+  }
+  $('[data-topicadd]')?.focus({ preventScroll: true });
+}
+/* ---- a new topic from the Topics page: its name, then its papers ---- */
+function topicNewGo() {
+  const name = ($("#tnewIn")?.value || "").replace(/\s+/g, " ").trim();
+  if (!name) { toast("Type a name for the topic first."); $("#tnewIn")?.focus(); return; }
+  const same = allTopics().find(t => t.toLowerCase() === name.toLowerCase());
+  topicAdd(same || name);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-tnew]"), box = $("#tnewBox"); if (!b || !box) return;
+  if (b.dataset.tnew === "go") { topicNewGo(); return; }
+  if (b.dataset.tnew === "x") { renderLibrary(); return; }
+  box.innerHTML = `<input id="tnewIn" class="tp-in" placeholder="Name the topic, for example cerebellar nuclei" aria-label="Topic name" maxlength="80" autocomplete="off" enterkeyhint="next">
+    <button type="button" class="btn primary" data-tnew="go">Choose its papers</button><button type="button" class="btn quiet" data-tnew="x">Cancel</button>`;
+  $("#tnewIn").focus();
+});
+document.addEventListener("keydown", e => {
+  if (e.target.id !== "tnewIn" || e.isComposing) return;
+  if (e.key === "Enter") { e.preventDefault(); topicNewGo(); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); renderLibrary(); }
+});
 function topicTake(id) {
   const name = S.topic, before = [...((recOf(id) || {}).tags || [])];
   patchRec(id, { tags: before.filter(t => t.toLowerCase() !== name.toLowerCase()) }); BG_MEMO = null; renderTopic();

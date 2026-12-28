@@ -26,3 +26,11 @@ PW.log = {
 };
 addEventListener("error", e => PW.log.error("script", e.error || e.message));
 addEventListener("unhandledrejection", e => PW.log.error("promise", e.reason));
+// anything the security policy (index.html) blocks: logged once per kind, so a blocked request is never silent
+{
+  const seen = new Set();
+  addEventListener("securitypolicyviolation", e => {
+    const m = `${e.effectiveDirective || e.violatedDirective} blocked ${String(e.blockedURI || "inline").slice(0, 120)}`;
+    if (seen.has(m)) return; seen.add(m); PW.log.error("policy", m);
+  });
+}

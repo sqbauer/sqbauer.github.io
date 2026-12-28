@@ -123,3 +123,27 @@ addEventListener("keydown", e => {
   if (e.key === "Escape" && S.pinned) { S.pinned = null; applyHL(); }
 });
 
+
+/* ---- the Mac app (an iPad app run by macOS): releasing the mouse after selecting text in a box drops the selection
+   and sends the cursor to the end of the text. Put the selection back. It is only restored when nothing was pressed
+   or typed since it was made, so a click or a key that really moves the cursor to the end still does. ---- */
+if (PW.native && !window.pwDesktop) {
+  const K = { el: null, s: 0, e: 0, busy: false };
+  const box = () => { const a = document.activeElement; return a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && /^(text|search|)$/.test(a.type))) ? a : null; };
+  const forget = () => { K.el = null; };
+  for (const ev of ["mousedown", "pointerdown", "touchstart", "keydown", "input"]) document.addEventListener(ev, forget, true);
+  const look = () => {
+    const el = box(); if (!el || K.busy) return;
+    let s, e; try { s = el.selectionStart; e = el.selectionEnd; } catch { return; }
+    if (s !== e) { K.el = el; K.s = s; K.e = e; return; }
+    if (K.el === el && s === el.value.length && K.e <= el.value.length && !(K.s === 0 && K.e === 0)) {
+      const k = { ...K }; K.el = null; K.busy = true;
+      try { el.setSelectionRange(k.s, k.e); } catch {}
+      setTimeout(() => { K.busy = false; }, 0);
+    } else K.el = null;
+  };
+  document.addEventListener("selectionchange", look);
+  document.addEventListener("select", look, true);
+  document.addEventListener("mouseup", () => setTimeout(look, 0), true);
+  document.addEventListener("click", () => setTimeout(look, 0), true);
+}

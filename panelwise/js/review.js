@@ -1,6 +1,9 @@
 "use strict";
 /* ----- review (spaced retrieval) ----- */
 const DAY = 864e5;
+// a card you have just written is first asked the next day (from 4 in the morning), like a highlight: answering it
+// minutes after writing it tests nothing and would push its next question days away. "Practice" still asks it today.
+function rvFirstDue(now = Date.now()) { const d = new Date(now); d.setHours(28, 0, 0, 0); return d.getTime(); }
 function reviewTypes(card, img) { const t = []; if (img) t.push("fig"); t.push("who", "lab"); if (card.caveat) t.push("caveat"); return t; }
 function processedRecs() { return allRecs().filter(r => r.card && r.card.finding); }
 // a paper's cards: the first (r.card, its schedule under srs[type]) and any more (r.cards, under srs["c<at>:type"])
@@ -94,7 +97,7 @@ function renderReview() {
   const it = R.q[R.i], cu = cueFor(it), c = it.r.card;
   const ans = `<div class="rvans">
       ${R.typed ? `<div class="note">Your answer: <span style="color:var(--ink)">${esc(R.typed)}</span></div>` : ""}
-      ${it.t === "hl" ? hqAnswer(it) : onelinerHTML(c)}
+      ${it.t === "hl" ? hqAnswer(it) : `<div class="rvask-${it.t}">${onelinerHTML(c)}</div>`}
       <div class="note">${esc(it.r.title)}${it.r.authors?.length ? ` · ${esc(shortAuthors(it.r.authors))}` : ""}${c && c.fig ? ` · key panel Fig. ${esc(c.fig)}${esc(c.panel || "")}` : ""} · <button type="button" class="linkbtn" data-paperfrom="${esc(it.r.id)}">Open the paper</button>${it.t === "hl" ? ` · <button type="button" class="linkbtn" data-hqstop="1">Stop quizzing me on this</button>` : ""}</div>
       ${it.t !== "fig" && it.t !== "hl" && it.r.cardImg ? `<div class="rvimg"><img src="${safeImg(it.r.cardImg)}" alt="Key panel" style="max-height:220px"></div>` : ""}
       <div class="grades">${[[1, "Again"], [2, "Hard"], [3, "Good"], [4, "Easy"]].map(([g, l]) => `<button type="button" class="grade g${g}" data-grade="${g}">${l}<span>${R.practice ? "" : ivlLabel(it.s, g)}</span></button>`).join("")}</div>

@@ -1,7 +1,7 @@
 "use strict";
 /* ----- your card ----- */
 function onelinerHTML(c) {
-  return `<div class="oneliner"><span class="lab">${esc(c.lab)}</span>${c.year ? ` · ${esc(c.year)}` : ""}${c.prep ? ` · ${esc(c.prep)}` : ""}<br>${esc(c.finding)}${c.caveat ? `<div class="note" style="margin-top:6px;font-family:var(--f-ui)">Caveat: ${esc(c.caveat)}</div>` : ""}</div>`;
+  return `<div class="oneliner"><span class="lab">${esc(c.lab)}</span>${c.year ? ` · ${esc(c.year)}` : ""}${c.prep ? ` · ${esc(c.prep)}` : ""}<br><span class="ol-find">${esc(c.finding)}</span>${c.caveat ? `<div class="note ol-cav" style="margin-top:6px;font-family:var(--f-ui)">Caveat: ${esc(c.caveat)}</div>` : ""}</div>`;
 }
 // the longest list we have: the saved record's can be older than the library's (author lists used to be cut off at about ten)
 function authorsFor(P) {
@@ -121,28 +121,29 @@ async function saveCardNow(P) {
   const c = readCardForm(), sel = cardSelOf(P);
   if (!c.lab || !c.finding) { toast("Fill in at least the lab and the finding."); return; }
   P.srs = P.srs || {};
+  const fresh = sel === "new" || !P.card;                       // a new card, not an edit of one
   if (sel === "new" && P.card) {                                   // another card: stored with its own key panel and schedule
     const x = { ...c, at: Date.now() };
     if (c.fig) { toast("Saving the key panel…"); x.img = await panelImage(P, c.fig, c.panel); }
     P.cards = [...(P.cards || []), x];
-    for (const t of reviewTypes(x, x.img)) P.srs["c" + x.at + ":" + t] = P.srs["c" + x.at + ":" + t] || { due: 0, ivl: 0, ease: 2.5, reps: 0, lapses: 0 };
+    for (const t of reviewTypes(x, x.img)) P.srs["c" + x.at + ":" + t] = P.srs["c" + x.at + ":" + t] || { due: rvFirstDue(), ivl: 0, ease: 2.5, reps: 0, lapses: 0 };
     S.cardSel = P.cards.length;
   } else if (sel === "new" || sel === 0) {                         // the first card (as before)
     const changedFig = !P.card || P.card.fig !== c.fig || P.card.panel !== c.panel || !P.cardImg;
     P.card = { ...c, at: P.card?.at || Date.now() };
     if (changedFig && c.fig) { toast("Saving the key panel…"); P.cardImg = await panelImage(P, c.fig, c.panel); }
-    for (const t of reviewTypes(P.card, P.cardImg)) if (!P.srs[t]) P.srs[t] = { due: 0, ivl: 0, ease: 2.5, reps: 0, lapses: 0 };
+    for (const t of reviewTypes(P.card, P.cardImg)) if (!P.srs[t]) P.srs[t] = { due: rvFirstDue(), ivl: 0, ease: 2.5, reps: 0, lapses: 0 };
     S.cardSel = 0;
   } else {                                                          // editing another card
     const old = P.cards[sel - 1], x = { ...old, ...c };
     if ((old.fig !== c.fig || old.panel !== c.panel || !old.img) && c.fig) { toast("Saving the key panel…"); x.img = await panelImage(P, c.fig, c.panel); }
     P.cards = P.cards.map((y, i) => i === sel - 1 ? x : y);
-    for (const t of reviewTypes(x, x.img)) P.srs["c" + x.at + ":" + t] = P.srs["c" + x.at + ":" + t] || { due: 0, ivl: 0, ease: 2.5, reps: 0, lapses: 0 };
+    for (const t of reviewTypes(x, x.img)) P.srs["c" + x.at + ":" + t] = P.srs["c" + x.at + ":" + t] || { due: rvFirstDue(), ivl: 0, ease: 2.5, reps: 0, lapses: 0 };
   }
   S.cardFrom = null;
   draftsClear(DRAFT_IDS.filter(id => id !== "noteIn"));
   persistPaper(P); render();
-  toast(P.demo ? "Card saved for this session (example paper)" : "Card saved. It's now in Review.");
+  toast(P.demo ? "Card saved for this session (example paper)" : fresh ? "Card saved. Review asks you about it from tomorrow." : "Card updated.", 4500);
 }
 async function checkCard() {
   const P = S.paper, c = readCardForm(); if (!S.sample) return;

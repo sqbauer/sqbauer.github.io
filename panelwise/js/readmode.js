@@ -164,6 +164,7 @@ function rmSheetClose() {
   RM.sheetOpener = null;
 }
 
+const RM_CAPTION = /^(?:(?:Video|Movie|Audio|Table|Box|Source (?:data|code)|Supplementary (?:file|video|movie|table|figure))\s*S?\d+[A-Za-z]?\s*[.:|]|Figure\s*\d+\s*[—–-]\s*(?:figure supplement|source data|video|source code)\b)/i;
 function rmHTML(P) {
   RM.cites = []; RM.refList = P.refList || "";
   RM.allText = Object.entries(P.sections || {}).filter(([k]) => k !== "refs").flatMap(([, v]) => v).join(" ");
@@ -185,7 +186,9 @@ function rmHTML(P) {
         const title = (f.L && f.L.title) || (typeof splitLegend === "function" && splitLegend(f.legend).title.replace(/[\s,;:]+$/, "")) || f.legend.replace(/^\s*(?:Figure|Fig\.?)\s*\d+\s*[.:|—–]?\s*/i, "").split(/(?<=\.)\s/)[0];
         return `<button type="button" class="rdm-figcard" data-fig="${n}"><span class="k">Figure ${n}</span><span class="t">${esc(title.length > 160 ? title.slice(0, 160).replace(/\s+\S*$/, "") + "…" : title)}</span><span class="go">View ›</span></button>`;
       }).join("");
-      return subs.filter(x => x.i === i).map(x => `<h4 class="rdm-sub">${esc(x.text)}</h4>`).join("") + `<p data-k="${k}:${i}">${body}</p>` + cards;
+      // a video, table or supplement caption that the PDF sets among the text: shown small, so the prose reads through
+      const cap = RM_CAPTION.test(t) ? ' class="rdm-cap"' : "";
+      return subs.filter(x => x.i === i).map(x => `<h4 class="rdm-sub">${esc(x.text)}</h4>`).join("") + `<p${cap} data-k="${k}:${i}">${body}</p>` + cards;
     }).join("") + (k === "methods" || k === "other" ? "" : srHTML(P, name[k])) + (k === "discussion" ? rmEndHTML(P) : "");
   }
   if (P.figures.length) {
@@ -726,6 +729,7 @@ function rmAbbrevs(text) {
   while ((m = re.exec(text))) {
     const sf = m[1], caps = (sf.match(/[A-Z]/g) || []).length;
     if (out.has(sf) || caps < 2 && !(caps === 1 && /^[A-Z]/.test(sf) && sf.length <= 3)) continue;
+    if (/^\([A-Za-z\-]+(?:\s+et al\.?)?[,;]?\s*(?:19|20)\d{2}/.test(m[0])) continue;   // "(Ito, 1984)" is a citation, not a short form
     const before = text.slice(Math.max(0, m.index - 200), m.index).split(/[.;:(]\s/).pop().trim();
     const lf = rmLongForm(sf, before.split(/\s+/).slice(-(Math.min(sf.length + 5, sf.length * 2))).join(" "));
     if (lf && rmPlainLf(lf)) out.set(sf, lf);

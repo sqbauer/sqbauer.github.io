@@ -40,3 +40,6 @@ svg .pin{fill:var(--mark);stroke:color-mix(in srgb,var(--ink) 18%,transparent);p
 .hq-cue{font-family:var(--f-read);line-height:1.6}
 .hq-gap{display:inline-block;width:5.5em;height:1.05em;vertical-align:-.15em;border-bottom:2px solid var(--ink);background:var(--sunk)}
 .hq-ans{background:var(--mark);color:var(--mark-ink);padding:0 3px}
+/* the answer: the part the question asked for carries the marker, the rest of the card is context */
+.rvask-who .oneliner .lab,.rvask-lab .ol-find,.rvask-fig .ol-find,.rvask-caveat .ol-cav{background:var(--mark);color:var(--mark-ink);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:1px 3px;margin:0 -3px}
+.rvask-caveat .ol-cav{display:inline-block;font-size:15.5px;line-height:1.45}

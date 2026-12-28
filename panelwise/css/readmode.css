@@ -340,3 +340,5 @@ html.rdm-open,html.rdm-open body{overflow:hidden}
 .rdm-sr .cmp{margin:0 0 12px}
 .rdm-sr .cmp .lbl{font:500 12px var(--f-mono);color:var(--muted);margin-bottom:2px}
 .rdm-sr .cmp p{margin:0;font:16px/1.5 var(--f-read)}
+/* a video, table or supplement caption among the text */
+.rdm-flow p.rdm-cap{font:400 .8em/1.45 var(--f-ui);color:var(--muted);padding-left:12px;border-left:2px solid var(--line)}

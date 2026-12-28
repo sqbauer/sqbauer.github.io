@@ -51,7 +51,7 @@ ${intro}`;
 async function checkRestate() {
   const P = S.paper, txt = $("#restate").value.trim();
   if (!txt) { toast("Write the question in your own words first."); return; }
-  P.restate = txt;
+  P.restate = txt; draftsClear(["restate"]);
   if (!S.sample) { P.revealed = true; persistPaper(P); render(); return; }
   P.checkBusy = true; render();
   const ref = P.primer ? `Authors' goal: ${P.primer.goal}\nCore question: ${P.primer.coreQuestion}\nHypothesis: ${P.primer.hypothesis || "n/a"}` : "";

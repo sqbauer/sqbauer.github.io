@@ -190,7 +190,7 @@ document.addEventListener("click", e => {
 function notesBox(P, figN) {
   const list = (P.notes || []).filter(n => figN === null ? true : n.fig === figN);
   const pinOn = figN && S.pinned && S.pinned.fig === figN ? `${figN}${S.pinned.panel}` : "";
-  const where = P.demo ? "example paper: not kept" : D.col ? "saved to your account" : "saved in this browser";
+  const where = P.demo ? "example paper: not kept" : D.col ? "saved with your library" : "saved in this browser";
   return `<div class="box notesbox"><h3><span>${figN ? `Your notes on Figure ${figN}` : "Your notes on this paper"}</span>${list.length ? `<span class="c">${list.length}</span>` : ""}</h3>
     <div class="notes">${list.map(n => noteHTML(n, true)).join("") || `<p class="note" style="margin:0">Nothing yet. Write what you conclude, doubt or want to check. Chat answers you save land here too.</p>`}</div>
     <div class="note-add"><textarea id="noteIn" aria-label="Your note" placeholder="${pinOn ? `A note on panel ${esc(pinOn)}…` : figN ? `A note on Figure ${figN}…` : "A note on this paper…"}"></textarea>

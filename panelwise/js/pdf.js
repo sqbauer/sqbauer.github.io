@@ -100,7 +100,7 @@ function colOrder(lines, start, mid, W) {
   const sorted = order.map(i => pl[i]);
   for (let i = 0; i < sorted.length; i++) lines[start + i] = sorted[i];
 }
-const PARSE_V = 1;   // raise when the text gets better: a paper read before is then read again the next time it is opened
+const PARSE_V = 2;   // raise when the text gets better: a paper read before is then read again the next time it is opened
 async function parsePdf(file, prog) {
   const lib = await ensurePdfJs(); prog(0);
   const data = new Uint8Array(await file.arrayBuffer());
@@ -192,8 +192,22 @@ async function parsePdf(file, prog) {
   const fontOf = l => { let f = null, n = 0; for (const [k, v] of Object.entries(l.fc || {})) if (v > n) { n = v; f = k; } return n > .85 * l.text.replace(/\s/g, "").length ? f : null; };
   const fch = new Map(); for (const l of kept) if (Math.abs(l.h - medH) < .1 * medH) { const f = fontOf(l); if (f) fch.set(f, (fch.get(f) || 0) + l.text.length); }
   const bodyF = [...fch].sort((a, b) => b[1] - a[1])[0]?.[0];
+  // a heading set larger than the text (eLife, PLOS: 12 pt over 9 pt) is one by its size alone, whatever its fonts:
+  // an italic word in it ("Reeler mice have…") gives the line two fonts, and none it is mostly set in
+  const bigOf = l => l.h > 1.15 * medH && l.h < 1.7 * medH, bodyOf = l => Math.abs(l.h - medH) < .1 * medH;
+  const subBig = i => {
+    const a = kept[i], prev = kept[i - 1];
+    if (!bigOf(a) || !/^[A-Z\u03B1-\u03C9\d]/.test(a.text) || CAP_RE.test(a.text) || HEAD_RE.test(a.text)) return 0;
+    if (prev && prev.page === a.page && prev.y > a.y && prev.y - a.y < 1.4 * medGap * a.h / medH && !(HEAD_RE.test(prev.text) && prev.text.length < 60)) return 0;
+    const same = l => l && l.page === a.page && Math.abs(l.h - a.h) < .05 * a.h && Math.abs(l.x - a.x) < medH;
+    let n = 1; while (n < 5 && same(kept[i + n]) && kept[i + n - 1].y - kept[i + n].y > 0 && kept[i + n - 1].y - kept[i + n].y < 1.4 * medGap * a.h / medH) n++;
+    const b = kept[i + n], text = kept.slice(i, i + n).map(l => l.text).join(" ");
+    if (n > 4 || !b || b.page !== a.page || !bodyOf(b) || !/^[A-Z\d\u201C"(]/.test(b.text) || kept[i + n - 1].y - b.y < 0 || kept[i + n - 1].y - b.y > 2.6 * medGap || Math.abs(b.x - a.x) > 3 * medH) return 0;
+    return text.length > 11 && text.length < 220 && /[a-z]{3,}\S*\s+\S*[a-z]{2,}/.test(text) && !/[.:;,]$/.test(text) && !/@|\bet al\b|https?:|^(?:S\d+ |Extended Data |Supplementary )?(?:Fig|Table)\b/.test(text) ? n : 0;
+  };
   const subAt = i => {
     const a = kept[i], prev = kept[i - 1], f = fontOf(a);
+    const big = subBig(i); if (big) return big;
     if (!bodyF || !f || f === bodyF || Math.abs(a.h - medH) > .3 * medH || !/^[A-Z\u03B1-\u03C9\d]/.test(a.text) || CAP_RE.test(a.text) || HEAD_RE.test(a.text)) return 0;
     if (prev && prev.page === a.page && prev.y > a.y && prev.y - a.y < 1.4 * medGap && !(HEAD_RE.test(prev.text) && prev.text.length < 60)) return 0;
     let n = 1; while (n < 4 && kept[i + n] && kept[i + n].page === a.page && fontOf(kept[i + n]) === f && a.y - kept[i + n].y > 0 && kept[i + n - 1].y - kept[i + n].y < 1.4 * medGap) n++;

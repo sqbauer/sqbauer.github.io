@@ -75,12 +75,22 @@ PW.backup = {
     return 0;
   },
 
+  // the same data on two devices can be in a different order: put it in one fixed order before comparing
+  sorted(d) {
+    const fix = (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v;
+    const docs = (d.docs || []).map(r => [r.parent + "\u0001" + r.id, r.data]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    return JSON.stringify({ docs, reading: d.reading || {} }, fix);
+  },
+
   async writeAuto() {
     if (!PW.native || !PW.files.folderName || PW.dbFallback) return;   // never back up the temporary store over a real backup
     try {
       const data = await this.exportData(), json = JSON.stringify(data);
-      if (json === this._last) return;
+      // without the time stamp: otherwise every backup looks new, and the previous one is soon just a copy of it
+      const same = d => JSON.stringify({ docs: d.docs, reading: d.reading }), now = same(data);
+      if (now === this._last) return;
       const prev = await PW.files.readText(this.DIR + "/backup.json");
+      try { if (prev && this.sorted(JSON.parse(prev)) === this.sorted(data)) { this._last = now; this.lastAt = Date.now(); PW.log.success("backup"); return; } } catch {}   // a damaged file is replaced below
       // never replace a backup with a much smaller one: an empty or damaged database must not wipe the good copies
       let had = 0; try { had = prev ? (JSON.parse(prev).docs || []).length : 0; } catch {}
       if (had >= 10 && data.docs.length < had * 0.5) {
@@ -93,7 +103,7 @@ PW.backup = {
       // plus one copy per weekday, so a week of earlier versions is always there
       const day = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()];
       await PW.files.writeText(`${this.DIR}/backups/backup-${day}.json`, json);
-      this._last = json; this.lastAt = Date.now(); PW.log.success("backup");
+      this._last = now; this.lastAt = Date.now(); PW.log.success("backup");
     } catch (e) { PW.log.error("backup", e); }
   },
 };

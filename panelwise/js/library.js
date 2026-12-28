@@ -516,8 +516,10 @@ function papersInTopic(name) {
 function topicsTab() {
   const ts = allTopics(), rt = `<div id="rtBox">${RT.stage ? rtHTML() : rtButtonHTML()}</div>`;
   if (RT.stage) return rt;
-  if (!ts.length) return rt + `<div class="card" style="margin-top:16px"><h3>No topics yet</h3><p class="note">Open a paper and click <strong>+ topic</strong> under its title to file it, for example under "whisker premotor circuits" or "cerebellar nuclei". Each topic gets an overview page that Claude writes from your saved work across its papers.</p></div>`;
-  return rt + `<div class="tlist">${ts.map(t => { const ps = papersInTopic(t), tv = D.topics.get(topicKey(t)); const nn = ps.reduce((a, r) => a + (r.nNotes || 0), 0);
+  // a topic exists only as a name on its papers, so a new one is made by naming it and ticking its first papers
+  const nw = `<div class="rt-start" id="tnewBox"><button type="button" class="btn primary" data-tnew="1">New topic</button><span class="note">Name it, then tick the papers that belong in it.</span></div>`;
+  if (!ts.length) return nw + rt + `<div class="card" style="margin-top:16px"><h3>No topics yet</h3><p class="note">A topic is any theme you read about, for example "whisker premotor circuits" or "cerebellar nuclei". Start one with <strong>New topic</strong>, or file a paper while you read it with <strong>+ Topic</strong> under its title. Each topic gets an overview page that Claude writes from your saved work across its papers.</p></div>`;
+  return nw + rt + `<div class="tlist">${ts.map(t => { const ps = papersInTopic(t), tv = D.topics.get(topicKey(t)); const nn = ps.reduce((a, r) => a + (r.nNotes || 0), 0);
     return `<button type="button" class="tcard" data-topic="${esc(t)}"><span class="tn">${esc(t)}</span><span class="tm">${ps.length} paper${ps.length === 1 ? "" : "s"} ${nn ? ` · ${nn} note${nn === 1 ? "" : "s"}` : ""}${(k => k ? ` · ${k} to read` : "")(ps.filter(r => statusOf(r.id) === "toread").length)}</span><span class="tm">${tv?.synthAt ? "Overview written " + fmtDate(tv.synthAt) : "No overview yet"}</span></button>`; }).join("")}</div>`;
 }
 // the papers side by side, from your cards and verdicts (no Claude needed)

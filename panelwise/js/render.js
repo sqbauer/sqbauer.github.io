@@ -17,7 +17,7 @@ function renderHeader(onPaper) {
   $("#teachBtn").hidden = !onPaper || !S.paper || !!S.paper.demo;
   $("#libBtn").hidden = onPaper || PW.single || S.view !== "upload"; $("#setBtn").hidden = onPaper || S.view === "settings" || (S.view === "library" && !PW.single);
   // on the library, Open one PDF and Settings are in its More menu (one place for rare actions)
-  $("#openBtn").hidden = onPaper || S.view === "upload" || (S.view === "library" && !PW.single);
+  $("#openBtn").hidden = onPaper || S.view === "upload" || !PW.single;   // in the app, a loose PDF is opened from the library's menu
   renderNav(onPaper);
   renderBar(onPaper);
   if (!onPaper && !sub) $("#top").classList.remove("scrolled");
@@ -155,7 +155,7 @@ function viewFocus() {
   h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true });
 }
 /* ---- drafts: a note or card being typed survives a re-render (panels found, PDF loaded, sync) ---- */
-const DRAFT_IDS = ["noteIn", "discIn", "cLab", "cYear", "cPrep", "cFind", "cCav", "cFig", "cPanel"];
+const DRAFT_IDS = ["noteIn", "restate", "discIn", "cLab", "cYear", "cPrep", "cFind", "cCav", "cFig", "cPanel"];
 const draftKey = id => `${S.paper ? S.paper.id : ""}|${S.view}|${id === "noteIn" ? S.figIdx : ""}|${id}`;
 const draftKeep = e => { if (DRAFT_IDS.includes(e.target.id) && S.paper) (S.drafts = S.drafts || {})[draftKey(e.target.id)] = e.target.value; };
 document.addEventListener("input", draftKeep);
@@ -356,7 +356,10 @@ function panelCard(f, pin) {
     // nothing chosen: every panel with what it shows, to scan the figure by and to choose from
     const rows = ls.map(l => { const s = f.L.segs.find(x => x.letters.includes(l)); let t = s ? s.text.replace(/^\s*(?:\(?[A-Za-z](?:\s*[–,-]\s*[A-Za-z])*\)|[A-Za-z](?=[\s,.:|]))[\s,.:|]*/, "").trim() : ""; return [l, t]; });
     if (rows.filter(r => r[1]).length >= 2) {
-      el.innerHTML = `<h3 class="pi-h">What each panel shows</h3><div class="pi">${rows.map(([l, t]) => `<button type="button" class="pi-r" data-pi="${esc(l)}"><b>${esc(l)}</b><span>${t ? esc(t) : "Not described separately"}</span></button>`).join("")}</div>`;
+      // panels the legend describes together ("D–F: example reconstructions…") get one row, not the same line three times
+      const grp = []; for (const [l, t] of rows) { const g = grp[grp.length - 1]; if (g && t && g[1] === t) g[0].push(l); else grp.push([[l], t]); }
+      const name = ls => ls.length > 2 ? `${ls[0]}–${ls[ls.length - 1]}` : ls.join(", ");
+      el.innerHTML = `<h3 class="pi-h">What each panel shows</h3><div class="pi">${grp.map(([ls, t]) => [ls[0], t, name(ls)]).map(([l, t, nm]) => `<button type="button" class="pi-r" data-pi="${esc(l)}"><b>${esc(nm)}</b><span>${t ? esc(t) : "Not described separately"}</span></button>`).join("")}</div>`;
       return;
     }
   }

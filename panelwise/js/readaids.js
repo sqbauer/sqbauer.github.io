@@ -238,7 +238,7 @@ function rmUndefined(text, known) {
   const n = new Map(); let m; const re = /(?<![\p{L}\p{N}\-])([A-Z][A-Z0-9]*[A-Z][A-Z0-9]*)(?:s)?(?![\p{L}\p{N}\-])/gu;
   while ((m = re.exec(text))) {
     const w = m[1];
-    if (w.length < 2 || w.length > 7 || RM_NOT_ABBR.test(w) || /^[A-Z]\d+[A-Z]?$/.test(w) || known.has(w.toLowerCase())) continue;   // "A1E": a figure panel
+    if (w.length < 2 || w.length > 7 || RM_NOT_ABBR.test(w) || /^[A-Z]\d+[A-Z]?$/.test(w) || /^C57|^BL\d|^BALB/.test(w) || known.has(w.toLowerCase())) continue;   // "A1E": a figure panel
     n.set(w, (n.get(w) || 0) + 1);
   }
   return [...n].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([w]) => w);
